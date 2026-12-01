@@ -244,15 +244,16 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
         ) : (
           <div>
             <GroupHeader group={groupDetail.group} memberCount={groupDetail.members.length} />
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              {/* 分頁標籤不換行（手機上「成員與設定」以前被切成三行）；放不下時整列可左右滑動。 */}
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold">
                 {(getAssessment(groupDetail.group.assessmentId)?.REPORT === 'compass' ? [SECTIONS[0], DIAGNOSIS_SECTION, ...SECTIONS.slice(1)] : SECTIONS).map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     aria-current={section === s.id ? 'page' : undefined}
                     onClick={() => setSection(s.id)}
-                    className={`rounded-md px-4 py-1.5 transition-colors ${
+                    className={`shrink-0 whitespace-nowrap rounded-md px-4 py-1.5 transition-colors ${
                       section === s.id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >

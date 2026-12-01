@@ -17,6 +17,7 @@ import CoreCompareSection from './CoreCompareSection';
 import { badgeBg } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
+import Collapsible from '../components/Collapsible';
 
 function Kpi({ label, value, suffix, tip }) {
   return (
@@ -129,8 +130,17 @@ export default function AnalyticsTab({ submissions, users, adminAssessments, gro
           這裡只留「選擇要看哪個題庫的分析」這個單純的篩選功能（A-03）。 */}
       {adminAssessments.length > 0 && (
         <section className="mb-5 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-100">
-          <h3 className="mb-3 text-sm font-semibold text-slate-500">選擇題庫</h3>
-          <div className="flex flex-wrap gap-3">
+          <h3 className="mb-3 text-sm font-semibold text-slate-500"><label htmlFor="admin-assessment-select">選擇題庫</label></h3>
+          {/* 手機：下拉選單（八個按鈕會佔掉整個第一屏）；平板以上維持按鈕列。 */}
+          <select
+            id="admin-assessment-select"
+            value={selectedId ?? ''}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="input sm:hidden"
+          >
+            {adminAssessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <div className="hidden flex-wrap gap-3 sm:flex">
             {adminAssessments.map((a) => (
               <button
                 key={a.id}
@@ -304,10 +314,18 @@ export default function AnalyticsTab({ submissions, users, adminAssessments, gro
         </>
       )}
 
-      <CoreCompareSection submissions={selfOnly} />
-
-      <DevelopmentFunnelPanel />
-      <LearningResourceStatsPanel />
+      {/* 低頻的跨評量與營運統計：預設收起，需要時再展開（管理後台總覽走查：頁面約 6000 像素）。 */}
+      <div className="mt-6 space-y-3">
+        <Collapsible id="admin-core-compare" variant="plain" title="核心 7 構面跨評量比較" summary="L9D 與八大構面共有構面的平均並排">
+          <CoreCompareSection submissions={selfOnly} />
+        </Collapsible>
+        <Collapsible id="admin-dev-funnel" variant="plain" title="發展閉環漏斗" summary="訂目標 → 行動 → 達成的轉換">
+          <DevelopmentFunnelPanel />
+        </Collapsible>
+        <Collapsible id="admin-learning-stats" variant="plain" title="延伸閱讀使用情形" summary="各構面文章被點閱的次數">
+          <LearningResourceStatsPanel />
+        </Collapsible>
+      </div>
     </div>
   );
 }
