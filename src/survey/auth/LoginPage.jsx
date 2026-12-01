@@ -14,7 +14,7 @@ function readUrlParams() {
   };
 }
 
-export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false }) {
+export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null }) {
   const { login, register } = useAuth();
   const [{ fromAI, name: prefillName, email: prefillEmail }] = useState(readUrlParams);
   // 邀請連結（Sprint 19）：邀請有效時 Email 與姓名由邀請帶入（Email 鎖定，伺服器也會強制）；
@@ -22,7 +22,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   const inviteOk = Boolean(inviteCode && inviteInfo && !inviteInfo.error);
   const lockedEmail = inviteOk ? inviteInfo.email : null;
   const [modeOverride, setModeOverride] = useState(null);
-  const defaultMode = inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart ? 'register' : 'login');
+  const defaultMode = inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart || compareInfo ? 'register' : 'login');
   const mode = modeOverride ?? defaultMode;
   const setMode = setModeOverride;
   const [form, setForm] = useState({ name: prefillName || undefined, email: prefillEmail, password: '' });
@@ -89,6 +89,17 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
           <InviteBanner info={inviteInfo} />
         ) : joinCode ? (
           <JoinClassBanner info={joinInfo} />
+        ) : compareInfo ? (
+          <div className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
+            <div className="mb-1 font-serif text-sm font-semibold">
+              {compareInfo.error ? '對照連結無法使用' : compareInfo.ownerName ? `${compareInfo.ownerName} 邀請你比較 DISC 風格` : '同事邀請你比較 DISC 風格'}
+            </div>
+            <div className="text-xs leading-relaxed text-paper-50/75">
+              {compareInfo.error
+                ? `${compareInfo.error}你仍然可以註冊，免費使用 AI 職能與 DISC 評測。`
+                : '註冊（已有帳號就登入）後先做 DISC 行為風格評測（約 8–11 分鐘），就能看到你們兩人的風格和合作建議。只分享 DISC 風格，隨時可以取消。'}
+            </div>
+          </div>
         ) : trialStart ? (
           <div className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
             <div className="mb-1 font-serif text-sm font-semibold">免費試用</div>

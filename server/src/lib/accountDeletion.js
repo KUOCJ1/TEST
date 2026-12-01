@@ -36,6 +36,9 @@ export function requestDeletion(db, user, now = Date.now()) {
     readingList: take('readingList', (r) => r.userId === id),
     courseFollowUps: take('courseFollowUps', (r) => r.userId === id),
     sessionReflections: take('sessionReflections', (r) => r.userId === id),
+    // DISC 風格對照：申請刪除後雙方都不再看到這組對照；取消刪除時搬回。
+    styleCompareLinks: take('styleCompareLinks', (l) => l.ownerId === id),
+    styleComparePairs: take('styleComparePairs', (p) => (p.userIds ?? []).includes(id)),
   };
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
@@ -46,7 +49,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -85,6 +88,8 @@ export function purgeUser(db, user) {
     if ((s.remindedIds ?? []).includes(id)) s.remindedIds = s.remindedIds.filter((m) => m !== id);
   }
   db.data.sessionReflections = (db.data.sessionReflections ?? []).filter((r) => r.userId !== id);
+  db.data.styleCompareLinks = (db.data.styleCompareLinks ?? []).filter((l) => l.ownerId !== id);
+  db.data.styleComparePairs = (db.data.styleComparePairs ?? []).filter((p) => !(p.userIds ?? []).includes(id));
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
   for (const e of db.data.auditLog ?? []) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
@@ -133,6 +138,11 @@ export function exportUserData(db, user) {
     practice: user.practice ?? null,
     readingList: all('readingList').filter((r) => r.userId === id).map(({ userId, ...r }) => r),
     courseFollowUps: all('courseFollowUps').filter((r) => r.userId === id).map(({ userId, ...r }) => r),
+    // DISC 風格對照：和誰對照（對方姓名與建立時間）；對方的風格屬於對方的資料，不含在這裡。
+    styleCompares: all('styleComparePairs').filter((p) => (p.userIds ?? []).includes(id)).map((p) => {
+      const otherId = p.userIds.find((x) => x !== id);
+      return { partnerName: db.data.users.find((u) => u.id === otherId)?.name ?? null, createdAt: p.createdAt };
+    }),
     coachingReflections: all('sessionReflections').filter((r) => r.userId === id).map(({ userId, ...r }) => {
       const s = (db.data.coachingSessions ?? []).find((x) => x.id === r.sessionId);
       return { ...r, session: s ? { title: s.title, type: s.type, sessionDate: s.sessionDate } : null };

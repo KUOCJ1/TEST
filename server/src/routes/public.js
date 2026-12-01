@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { getGroupPhase } from '../lib/helpers.js';
 import { findGroupByJoinCode } from '../lib/joinCode.js';
 import { findInviteByCode, checkInviteUsable } from '../lib/memberInvites.js';
+import { findActiveLinkByCode } from '../lib/styleCompare.js';
 
 /**
  * 完全不需要登入的公開查詢端點。QR 報到連結在使用者登入/註冊前就要先顯示
@@ -23,6 +24,14 @@ export function createPublicRouter({ db }) {
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: '請求過於頻繁，請稍後再試' },
+  });
+
+  // DISC 風格對照連結的落地頁：只回邀請人的姓名（對方分享連結就是要讓你知道是誰），不含風格或任何結果。
+  router.get('/style-compare/:code', joinLookupLimiter, (req, res) => {
+    const link = findActiveLinkByCode(db, req.params.code);
+    const owner = link && db.data.users.find((u) => u.id === link.ownerId && !u.disabled && !u.deletionScheduledFor);
+    if (!owner) return res.status(404).json({ code: 'INVALID_COMPARE_LINK', error: '這個對照連結無效、已過期或已被收回。' });
+    res.json({ ownerName: owner.name, expiresAt: link.expiresAt });
   });
 
   router.get('/join/:code', joinLookupLimiter, (req, res) => {

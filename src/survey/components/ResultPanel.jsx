@@ -16,6 +16,7 @@ import { stageOf, STAGE_NAMES, STAGE_HEADLINES } from '../utils/levelBadge';
 import CompassResultPanel from './compass/CompassResultPanel.jsx';
 import SuccessionResultPanel from './succession/SuccessionResultPanel.jsx';
 import Collapsible from './Collapsible';
+import StyleComparePanel from '../compare/StyleComparePanel';
 
 const ResultPanel = forwardRef(function ResultPanel(
   { result, onRetake, onCopy, copied, percentile = null, benchmarkDims = null, readOnly = false, focusDimensionIds = [] },
@@ -141,6 +142,8 @@ const ResultPanel = forwardRef(function ResultPanel(
       <OneMinuteSummary result={result} config={config} nextHint={!readOnly && !profileMode} />
       {!readOnly && !profileMode && <FirstActionCard result={result} />}
       {!readOnly && !profileMode && <PracticePanel offerFrom={result} compact />}
+      {/* DISC：和同事比較風格（推廣期，見 compare/StyleComparePanel.jsx）。 */}
+      {!readOnly && result.assessmentId === 'disc' && <div className="px-5 sm:px-7"><StyleComparePanel /></div>}
 
       <div className="px-5 py-6 sm:px-7">
         {GUIDES[result.assessmentId] && (

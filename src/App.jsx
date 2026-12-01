@@ -13,6 +13,7 @@ import LoadingState from './survey/components/LoadingState';
 import ConsentGate from './survey/legal/ConsentGate';
 import DeletionPendingGate from './survey/account/DeletionPendingGate';
 import { needsConsentGate } from './survey/legal/policy';
+import { savePendingCompare } from './survey/compare/pendingCompare';
 
 // 行銷頁不是首次進站的關鍵路徑（大多數訪客只會看到 LandingPage／登入頁），
 // 獨立拆成各自的 chunk，避免 ShowcasePage 引入的圖表元件（雷達圖／熱力圖）
@@ -62,6 +63,12 @@ function readVerifyToken() {
   return params.get('verify');
 }
 
+// DISC 同事風格對照連結：?compare=碼（見 server/src/lib/styleCompare.js）。
+function readCompareCode() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('compare');
+}
+
 // 推廣用的專用連結：/start 直接打開註冊畫面（試用帳號）。
 const TRIAL_START_PATH = '/start';
 
@@ -90,6 +97,38 @@ function AppRoutes() {
   const openedLoggedIn = useRef(null);
   const showToast = useToast();
   const inviting = Boolean(user && inviteCode && !inviteResolved);
+
+  // 同事風格對照連結：先記下代碼（做完 DISC 後由結果頁的對照區塊自動接受），未登入時查邀請人姓名給註冊頁的橫幅；
+  // 登入後依有沒有做過 DISC 導到作答或分析頁。與報到碼一樣，導頁完成前不掛 AppShell，避免被預設路由搶先導走。
+  const [compareCode] = useState(() => {
+    const code = readCompareCode();
+    if (code) savePendingCompare(code);
+    return code;
+  });
+  const [compareInfo, setCompareInfo] = useState(null);
+  const [compareResolved, setCompareResolved] = useState(false);
+  const comparing = Boolean(user && compareCode && !compareResolved);
+  useEffect(() => {
+    if (user || !compareCode) return undefined;
+    let active = true;
+    api.publicCompareInfo(compareCode)
+      .then((info) => active && setCompareInfo(info))
+      .catch((e) => active && setCompareInfo({ error: e.message || '對照連結無法使用' }));
+    return () => { active = false; };
+  }, [user, compareCode]);
+  useEffect(() => {
+    if (!user || !compareCode || compareResolved) return undefined;
+    let active = true;
+    api.mySubmissions()
+      .then((subs) => {
+        if (!active) return;
+        const hasDisc = subs.some((s) => s.assessmentId === 'disc' && (s.raterType ?? 'self') === 'self');
+        navigate(hasDisc ? '/analysis/disc' : '/survey/disc', { replace: true });
+      })
+      .catch(() => {})
+      .finally(() => { if (active) setCompareResolved(true); });
+    return () => { active = false; };
+  }, [user, compareCode, compareResolved, navigate]);
 
   // 驗證信連結：不論有沒有登入都先驗證，結果用提示說明；已登入時順便更新帳號狀態（可能已自動入班、轉為一般學員）。
   const [verifyToken] = useState(readVerifyToken);
@@ -238,7 +277,7 @@ function AppRoutes() {
     return <ResetPasswordPage token={resetToken} onDone={clearReset} />;
   }
 
-  if (!ready || joining || inviting) {
+  if (!ready || joining || inviting || comparing) {
     return <LoadingState fullScreen />;
   }
   // 還沒同意目前版本政策的既有用戶：先看到同意畫面（政策還是草稿時不擋，見 legal/policy.js）。
@@ -252,10 +291,11 @@ function AppRoutes() {
     );
   }
   const trialStart = location.pathname === TRIAL_START_PATH && !joinCode && !inviteCode;
-  if (view === 'auth' || joinCode || inviteCode || trialStart) {
+  if (view === 'auth' || joinCode || inviteCode || trialStart || compareCode) {
     return (
       <LoginPage
         trialStart={trialStart}
+        compareInfo={compareCode ? (compareInfo ?? {}) : null}
         onBack={joinCode || inviteCode ? undefined : () => { if (trialStart) navigate('/', { replace: true }); setView('landing'); }}
         joinCode={joinCode}
         joinInfo={joinInfo}

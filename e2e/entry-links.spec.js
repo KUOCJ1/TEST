@@ -140,3 +140,17 @@ test('驗證信連結 ?verify=：無效或過期的連結顯示說明、不白�
     await ctx.close();
   }
 });
+
+test('同事風格對照連結 ?compare=：無效代碼顯示說明並仍可註冊，不白屏（完整流程見 style-compare.spec.js）', async ({ browser }) => {
+  for (const viewport of [MOBILE, DESKTOP]) {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/?compare=NOTACODE00');
+    await expect(page.getByText('對照連結無法使用')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByPlaceholder('您的姓名')).toBeVisible();
+    expect(errors, errors.join('\n')).toHaveLength(0);
+    await ctx.close();
+  }
+});

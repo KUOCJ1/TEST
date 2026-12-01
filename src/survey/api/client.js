@@ -42,6 +42,13 @@ export const api = {
   // 啟動時查登入狀態：未登入回 { user: null }（200），不會在 console 留 401。
   session: () => request('/auth/session').then((d) => d.user),
   // Email 驗證（推廣期）：點信裡的連結時呼叫（可不登入）；登入後可重寄。
+  // DISC 同事風格對照（推廣期）
+  styleCompare: () => request('/style-compare'),
+  createCompareLink: () => request('/style-compare/link', { method: 'POST' }).then((d) => d.link),
+  revokeCompareLink: () => request('/style-compare/link', { method: 'DELETE' }),
+  acceptCompare: (code) => request('/style-compare/accept', { method: 'POST', body: { code } }),
+  removeComparePair: (id) => request(`/style-compare/pairs/${id}`, { method: 'DELETE' }),
+  publicCompareInfo: (code) => request(`/public/style-compare/${encodeURIComponent(code)}`),
   verifyEmail: (token) => request('/auth/verify-email', { method: 'POST', body: { token } }),
   resendVerifyEmail: () => request('/auth/verify-email/send', { method: 'POST' }),
   updateProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }).then((d) => d.user),
