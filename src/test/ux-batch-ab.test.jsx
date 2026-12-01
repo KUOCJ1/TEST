@@ -20,7 +20,7 @@ vi.mock('../survey/api/client', () => ({
     createSubmission: vi.fn(), myGroups: async () => [], mySubmissions: async () => [], learningResources: async () => [],
     myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [], myPractice: async () => null, myReflections: async () => [],
     assessments: async () => [{ id: 'leadership-9d', name: 'L9D', description: 'x', enabled: true }],
-    groupMembers: async () => members.list, rateeSubmissions: async () => [],
+    groupMembers: async () => members.list, rateeSubmissions: async () => [], styleCompare: async () => ({ pairs: [], link: null }),
   },
 }));
 beforeEach(() => { localStorage.clear(); members.list = []; });
@@ -62,7 +62,7 @@ describe('A2 報告頁有「看這份評測怎麼讀」', () => {
     a.unmount();
     const disc = getAssessment('disc');
     const rd = buildResult(Object.fromEntries(disc.ALL_QUESTIONS.map((q) => [q.id, 4])), disc);
-    render(<MemoryRouter><ResultPanel result={rd} onRetake={() => {}} onCopy={() => {}} copied={false} /></MemoryRouter>);
+    render(<MemoryRouter><ConfirmProvider><ResultPanel result={rd} onRetake={() => {}} onCopy={() => {}} copied={false} /></ConfirmProvider></MemoryRouter>);
     expect(screen.getByRole('link', { name: '看這份評測怎麼讀' })).toHaveAttribute('href', '/guide/disc');
   });
   it('接班準備度評測的報告也有', () => {
