@@ -6,7 +6,9 @@ export default function NavBadge({ count, className = '' }) {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white ${className}`}
+      // 固定用鮮紅色（行內樣式）：專案的紅色系被品牌色調過、偏暗褐，當提醒不夠醒目。白字對比 4.8:1。
+      style={{ background: '#dc2626', color: '#ffffff' }}
+      className={`pointer-events-none absolute flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none shadow-sm ring-2 ring-white ${className}`}
     >
       {badgeText(count)}
     </span>
