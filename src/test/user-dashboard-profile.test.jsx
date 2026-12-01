@@ -37,7 +37,7 @@ vi.mock('../survey/api/client', () => ({
     mySubmissions: async () => subs,
     myGroups: async () => [],
     benchmark: async () => null,
-    myGoals: async () => [],
+    myGoals: async () => [], styleCompare: async () => ({ pairs: [], link: null }),
     createGoal: async (body) => ({ id: 'g1', actions: [], achievedAt: null, createdAt: new Date().toISOString(), ...body }),
     updateGoal: async (id, body) => ({ id, actions: [], achievedAt: null, createdAt: new Date().toISOString(), ...body }),
     deleteGoal: async () => ({ ok: true }),
