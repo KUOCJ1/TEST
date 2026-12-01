@@ -22,7 +22,7 @@ export function retestDueAt(mySubmissions, group) {
   return Math.min(byPre, end);
 }
 
-function selfDonePhases(mySubmissions, groupId) {
+export function selfDonePhases(mySubmissions, groupId) {
   const done = new Set();
   mySubmissions.forEach((s) => {
     if ((s.raterType ?? 'self') !== 'self') return;

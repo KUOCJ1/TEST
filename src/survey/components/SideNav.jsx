@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { badgeText } from '../utils/navBadges';
 
 /**
  * 桌機（lg 以上）左側固定導覽（榕光 D4）：取代頂部分頁列——功能一多（學員 4 ＋ 教練 ＋ 管理）頂部列
@@ -11,7 +12,7 @@ const GROUPS = [
   { label: '管理', ids: ['admin'] },
 ];
 
-export default function SideNav({ tabs, isTabActive, onNavigate, logoSrc }) {
+export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, logoSrc }) {
   return (
     <aside
       className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col px-3 py-5 lg:flex print:hidden"
@@ -41,7 +42,13 @@ export default function SideNav({ tabs, isTabActive, onNavigate, logoSrc }) {
                     style={active ? { background: 'rgba(242,181,68,.16)', color: '#ffffff' } : undefined}
                   >
                     <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#f2b544' : undefined }} aria-hidden="true" />
-                    {t.label}
+                    <span className="flex-1">{t.label}</span>
+                    {badges[t.id] > 0 && (
+                      <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                        <span aria-hidden="true">{badgeText(badges[t.id])}</span>
+                        <span className="sr-only">，{badges[t.id]} 項待辦</span>
+                      </span>
+                    )}
                   </button>
                 );
               })}

@@ -400,3 +400,28 @@ test('字級：個人設定可切到特大，基準字放大且首頁不溢出�
   await expect.poll(size).toBe(18);
   await context.close();
 });
+
+test('底部導覽的待辦數字：班上還沒做的評量在「評量」顯示紅色數字，做完後消失', async ({ browser }) => {
+  const sfx = `${Date.now()}`;
+  const admin = await pwRequest.newContext({ baseURL: API });
+  await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
+  const { group } = await ok(await admin.post('/api/coach/groups', { data: { name: `待辦班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
+  const { group: g } = await ok(await admin.post(`/api/coach/groups/${group.id}/join-code`), 'join');
+  const api = await pwRequest.newContext({ baseURL: API });
+  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, name: '待辦學員', email: `e2e-badge-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), 'register');
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await api.storageState() });
+  const page = await context.newPage();
+  await page.goto('/home');
+  const nav = page.getByRole('navigation', { name: '主要導覽' });
+  const homeTab = nav.getByRole('button', { name: /我的評量，1 項待辦/ });
+  await expect(homeTab).toBeVisible({ timeout: 20000 });
+  await expect(homeTab.getByText('1', { exact: true })).toBeVisible();
+  // 做完課前評測後回到首頁：數字消失
+  await ok(await api.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(3), answers: {} } }), 'submit');
+  await page.goto('/analysis');
+  await page.goto('/home');
+  await expect(nav.getByRole('button', { name: '我的評量', exact: true })).toBeVisible({ timeout: 20000 });
+  await context.close();
+  await api.dispose();
+  await admin.dispose();
+});

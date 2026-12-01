@@ -37,6 +37,9 @@ import InstallPrompt from './pwa/InstallPrompt.jsx';
 import TrialLock from './trial/TrialLock';
 import { useIsTrial } from './trial/useIsTrial';
 import VerifyEmailBanner from './trial/VerifyEmailBanner';
+import NavBadge from './components/NavBadge';
+import { useNavBadges } from './hooks/useNavBadges';
+import { navLabel } from './utils/navBadges';
 
 const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 
@@ -397,12 +400,15 @@ function AppShellInner() {
     if (!location.hash) window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
+  // 導覽列的待辦數字（評量／360°／學習）：換分頁或回到視窗時重新計算。
+  const navBadges = useNavBadges(location.pathname.split('/')[1] ?? '');
+
   return (
     // 底部導覽與 AI 小幫手浮動按鈕都是 fixed：保留足夠的底部內距，捲到最底時最後一段
     // 內容才不會被它們蓋住（Sprint 8 驗收條件 8.6）。
     <div className={`min-h-screen ${showBottomNav ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-20' : ''} ${showBottomNav ? 'lg:pl-60' : ''}`}>
       {/* 桌機左側導覽（lg 以上）；作答／選擇受評者時不顯示，讓使用者專心填答。 */}
-      {showBottomNav && <SideNav tabs={tabs} isTabActive={isTabActive} onNavigate={navigate} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
+      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={navigate} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-1 sm:px-6 sm:py-2.5">
           {/* 點名稱回到「我的評量」。作答進度會自動儲存在瀏覽器，離開不會遺失。 */}
@@ -432,13 +438,15 @@ function AppShellInner() {
                   aria-current={isTabActive(t.path) ? 'page' : undefined}
                   title={t.hint}
                   onClick={() => navigate(t.path)}
-                  className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
                     isTabActive(t.path)
                       ? 'bg-ink-700 text-paper-50'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
                   }`}
                 >
                   {t.label}
+                  {navBadges[t.id] > 0 && <span className="sr-only">，{navBadges[t.id]} 項待辦</span>}
+                  <NavBadge count={navBadges[t.id]} className="-right-1 -top-1" />
                 </button>
               ))}
             </nav>
@@ -601,15 +609,17 @@ function AppShellInner() {
                   key={t.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
-                  aria-label={t.label}
+                  aria-label={navLabel(t.label, navBadges[t.id])}
                   title={t.hint}
                   onClick={() => navigate(t.path)}
                   className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-semibold transition-colors ${
                     active ? 'text-ink-700' : 'text-slate-400 hover:text-slate-600'
                   }`}
                 >
-                  <span className={`flex items-center justify-center rounded-full px-4 py-1 transition-colors ${active ? 'bg-ink-700/10' : ''}`}>
+                  <span className={`relative flex items-center justify-center rounded-full px-4 py-1 transition-colors ${active ? 'bg-ink-700/10' : ''}`}>
                     <t.Icon className={`h-5 w-5 ${active ? 'stroke-[2.5]' : ''}`} />
+                    {/* 待辦數字：有事要處理時，圖示右上角顯示紅色數字。 */}
+                    <NavBadge count={navBadges[t.id]} className="right-1 -top-1" />
                   </span>
                   {t.shortLabel}
                 </button>
