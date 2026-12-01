@@ -75,6 +75,8 @@ describe('API：我的狀態與送出', () => {
     const pw = await hashPassword('abcdef12');
     const { db, user, sub } = seed({ consent, email: 'm@b.co' });
     user.passwordHash = pw;
+    // API 測試用真實時鐘：課後問卷日期固定在 T0 會隨日曆走到「已滿 30 天」而讓測試失敗，這裡改成現在。
+    sub.createdAt = new Date().toISOString();
     const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
     const ag = request.agent(app);
     await ag.post('/api/auth/login').send({ email: 'm@b.co', password: 'abcdef12' });
