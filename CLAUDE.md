@@ -144,6 +144,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 計畫：`docs/IMPROVEMENT_PLAN_2026-12.md`。
 - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
 - 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
+- 教練帶人指南（Sprint 47）：`coach/CoachingGuide.jsx`（在 `MemberDrawer`），文字在 `data/coaching-guide.js`（每個構面帶人重點＋3 個提問，**新增構面要補**，有測試）；盲點只用 `build360Report` 的 `blind`（他評不足時自然為空），不得顯示個別評分者。
 
 ## 邀請制入班（Sprint 19）
 

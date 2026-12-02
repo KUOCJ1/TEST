@@ -34,6 +34,9 @@ test('一對一會談 → 會後反思 → 教練回覆', async ({ browser }) =>
   await cp.getByRole('button', { name: '教練後台', exact: true }).click();
   await expect(cp.getByRole('heading', { name: `會談班 ${sfx}` })).toBeVisible({ timeout: 20000 });
   await cp.getByRole('button', { name: '查看 會談學員 的報告' }).first().click();
+  // 帶人指南（Sprint 47）：成員詳情有強項、優先陪伴的方向與提問。
+  await expect(cp.getByRole('region', { name: '優先陪伴的方向' })).toContainText('可以這樣問');
+  await expect(cp.getByRole('region', { name: '可以借重的強項' })).toBeVisible();
   await cp.getByRole('button', { name: /安排一對一會談/ }).click();
   await expect(cp.getByRole('radio', { name: '一對一教練' })).toBeChecked();
   await cp.getByRole('button', { name: '建立會談' }).click();

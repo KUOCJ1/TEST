@@ -4,6 +4,7 @@ import ResultPanel from '../components/ResultPanel';
 import TrendChart from '../components/charts/TrendChart';
 import { CoachCommentPanel } from '../components/CoachCommentPanel';
 import CommentEditor from './CommentEditor';
+import CoachingGuide from './CoachingGuide';
 import { computePercentile } from '../utils/analytics';
 import { buildJourneyNarrative } from '../utils/narrative';
 import { formatDateShort } from '../utils/format';
@@ -156,6 +157,8 @@ export default function MemberDrawer({
                   />
                 </div>
               )}
+              {/* 帶人指南（Sprint 47）：強項、優先陪伴的方向與提問、360° 盲點、可以一起選的活動。 */}
+              <div className="mb-5"><CoachingGuide member={member} /></div>
               <ResultPanel
                 result={member.submission.result}
                 percentile={percentile}

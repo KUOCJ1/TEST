@@ -4,6 +4,12 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## Sprint 47：教練帶人指南（2026-12-02）
+
+- 教練／管理員的成員詳情新增「帶人指南」：可以借重的強項、優先陪伴的方向（帶人重點＋3 個教練提問）、可能的盲點（360° 自評高於他評合計 0.5 以上，遵守匿名規則，他評不足時不顯示）、可以一起選的發展活動。
+- 新增 `data/coaching-guide.js`（L9D 9 構面＋應變與創新；新撰，待顧問審核）。只用教練本來就看得到的資料。
+- 測試：`src/test/coaching-guide.test.jsx`；e2e `coaching-reflection.spec.js` 加上帶人指南檢查。
+
 ## Sprint 46：360° 開放題回饋（2026-12-02）
 
 - 360° 他評的最後一段多了兩題**選填**的文字回饋：「做得好、希望繼續的一件事」「希望開始或調整的一件事」（各 300 字內），旁邊提醒不要寫出能辨認身分的內容。
