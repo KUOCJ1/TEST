@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { asyncHandler, normalizeSubmission, getGroupPhase, validateResultShape, auditLog } from '../lib/helpers.js';
 import { notifyNewComment } from '../lib/notifications.js';
 import { isStrictPrivacy, presentRateeSubmissions } from '../lib/compassPrivacy.js';
+import { recordRaterComments, visibleRaterComments } from '../lib/raterComments.js';
 import { POLICY_VERSION, CONSENT_REQUIRED_ASSESSMENTS } from '../lib/policy.js';
 import { isActiveInvite } from '../lib/invites.js';
 import { COURSE_SURVEY_ID, sanitizeCourseAnswers, buildCourseResult } from '../lib/courseSurvey.js';
@@ -150,6 +151,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     };
     db.data.submissions.push(record);
     if (invite) (invite.usedPhases ??= []).push(effectivePhase ?? 'none');
+    // 360° 開放題（Sprint 46）：只有一般 360° 的他評收，嚴格隱私題庫不收；存在獨立集合，不放進作答紀錄。
+    if (effectiveRaterType !== 'self' && !isStrictPrivacy(effectiveAssessmentId)) recordRaterComments(db, record, req.body?.openComments);
     db.persist();
     res.status(201).json({ submission: record });
   });
@@ -197,6 +200,18 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
         return { ...n, answers: undefined };
       });
     res.json({ submissions: mine, total, page, limit });
+  });
+
+  // 360° 開放題（Sprint 46）：套用匿名門檻後的回饋。權限與下面的 ratee 端點相同（本人、本班教練、管理員）。
+  router.get('/submissions/ratee/:rateeId/comments', requireAuth, (req, res) => {
+    const { rateeId } = req.params;
+    const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : '';
+    const allowed = req.user.role === 'admin' || req.user.id === rateeId || (db.data.groups ?? []).some(
+      (g) => g.coachId === req.user.id && g.memberIds.includes(rateeId),
+    );
+    if (!allowed) return res.status(403).json({ error: '無權限查看此評測資料' });
+    if (!assessmentId || isStrictPrivacy(assessmentId)) return res.json({ comments: [], suppressed: false });
+    res.json(visibleRaterComments(db, rateeId, assessmentId));
   });
 
   router.get('/submissions/ratee/:rateeId', requireAuth, (req, res) => {

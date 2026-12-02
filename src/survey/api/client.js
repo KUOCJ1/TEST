@@ -90,6 +90,8 @@ export const api = {
   getMyFollowUps: () => request('/course-follow-ups/me'),
   submitFollowUp: (stage, answers) => request(`/course-follow-ups/${stage}`, { method: 'POST', body: { answers } }),
   getCourseSurveySummary: (groupId) => request(`/coach/groups/${groupId}/course-survey`),
+  // 360° 開放題（Sprint 46）：伺服器已套用匿名門檻。
+  rateeComments: (rateeId, assessmentId) => request(`/submissions/ratee/${rateeId}/comments?${new URLSearchParams({ assessmentId })}`).then((d) => d.comments ?? []),
   rateeSubmissions: (rateeId, assessmentId, opts = {}) => {
     const qs = new URLSearchParams({ assessmentId, ...(opts.deanonymize ? { deanonymize: '1' } : {}) });
     return request(`/submissions/ratee/${rateeId}?${qs}`).then((d) => d.submissions);

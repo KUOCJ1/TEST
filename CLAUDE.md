@@ -119,7 +119,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 題庫設定由 `scripts/build-compass-config.mjs` 從 `docs/leadership-new/items-candidates-*.json` 產生 `compass-items.generated.js`（勿手改）；計分是各自獨立的純函式（`utils/compassScoring.js`、`utils/successionScoring.js`），**不走共用的 `scoring.js`**，題庫以 `SCORING`／`selectForm`／`REPORT` 讓 `SurveyApp`、`ResultPanel`、`PrintableReport` 分派到專屬元件。
 - 沒有總分與排名；切分點（`THRESHOLDS`、`NARRATIVE_BANDS`、`STANCE_BANDS`）都是暫定值，試測後校準。
 - 360° 隱私由伺服器強制（`server/src/lib/compassPrivacy.js`）：同類 ≥3 位才單獨顯示（「他評合計」不得被相減還原）、上級評分須受評者同意、教練看不到評分者身分、管理員還原須填理由並留稽核（admin 總覽也去識別化）。**他評須先有邀請**（`routes/invites.js`：受評者或班級教練邀請同班成員，`raterInvites`）；教練對已有帳號的人只能發班級邀請（`groupInvites`），本人接受才入班。改動這些規則要同步改政策文字與測試。稽核紀錄用 `auditLog(req, action, extra)`（`lib/helpers.js`）：同時寫日誌與資料庫 `auditLog` 集合，管理後台可查；新增敏感操作時記得呼叫。
-- 後端 `KNOWN_ASSESSMENTS` 預設 `enabled: false`；啟用前要先部署新版隱私權政策（`POLICY_VERSION` `2026-12-01.1`；政策目前為「暫定版」`POLICY_META.provisional`，法務審閱後移除旗標）。
+- 後端 `KNOWN_ASSESSMENTS` 預設 `enabled: false`；啟用前要先部署新版隱私權政策（`POLICY_VERSION` `2026-12-02.1`；政策目前為「暫定版」`POLICY_META.provisional`，法務審閱後移除旗標）。
 - 備份還原演練：`bash deploy/restore-drill.sh`（不動正式資料庫）。
 
 ## 隱私權政策與註冊同意（Sprint 12）
@@ -143,6 +143,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 - 計畫：`docs/IMPROVEMENT_PLAN_2026-12.md`。
 - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
+- 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
 
 ## 邀請制入班（Sprint 19）
 

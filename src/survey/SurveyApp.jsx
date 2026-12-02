@@ -14,6 +14,7 @@ import { useConfirm } from './components/useConfirm';
 import { badgeBg } from './utils/color';
 import CompassIntro from './components/compass/CompassIntro.jsx';
 import { GUIDES, guidePathFor } from './data/assessment-guides.js';
+import RaterOpenComments from './components/RaterOpenComments';
 
 const ORDINALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 // 草稿 key 要把「評誰、以什麼身分評」放進去：先評 A 再評 B、或自評之後再評別人，答案不能互相帶過去
@@ -57,6 +58,8 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   const [autoPhase, setAutoPhase] = useState(null);
   // 做過這份評量才需要選「課前／課後」；第一次作答一律是課前，不讓新使用者面對看不懂的選項。
   const [hasPrior, setHasPrior] = useState(false);
+  // 360° 他評的開放題（選填，Sprint 46）。
+  const [openComments, setOpenComments] = useState({ keep: '', change: '' });
   const [result, setResult] = useState(null);
   const [invalidIds, setInvalidIds] = useState([]);
   const [copied, setCopied] = useState(false);
@@ -64,6 +67,8 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   const [submitError, setSubmitError] = useState('');
   // 長問卷（如 L9D 90 題）以構面分頁，避免一次攤開太多題目造成疲勞作答；
   // 題數較少的題庫（≤40 題）維持單頁，行為與過去完全相同。
+  // 他評（一般 360°，非嚴格隱私題庫）才有開放題。
+  const showOpenComments = Boolean(raterType && raterType !== 'self' && baseConfig?.SUPPORTS_360 && !baseConfig?.STRICT_RATER_PRIVACY);
   const paginated = !!config && config.DIMENSIONS.length > 1 && (baseConfig.PAGINATE ?? config.TOTAL_QUESTIONS > 40);
   const [pageIndex, setPageIndex] = useState(0);
 
@@ -138,7 +143,10 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     setSubmitting(true);
     const r = scoring.buildResult(answers, config);
     try {
-      await api.createSubmission({ answers, result: r, assessmentId, phase, rateeId: rateeId || user.id, raterType: raterType || 'self' });
+      await api.createSubmission({
+        answers, result: r, assessmentId, phase, rateeId: rateeId || user.id, raterType: raterType || 'self',
+        ...(showOpenComments ? { openComments } : {}),
+      });
       // 送出成功後清掉草稿：否則下次（複測、課後）會預填上一次的答案，學員可能不看就送出。
       removeKey(storageKey);
       setResult(r);
@@ -149,7 +157,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     } finally {
       setSubmitting(false);
     }
-  }, [answers, config, scoring, assessmentId, phase, rateeId, raterType, onSubmitted, user.id, paginated, pageIndex, focusQuestion, storageKey]);
+  }, [answers, config, scoring, assessmentId, phase, rateeId, raterType, onSubmitted, user.id, paginated, pageIndex, focusQuestion, storageKey, showOpenComments, openComments]);
 
   const handleRetake = useCallback(async () => {
     if (!(await confirm('確定要重新作答嗎？目前畫面上的作答內容將被清空（先前已送出的紀錄不受影響）。'))) return;
@@ -419,6 +427,9 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
               還有 {invalidIds.length} 題尚未作答，已為您標示並捲動至第一題，請補齊後再送出。
             </p>
           )}
+          {showOpenComments && (!paginated || isLastPage) && (
+            <RaterOpenComments value={openComments} onChange={setOpenComments} rateeName={rateeName} />
+          )}
           {submitError && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
               {submitError}
@@ -517,6 +528,9 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
               還有 {invalidIds.length} 題尚未作答，已為您標示並捲動至第一題，請補齊後再送出。
             </p>
+          )}
+          {showOpenComments && (!paginated || isLastPage) && (
+            <RaterOpenComments value={openComments} onChange={setOpenComments} rateeName={rateeName} />
           )}
           {submitError && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">

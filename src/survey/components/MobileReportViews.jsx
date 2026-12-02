@@ -292,6 +292,25 @@ export function ThreeSixtyReadView({ report: r, name, date }) {
         ))}
       </section>
 
+      {/* 他人的具體回饋（Sprint 46）：伺服器已套匿名門檻；與 A4 版同一份資料。 */}
+      {r.openComments?.length > 0 && (
+        <section className="mt-6 space-y-3" aria-label="他人的具體回饋">
+          <h3 className="font-bold text-slate-700">他人的具體回饋</h3>
+          {[['keep', '做得好、希望繼續的'], ['change', '希望開始或調整的']].map(([field, title]) => {
+            const items = r.openComments.filter((c) => c.field === field);
+            if (items.length === 0) return null;
+            return (
+              <article key={field} className="rounded-xl border border-slate-100 bg-white px-4 py-3">
+                <h4 className="text-sm font-bold text-slate-700">{title}</h4>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+                  {items.map((c, i) => <li key={`${c.text}-${i}`}>{c.text}<span className="ml-1.5 text-xs text-slate-400">（{c.type ? RATER_LABELS[c.type] : '他評'}）</span></li>)}
+                </ul>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
       {r.plan?.length > 0 && (
         <section className="mt-6 space-y-3" aria-label="發展建議">
           <h3 className="font-bold text-slate-700">發展建議</h3>

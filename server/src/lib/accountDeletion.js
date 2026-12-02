@@ -39,6 +39,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     // DISC 風格對照：申請刪除後雙方都不再看到這組對照；取消刪除時搬回。
     styleCompareLinks: take('styleCompareLinks', (l) => l.ownerId === id),
     styleComparePairs: take('styleComparePairs', (p) => (p.userIds ?? []).includes(id)),
+    // 別人對本人的 360° 開放題：屬於本人的報告，一起搬走。本人寫給別人的留在原處，到期去識別化（同他評）。
+    raterComments: take('raterComments', (c) => c.rateeId === id),
   };
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
@@ -49,7 +51,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -74,6 +76,11 @@ export function purgeUser(db, user) {
       s.deidentifiedAt = new Date().toISOString();
     }
   }
+  // 寫給別人的 360° 開放題：去識別化保留（拿掉帳號連結）；別人寫給本人的一併刪除。
+  for (const c of db.data.raterComments ?? []) {
+    if (c.raterUserId === id) { c.raterUserId = `deleted-${randomUUID()}`; c.deidentifiedAt = new Date().toISOString(); }
+  }
+  db.data.raterComments = (db.data.raterComments ?? []).filter((c) => c.rateeId !== id);
   // 邀請、班級排除名單裡的參照
   db.data.raterInvites = (db.data.raterInvites ?? []).filter((i) => i.rateeId !== id && i.raterUserId !== id);
   db.data.groupInvites = (db.data.groupInvites ?? []).filter((i) => i.userId !== id);
@@ -131,9 +138,13 @@ export function exportUserData(db, user) {
       group: groupName(s.groupId ?? s.surveyGroupId), answers: s.answers ?? null, result: s.result ?? null,
       coachComments: (s.comments ?? []).map((c) => ({ coachName: c.coachName ?? null, text: c.text, tips: c.tips ?? [], createdAt: c.createdAt, updatedAt: c.updatedAt ?? null })),
     })),
-    ratingsGivenToOthers: subs.filter((s) => s.userId === id && !isSelf(s)).map((s) => ({
-      assessmentId: s.assessmentId ?? 'ai-competency', raterType: s.raterType, createdAt: s.createdAt, answers: s.answers ?? null,
-    })),
+    ratingsGivenToOthers: subs.filter((s) => s.userId === id && !isSelf(s)).map((s) => {
+      const c = all('raterComments').find((x) => x.submissionId === s.id);
+      return {
+        assessmentId: s.assessmentId ?? 'ai-competency', raterType: s.raterType, createdAt: s.createdAt, answers: s.answers ?? null,
+        ...(c ? { openComments: { keep: c.keep, change: c.change } } : {}),
+      };
+    }),
     goals: all('goals').filter((g) => g.userId === id).map(({ userId, ...g }) => g),
     practice: user.practice ?? null,
     readingList: all('readingList').filter((r) => r.userId === id).map(({ userId, ...r }) => r),

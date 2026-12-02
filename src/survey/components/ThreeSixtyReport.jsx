@@ -317,6 +317,41 @@ function PlanPage({ r }) {
   );
 }
 
+const COMMENT_FIELDS = [
+  { id: 'keep', title: '做得好、希望繼續的', color: '#065f46' },
+  { id: 'change', title: '希望開始或調整的', color: '#8a5200' },
+];
+
+/** 他人的具體回饋（Sprint 46）：伺服器已套匿名門檻；類別不足 3 位的只標「他評」。 */
+function OpenCommentsSection({ r }) {
+  const list = r.openComments ?? [];
+  if (list.length === 0) return null;
+  return (
+    <div style={SECTION}>
+      <div style={{ breakInside: 'avoid' }}>
+        <SectionTitle sub="評分者寫下的具體行為（匿名、依文字排序，不代表提交順序）">他人的具體回饋</SectionTitle>
+      </div>
+      {COMMENT_FIELDS.map((f) => {
+        const items = list.filter((c) => c.field === f.id);
+        if (items.length === 0) return null;
+        return (
+          <div key={f.id} style={{ marginBottom: 14, breakInside: 'avoid' }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: f.color, marginBottom: 6 }}>{f.title}</div>
+            <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 11, lineHeight: 1.8, color: '#334155' }}>
+              {items.map((c, i) => (
+                <li key={`${c.text}-${i}`}>
+                  {c.text}
+                  <span style={{ marginLeft: 6, fontSize: 9, color: '#94a3b8' }}>（{c.type ? RATER_LABELS[c.type] : '他評'}）</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** 一位受評者的 360° 報告本體（封面到發展建議）。單份報告與批次報告共用。 */
 export function ThreeSixtyBody({ report, name, date }) {
   return (
@@ -328,6 +363,7 @@ export function ThreeSixtyBody({ report, name, date }) {
             <Compare r={report} />
             <SubRankingSection r={report} />
             <DimensionDetails r={report} />
+            <OpenCommentsSection r={report} />
             <PlanPage r={report} />
     </>
   );
@@ -342,6 +378,7 @@ export default function ThreeSixtyReport({ rateeId, rateeName, assessmentId, onC
   const filename = reportFilename({ kind: REPORT_KIND.threeSixty, assessmentId, groupName, subject: rateeName });
   const print = useReportFilename(filename);
   const [subs, setSubs] = useState(null);
+  const [comments, setComments] = useState([]);
   const [error, setError] = useState('');
   const mobile = useIsMobile();
   const [showA4, setShowA4] = useState(false);
@@ -355,10 +392,15 @@ export default function ThreeSixtyReport({ rateeId, rateeName, assessmentId, onC
     api.rateeSubmissions(rateeId, assessmentId)
       .then((list) => active && setSubs(list))
       .catch((e) => active && setError(e.message || '載入失敗'));
+    // 開放題：失敗就當作沒有，不擋報告。
+    Promise.resolve(api.rateeComments?.(rateeId, assessmentId)).then((list) => active && setComments(list ?? [])).catch(() => {});
     return () => { active = false; };
   }, [rateeId, assessmentId]);
 
-  const report = useMemo(() => (subs ? build360Report(subs, config) : null), [subs, config]);
+  const report = useMemo(() => {
+    const r = subs ? build360Report(subs, config) : null;
+    return r ? { ...r, openComments: comments } : null;
+  }, [subs, config, comments]);
   const date = formatDate(new Date().toISOString());
   const portal = document.getElementById('report-portal');
   if (!portal) return null;
