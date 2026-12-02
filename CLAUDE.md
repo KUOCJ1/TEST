@@ -139,6 +139,11 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - `server/src/lib/styleCompare.js`、`routes/styleCompare.js`；集合 `styleCompareLinks`（每人一條有效連結，14 天、可收回）、`styleComparePairs`（兩人一組）。連結 `?compare=碼`：`App.jsx` 先把碼記在 localStorage（`compare/pendingCompare.js`），登入後依有無 DISC 導到作答或分析頁，結果頁的 `compare/StyleComparePanel.jsx` 自動接受。試用帳號可用。
 - 只分享 DISC 主要／次要風格與四面向比例（`discStyleOf`），不回 Email 與帳號 id；任一方可取消。公開查詢 `GET /api/public/style-compare/:code` 只回邀請人姓名。已列入帳號刪除的搬移、下載資料與隱私權政策。合作建議文字在 `data/disc-compare.js`。
 
+## 發展活動庫、360° 開放題、教練帶人指南（Sprint 45–47，2026-12）
+
+- 計畫：`docs/IMPROVEMENT_PLAN_2026-12.md`。
+- 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
+
 ## 邀請制入班（Sprint 19）
 
 - 後台匯入 Email → 每位未註冊者一筆 `memberInvites`（`server/src/lib/memberInvites.js`；10 碼碼、14 天、單次、綁定 Email）。連結 `?invite=碼`；註冊／登入帶 `inviteCode`，或登入後 `POST /api/invites/redeem`。規格：`docs/onboarding-invitations-spec.md`。

@@ -17,6 +17,7 @@ import CompassResultPanel from './compass/CompassResultPanel.jsx';
 import SuccessionResultPanel from './succession/SuccessionResultPanel.jsx';
 import Collapsible from './Collapsible';
 import StyleComparePanel from '../compare/StyleComparePanel';
+import DevelopmentActivities from './DevelopmentActivities';
 
 const ResultPanel = forwardRef(function ResultPanel(
   { result, onRetake, onCopy, copied, percentile = null, benchmarkDims = null, readOnly = false, focusDimensionIds = [] },
@@ -220,6 +221,8 @@ const ResultPanel = forwardRef(function ResultPanel(
               </p>
             </div>
           </div>
+
+        {!profileMode && <DevelopmentActivities result={result} readOnly={readOnly} />}
 
         <Collapsible id="section-suggestions" title={profileMode ? '風格說明與建議' : '落點說明與行動建議'} summary={profileMode ? '你的風格怎麼發揮、與不同風格合作' : '為什麼落在這裡、接下來怎麼練'}>
           <div className="rounded-xl bg-paper-50 p-4 ring-1 ring-paper-300">
