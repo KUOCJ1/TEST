@@ -90,7 +90,7 @@ export default function JourneyTimeline({ narrative, submissions, onSelect, prof
                         {badgeText(s.result.level.badge)}
                       </span>
                       {!profileMode && delta !== null && delta !== 0 && (
-                        <span className={`text-xs font-semibold ${delta > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                        <span className={`text-xs font-semibold ${delta > 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
                           {delta > 0 ? `▲ +${delta}` : `▽ ${delta}`}
                         </span>
                       )}

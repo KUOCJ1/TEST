@@ -1,7 +1,7 @@
 // ─── Design tokens shared across PrintableReport 的所有分頁 ──────────
 
 export const TONE_COLOR = {
-  strong: '#059669', good: '#0284c7', mid: '#d97706', low: '#ef4444', weak: '#7f1d1d',
+  strong: '#276b42', good: '#0284c7', mid: '#9a5b00', low: '#b3261e', weak: '#7f1d1d',
 };
 export const TONE_BG = {
   strong: '#f0fdf4', good: '#f0f9ff', mid: '#fffbeb', low: '#fef2f2', weak: '#fff1f2',

@@ -18,10 +18,10 @@ export default function OverviewPage({ result, benchmark, user, date }) {
       <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 32, alignItems: 'start' }}>
         {/* Radar */}
         <div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>雷達圖</div>
+          <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>雷達圖</div>
           <RadarChart dimensions={dimensions} compare={radarCompare} compareLabel="全體平均" size={260} />
           {radarCompare && (
-            <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 8, fontSize: 9, color: '#64748b' }}>
+            <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 8, fontSize: 9, color: '#56635e' }}>
               <span>━ 您的得分</span>
               <span style={{ opacity: 0.65 }}>╌ 全體平均</span>
             </div>
@@ -30,7 +30,7 @@ export default function OverviewPage({ result, benchmark, user, date }) {
 
         {/* Bar table */}
         <div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面得分對照表</div>
+          <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面得分對照表</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {dimensions.map((d) => {
               const bd = getBench(d.id);
@@ -43,7 +43,7 @@ export default function OverviewPage({ result, benchmark, user, date }) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: TONE_COLOR[tone], flexShrink: 0, display: 'inline-block' }} />
-                      <span style={{ fontSize: 11, fontWeight: 600, color: '#334155' }}>{d.subtitle}</span>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#33403b' }}>{d.subtitle}</span>
                       {marker && (
                         <span style={{ fontSize: 9, fontWeight: 700, color: marker.color, background: marker.color + '15', borderRadius: 4, padding: '1px 5px' }}>
                           {marker.symbol} {marker.label}
@@ -52,12 +52,12 @@ export default function OverviewPage({ result, benchmark, user, date }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10 }}>
                       <RatingPill label={d.rating.label} tone={tone} size={9} />
-                      <span style={{ fontWeight: 700, color: '#0f172a' }}>{d.average.toFixed(1)}</span>
+                      <span style={{ fontWeight: 700, color: '#1c2824' }}>{d.average.toFixed(1)}</span>
                       {benchAvg != null && (
-                        <span style={{ color: '#64748b', fontSize: 9 }}>
+                        <span style={{ color: '#56635e', fontSize: 9 }}>
                           均 {benchAvg.toFixed(1)}
                           {pctDiff != null && (
-                            <span style={{ color: Number(pctDiff) >= 0 ? '#059669' : '#ef4444', marginLeft: 3 }}>
+                            <span style={{ color: Number(pctDiff) >= 0 ? '#276b42' : '#b3261e', marginLeft: 3 }}>
                               ({Number(pctDiff) >= 0 ? '+' : ''}{pctDiff}%)
                             </span>
                           )}
@@ -71,7 +71,7 @@ export default function OverviewPage({ result, benchmark, user, date }) {
             })}
           </div>
           {dimAvgs && (
-            <div style={{ fontSize: 9, color: '#64748b', marginTop: 10 }}>
+            <div style={{ fontSize: 9, color: '#56635e', marginTop: 10 }}>
               常模樣本：{benchmark?.count ?? '?'} 人 · | 代表常模基準線
             </div>
           )}

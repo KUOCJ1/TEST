@@ -354,7 +354,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
                   <p className="text-xs text-slate-400">整體增益</p>
                   <p
                     className={`mt-0.5 text-2xl font-extrabold ${
-                      gain.total > 0 ? 'text-emerald-600' : gain.total < 0 ? 'text-red-500' : 'text-slate-500'
+                      gain.total > 0 ? 'text-emerald-600' : gain.total < 0 ? 'text-slate-600' : 'text-slate-500'
                     }`}
                   >
                     {gain.total > 0 ? `+${gain.total}` : gain.total}
@@ -419,7 +419,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
                           ) : d.delta > 0 ? (
                             <span className="text-emerald-600">+{d.delta} ↑</span>
                           ) : (
-                            <span className="text-red-500">{d.delta} ↓</span>
+                            <span className="text-slate-600">{d.delta} ↓</span>
                           )}
                         </td>
                       </tr>

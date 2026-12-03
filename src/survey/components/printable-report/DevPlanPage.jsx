@@ -18,7 +18,7 @@ export default function DevPlanPage({ result, config, user, date, startsPage = t
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 24 }}>
         {plan.map((phase) => {
-          const style = HORIZON_STYLE[phase.horizon] ?? { bg: '#f8fafc', border: '#e2e8f0', color: '#475569', icon: '📌' };
+          const style = HORIZON_STYLE[phase.horizon] ?? { bg: '#f7f5ef', border: '#d3dad4', color: '#414e48', icon: '📌' };
           return (
             <div key={phase.id} style={{
               breakInside: 'avoid', pageBreakInside: 'avoid',
@@ -29,12 +29,12 @@ export default function DevPlanPage({ result, config, user, date, startsPage = t
                 <span style={{ fontSize: 16 }}>{style.icon}</span>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 700, color: style.color, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{phase.horizon}</div>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', marginTop: 1 }}>{phase.title}</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: '#1c2824', marginTop: 1 }}>{phase.title}</div>
                 </div>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>
                 {phase.actions.map((action, i) => (
-                  <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 11, color: '#334155', lineHeight: 1.7 }}>
+                  <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 11, color: '#33403b', lineHeight: 1.7 }}>
                     <span style={{ width: 18, height: 18, borderRadius: '50%', background: style.color, color: '#fff', fontSize: 9, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
                       {i + 1}
                     </span>

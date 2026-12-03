@@ -25,10 +25,10 @@ const SECTION = { marginTop: 26 };
 const f1 = (n) => (typeof n === 'number' ? n.toFixed(1) : '—');
 const signed = (n) => (n > 0 ? `+${n.toFixed(1)}` : n.toFixed(1));
 const KIND = {
-  blind: { label: '自評高於他評', color: '#dc2626', note: '可能的盲點：自己覺得做到、他人感受較少' },
+  blind: { label: '自評高於他評', color: '#b3261e', note: '可能的盲點：自己覺得做到、他人感受較少' },
   hidden: { label: '他評高於自評', color: '#0284c7', note: '被低估的優勢：他人看見的比自己以為的多' },
-  aligned: { label: '看法一致', color: '#059669', note: '' },
-  unknown: { label: '—', color: '#94a3b8', note: '' },
+  aligned: { label: '看法一致', color: '#276b42', note: '' },
+  unknown: { label: '—', color: '#5f6d67', note: '' },
 };
 
 function Chip({ children, color }) {
@@ -36,18 +36,18 @@ function Chip({ children, color }) {
 }
 
 function Score({ value, bold }) {
-  if (typeof value !== 'number') return <span style={{ color: '#cbd5e1' }}>—</span>;
+  if (typeof value !== 'number') return <span style={{ color: '#c5cec9' }}>—</span>;
   return <span style={{ fontWeight: bold ? 800 : 600, color: TONE_COLOR[toneOf(value)] }}>{f1(value)}</span>;
 }
 
 function DimList({ items, valueKey, empty }) {
-  if (!items.length) return <div style={{ fontSize: 11, color: '#94a3b8' }}>{empty}</div>;
+  if (!items.length) return <div style={{ fontSize: 11, color: '#5f6d67' }}>{empty}</div>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {items.map((d) => (
         <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11 }}>
-          <span style={{ fontWeight: 600, color: '#334155' }}>{d.name}</span>
-          <span style={{ color: '#475569' }}>{valueKey === 'gap' ? `自評 ${f1(d.self)}／他評 ${f1(d.others)}（差 ${signed(d.gap)}）` : f1(d[valueKey])}</span>
+          <span style={{ fontWeight: 600, color: '#33403b' }}>{d.name}</span>
+          <span style={{ color: '#414e48' }}>{valueKey === 'gap' ? `自評 ${f1(d.self)}／他評 ${f1(d.others)}（差 ${signed(d.gap)}）` : f1(d[valueKey])}</span>
         </div>
       ))}
     </div>
@@ -64,31 +64,31 @@ function Cover({ r, name, date }) {
         <div style={{ marginTop: 16, fontSize: 11, opacity: 0.65 }}>報告日期 {date}</div>
       </div>
       <div style={{ padding: '22px 4px 0' }}>
-        <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', marginBottom: 5 }}>受評者</div>
-        <div style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 22 }}>{name}</div>
+        <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', marginBottom: 5 }}>受評者</div>
+        <div style={{ fontSize: 28, fontWeight: 800, color: '#1c2824', marginBottom: 22 }}>{name}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 14 }}>
           {[['self', r.self && { total: r.self.total, level: r.self.level }], ...['manager', 'peer', 'subordinate'].filter((t) => r.groupSummaries?.[t]).map((t) => [t, r.groupSummaries[t]])].map(([t, v]) => (
-            <div key={t} style={{ border: '1px solid #e2e8f0', borderTop: `3px solid ${GROUPS[t].color}`, borderRadius: 10, padding: '12px 16px' }}>
-              <div style={{ fontSize: 10, color: '#64748b', fontWeight: 700 }}>{GROUPS[t].label}{t !== 'self' && v ? `（${v.count} 位）` : ''}</div>
-              {v ? (<><div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a' }}>{v.total}</div><div style={{ fontSize: 11, color: '#475569' }}>{v.level?.badge}</div></>) : <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 6 }}>尚無自評</div>}
+            <div key={t} style={{ border: '1px solid #d3dad4', borderTop: `3px solid ${GROUPS[t].color}`, borderRadius: 10, padding: '12px 16px' }}>
+              <div style={{ fontSize: 10, color: '#56635e', fontWeight: 700 }}>{GROUPS[t].label}{t !== 'self' && v ? `（${v.count} 位）` : ''}</div>
+              {v ? (<><div style={{ fontSize: 24, fontWeight: 800, color: '#1c2824' }}>{v.total}</div><div style={{ fontSize: 11, color: '#414e48' }}>{v.level?.badge}</div></>) : <div style={{ fontSize: 12, color: '#5f6d67', marginTop: 6 }}>尚無自評</div>}
             </div>
           ))}
         </div>
         {r.othersSummary && Object.keys(r.groupSummaries ?? {}).length > 1 && (
-          <div style={{ fontSize: 10.5, color: '#64748b', marginBottom: 12 }}>他評合計（所有他評評分者平均，僅供對照）：{r.othersSummary.total}&emsp;{r.othersSummary.level?.badge}</div>
+          <div style={{ fontSize: 10.5, color: '#56635e', marginBottom: 12 }}>他評合計（所有他評評分者平均，僅供對照）：{r.othersSummary.total}&emsp;{r.othersSummary.level?.badge}</div>
         )}
-        <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.7 }}>
+        <div style={{ fontSize: 11, color: '#414e48', lineHeight: 1.7 }}>
           評分者組成：{r.hasSelf ? '自評 1 份' : '無自評'}
           {['manager', 'peer', 'subordinate'].filter((t) => r.counts[t]).map((t) => `、${RATER_LABELS[t]} ${r.counts[t]} 位`).join('')}
           {!r.hasOthers && !r.othersSuppressed && '（尚無他評）'}
         </div>
         {r.othersSuppressed && (
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 6, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 10, color: '#56635e', marginTop: 6, lineHeight: 1.6 }}>
             他評共 {r.counts.manager + r.counts.peer + r.counts.subordinate} 位，少於 {MIN_OTHERS_SHOWN} 位，為保護評分者匿名，暫不顯示他評結果；補齊後會自動出現。
           </div>
         )}
         {!r.othersSuppressed && r.hiddenTypes?.length > 0 && (
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 6, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 10, color: '#56635e', marginTop: 6, lineHeight: 1.6 }}>
             {r.hiddenTypes.map((t) => RATER_LABELS[t]).join('、')}不單獨呈現（每類至少 {MIN_GROUP_SHOWN} 位，且不能讓剩下的合計少於 {MIN_GROUP_SHOWN} 位），只併入「他評合計」。
           </div>
         )}
@@ -103,27 +103,27 @@ function Framework({ r }) {
   if (!f || f.dimensions.length === 0) return null;
   const labels = f.scale.labels.length ? f.scale.labels.map((l, i) => `${f.scale.min + i}＝${l}`).join('、') : `${f.scale.min}–${f.scale.max} 分`;
   const th = { textAlign: 'left', padding: '5px 6px', fontWeight: 700 };
-  const card = { border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', breakInside: 'avoid', pageBreakInside: 'avoid' };
-  const bullets = { margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 10.5, lineHeight: 1.8, color: '#334155' };
+  const card = { border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', breakInside: 'avoid', pageBreakInside: 'avoid' };
+  const bullets = { margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 10.5, lineHeight: 1.8, color: '#33403b' };
   return (
     <div style={SECTION}>
       <div style={{ breakInside: 'avoid' }}>
         <SectionTitle sub={`本報告評量 ${f.dimensions.length} 個構面、共 ${f.itemCount} 題行為描述；先看評什麼、再看分數怎麼來`}>評量項目與定義</SectionTitle>
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10.5, marginBottom: 18 }}>
-        <thead><tr style={{ color: '#64748b', borderBottom: '1px solid #e2e8f0' }}><th style={th}>構面</th><th style={th}>定義</th><th style={th}>子能力</th><th style={{ ...th, textAlign: 'center' }}>題數</th></tr></thead>
+        <thead><tr style={{ color: '#56635e', borderBottom: '1px solid #d3dad4' }}><th style={th}>構面</th><th style={th}>定義</th><th style={th}>子能力</th><th style={{ ...th, textAlign: 'center' }}>題數</th></tr></thead>
         <tbody>
           {f.dimensions.map((d) => (
-            <tr key={d.id} style={{ borderBottom: '0.5px solid #f1f5f9', breakInside: 'avoid', verticalAlign: 'top' }}>
-              <td style={{ padding: '6px', whiteSpace: 'nowrap', fontWeight: 700, color: '#0f172a' }}>
+            <tr key={d.id} style={{ borderBottom: '0.5px solid #efede6', breakInside: 'avoid', verticalAlign: 'top' }}>
+              <td style={{ padding: '6px', whiteSpace: 'nowrap', fontWeight: 700, color: '#1c2824' }}>
                 <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.color, marginRight: 6 }} />{d.name}
-                <div style={{ fontSize: 8.5, fontWeight: 500, color: '#94a3b8', marginLeft: 14 }}>{d.subtitle}</div>
+                <div style={{ fontSize: 8.5, fontWeight: 500, color: '#5f6d67', marginLeft: 14 }}>{d.subtitle}</div>
               </td>
-              <td style={{ padding: '6px', color: '#334155', lineHeight: 1.7 }}>{d.definition}</td>
-              <td style={{ padding: '6px', color: '#475569', lineHeight: 1.6 }}>
-                {d.subDefs.map((sd) => <div key={sd.name} style={{ marginBottom: 3 }}><b style={{ color: '#334155' }}>{sd.name}</b>{sd.definition && <span>：{sd.definition}</span>}</div>)}
+              <td style={{ padding: '6px', color: '#33403b', lineHeight: 1.7 }}>{d.definition}</td>
+              <td style={{ padding: '6px', color: '#414e48', lineHeight: 1.6 }}>
+                {d.subDefs.map((sd) => <div key={sd.name} style={{ marginBottom: 3 }}><b style={{ color: '#33403b' }}>{sd.name}</b>{sd.definition && <span>：{sd.definition}</span>}</div>)}
               </td>
-              <td style={{ padding: '6px', textAlign: 'center', color: '#475569' }}>{d.items}</td>
+              <td style={{ padding: '6px', textAlign: 'center', color: '#414e48' }}>{d.items}</td>
             </tr>
           ))}
         </tbody>
@@ -134,7 +134,7 @@ function Framework({ r }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>誰來評分、怎麼作答</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', marginBottom: 4 }}>誰來評分、怎麼作答</div>
           <ul style={bullets}>
             <li>受評者本人（自評），以及主管、同儕、部屬從各自的角度，回答同一份行為描述的題目。</li>
             <li>每題依「這個行為實際出現的程度」作答，量表 {labels}。</li>
@@ -142,7 +142,7 @@ function Framework({ r }) {
           </ul>
         </div>
         <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>分數怎麼算</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', marginBottom: 4 }}>分數怎麼算</div>
           <ul style={bullets}>
             <li>子能力分數＝該子能力所屬題目的平均；構面分數＝該構面全部題目的平均，皆為 {f.scale.min}–{f.scale.max} 分。</li>
             <li>各類評分者的分數，是該類評分者的平均；「他評合計」是所有他評評分者的平均，<strong>每位評分者權重相同</strong>，不會因為某一類人數較多而偏重。</li>
@@ -150,14 +150,14 @@ function Framework({ r }) {
           </ul>
         </div>
         <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>構面等級（依構面分數）</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', marginBottom: 6 }}>構面等級（依構面分數）</div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
             <tbody>
               {RATING_SCALE.map((x) => (
-                <tr key={x.level} style={{ borderBottom: '0.5px solid #f1f5f9' }}>
+                <tr key={x.level} style={{ borderBottom: '0.5px solid #efede6' }}>
                   <td style={{ padding: '3px 6px', fontWeight: 700, color: TONE_COLOR[x.tone], whiteSpace: 'nowrap' }}>{x.level}</td>
-                  <td style={{ padding: '3px 6px', color: '#64748b', whiteSpace: 'nowrap' }}>{x.range}</td>
-                  <td style={{ padding: '3px 6px', color: '#334155' }}>{x.desc}</td>
+                  <td style={{ padding: '3px 6px', color: '#56635e', whiteSpace: 'nowrap' }}>{x.range}</td>
+                  <td style={{ padding: '3px 6px', color: '#33403b' }}>{x.desc}</td>
                 </tr>
               ))}
             </tbody>
@@ -165,13 +165,13 @@ function Framework({ r }) {
         </div>
         {f.levels.length > 0 && (
           <div style={card}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>整體落點（依總分）</div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', marginBottom: 6 }}>整體落點（依總分）</div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
               <tbody>
                 {f.levels.map((l) => (
-                  <tr key={l.badge} style={{ borderBottom: '0.5px solid #f1f5f9' }}>
-                    <td style={{ padding: '3px 6px', fontWeight: 700, color: '#0f172a' }}>{l.badge}</td>
-                    <td style={{ padding: '3px 6px', color: '#64748b' }}>{l.min}–{l.max} 分</td>
+                  <tr key={l.badge} style={{ borderBottom: '0.5px solid #efede6' }}>
+                    <td style={{ padding: '3px 6px', fontWeight: 700, color: '#1c2824' }}>{l.badge}</td>
+                    <td style={{ padding: '3px 6px', color: '#56635e' }}>{l.min}–{l.max} 分</td>
                   </tr>
                 ))}
               </tbody>
@@ -179,7 +179,7 @@ function Framework({ r }) {
           </div>
         )}
         <div style={card}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>自評與他評的差距</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', marginBottom: 4 }}>自評與他評的差距</div>
           <ul style={bullets}>
             <li>差距＝自評 − 他評合計。<strong>差距 ≥ {f.gapThreshold.toFixed(1)}</strong>：自評高於他評，可能的盲點（自己覺得做到、他人感受較少）。</li>
             <li><strong>差距 ≤ −{f.gapThreshold.toFixed(1)}</strong>：他評高於自評，是被低估的優勢（他人看見的比自己以為的多）。</li>
@@ -196,7 +196,7 @@ function Overall({ r }) {
   return (
     <div style={SECTION}>
       <SectionTitle sub={basisNote}>整體評價</SectionTitle>
-      {r.summaryText && <p style={{ fontSize: 12, lineHeight: 1.85, color: '#334155', margin: '0 0 20px' }}>{r.summaryText}</p>}
+      {r.summaryText && <p style={{ fontSize: 12, lineHeight: 1.85, color: '#33403b', margin: '0 0 20px' }}>{r.summaryText}</p>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
         <div style={{ border: '1px solid #bbf7d0', background: '#f0fdf4', borderRadius: 10, padding: '14px 16px' }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: '#065f46', marginBottom: 8 }}>{r.basis === 'others' ? '他人眼中的三大強項' : '三大強項（自評）'}</div>
@@ -238,10 +238,10 @@ function Compare({ r }) {
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
           <RadarChart dimensions={radarSelf} extraSeries={extraSeries} size={250} />
         </div>
-        {extraSeries.length > 0 && <div style={{ display: 'flex', gap: 16, justifyContent: 'center', fontSize: 9, color: '#64748b', marginBottom: 14 }}><span style={{ color: '#8a6a2f' }}>■ 自評（色塊）</span>{extraSeries.map((x) => <span key={x.id} style={{ color: x.color, fontWeight: 700 }}>━ {x.label}</span>)}</div>}
+        {extraSeries.length > 0 && <div style={{ display: 'flex', gap: 16, justifyContent: 'center', fontSize: 9, color: '#56635e', marginBottom: 14 }}><span style={{ color: '#8a6a2f' }}>■ 自評（色塊）</span>{extraSeries.map((x) => <span key={x.id} style={{ color: x.color, fontWeight: 700 }}>━ {x.label}</span>)}</div>}
       </div>
       <DimGroupBars r={r} labels={r.framework?.scale.labels ?? []} kindInfo={KIND} />
-      <div style={{ fontSize: 9, color: '#64748b', marginTop: 8 }}>差距＝自評 − 他評合計；橫條旁的數字是各群組的平均分（1–5）。</div>
+      <div style={{ fontSize: 9, color: '#56635e', marginTop: 8 }}>差距＝自評 − 他評合計；橫條旁的數字是各群組的平均分（1–5）。</div>
     </div>
   );
 }
@@ -263,13 +263,13 @@ function DimensionDetails({ r }) {
         // 第一張卡片和章節標題綁在一起，標題不會單獨落在頁尾。
         <div key={d.id} style={i === 0 ? { breakInside: 'avoid' } : undefined}>
           {i === 0 && <SectionTitle sub="各構面的子能力得分、自評與他評對照，以及依他人眼中的表現整理的評語">構面與子能力詳述</SectionTitle>}
-          <div style={{ pageBreakInside: 'avoid', marginBottom: 14, border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
+          <div style={{ pageBreakInside: 'avoid', marginBottom: 14, border: '1px solid #d3dad4', borderRadius: 10, padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a' }}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.color, marginRight: 8 }} />{d.name}</div>
-            <div style={{ fontSize: 11, color: '#475569' }}>自評 <Score value={d.self} bold />{r.shownTypes.map((t) => <span key={t}>&emsp;{GROUPS[t].label} <Score value={d[t]} bold /></span>)}{d.gap != null && d.kind !== 'aligned' && <> <Chip color={KIND[d.kind].color}>{KIND[d.kind].label} {signed(d.gap)}</Chip></>}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#1c2824' }}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.color, marginRight: 8 }} />{d.name}</div>
+            <div style={{ fontSize: 11, color: '#414e48' }}>自評 <Score value={d.self} bold />{r.shownTypes.map((t) => <span key={t}>&emsp;{GROUPS[t].label} <Score value={d[t]} bold /></span>)}{d.gap != null && d.kind !== 'aligned' && <> <Chip color={KIND[d.kind].color}>{KIND[d.kind].label} {signed(d.gap)}</Chip></>}</div>
           </div>
-          {r.dimTexts?.[d.id] && <p style={{ fontSize: 11, lineHeight: 1.8, color: '#0f172a', fontWeight: 600, margin: '0 0 8px' }}>{r.dimTexts[d.id]}</p>}
-          {r.narratives[d.id] && <p style={{ fontSize: 11, lineHeight: 1.8, color: '#334155', margin: '0 0 10px' }}>{r.narratives[d.id]}</p>}
+          {r.dimTexts?.[d.id] && <p style={{ fontSize: 11, lineHeight: 1.8, color: '#1c2824', fontWeight: 600, margin: '0 0 8px' }}>{r.dimTexts[d.id]}</p>}
+          {r.narratives[d.id] && <p style={{ fontSize: 11, lineHeight: 1.8, color: '#33403b', margin: '0 0 10px' }}>{r.narratives[d.id]}</p>}
           <SubGroupBars dim={d} labels={r.framework?.scale.labels ?? []} />
           </div>
         </div>
@@ -280,10 +280,10 @@ function DimensionDetails({ r }) {
 
 function PlanCard({ p }) {
   return (
-    <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', pageBreakInside: 'avoid' }}>
+    <div style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', pageBreakInside: 'avoid' }}>
       <div style={{ fontSize: 9, fontWeight: 700, color: '#8a5200', marginBottom: 3 }}>{p.horizon}</div>
-      <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>{p.title}</div>
-      <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 11, lineHeight: 1.75, color: '#334155' }}>{p.actions.map((a) => <li key={a}>{a}</li>)}</ul>
+      <div style={{ fontSize: 12, fontWeight: 800, color: '#1c2824', marginBottom: 6 }}>{p.title}</div>
+      <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 11, lineHeight: 1.75, color: '#33403b' }}>{p.actions.map((a) => <li key={a}>{a}</li>)}</ul>
     </div>
   );
 }
@@ -306,8 +306,8 @@ function PlanPage({ r }) {
         {r.plan.slice(1).map((p) => <PlanCard key={p.id} p={p} />)}
       </div>
       <SectionTitle sub="面談時可以從這幾題開始">討論題</SectionTitle>
-      <ol style={{ margin: '0 0 22px', paddingLeft: 20, listStyle: 'decimal', fontSize: 11, lineHeight: 1.85, color: '#334155' }}>{prompts.map((p) => <li key={p}>{p}</li>)}</ol>
-      <div style={{ fontSize: 9.5, color: '#64748b', lineHeight: 1.7, borderTop: '0.5px solid #e2e8f0', paddingTop: 10 }}>
+      <ol style={{ margin: '0 0 22px', paddingLeft: 20, listStyle: 'decimal', fontSize: 11, lineHeight: 1.85, color: '#33403b' }}>{prompts.map((p) => <li key={p}>{p}</li>)}</ol>
+      <div style={{ fontSize: 9.5, color: '#56635e', lineHeight: 1.7, borderTop: '0.5px solid #d3dad4', paddingTop: 10 }}>
         閱讀說明：360° 回饋反映「他人觀察到的行為頻率與感受」，不是能力的絕對評定；評分者人數少時，單一評分者的影響較大，
         其中「主管」類只有一位評分者時，其看法即為該評分。報告中評分者以類別呈現，不列姓名。
         他評分數的「等級」門檻是依本題庫總分比例推算的暫定值，僅供對話參考。
@@ -337,11 +337,11 @@ function OpenCommentsSection({ r }) {
         return (
           <div key={f.id} style={{ marginBottom: 14, breakInside: 'avoid' }}>
             <div style={{ fontSize: 11, fontWeight: 800, color: f.color, marginBottom: 6 }}>{f.title}</div>
-            <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 11, lineHeight: 1.8, color: '#334155' }}>
+            <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', fontSize: 11, lineHeight: 1.8, color: '#33403b' }}>
               {items.map((c, i) => (
                 <li key={`${c.text}-${i}`}>
                   {c.text}
-                  <span style={{ marginLeft: 6, fontSize: 9, color: '#94a3b8' }}>（{c.type ? RATER_LABELS[c.type] : '他評'}）</span>
+                  <span style={{ marginLeft: 6, fontSize: 9, color: '#5f6d67' }}>（{c.type ? RATER_LABELS[c.type] : '他評'}）</span>
                 </li>
               ))}
             </ul>
@@ -427,9 +427,9 @@ export default function ThreeSixtyReport({ rateeId, rateeName, assessmentId, onC
         </div>
       )}
       <div className={`report-flow ${mobile && report ? 'report-a4' : ''} ${mobile && report && !showA4 ? 'report-a4-hidden' : ''}`} style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif' }}>
-        {error && <p style={{ padding: 40, color: '#dc2626' }}>{error}</p>}
-        {!error && subs === null && <p style={{ padding: 40, color: '#64748b' }}>載入 360° 資料中…</p>}
-        {subs !== null && !report && <p style={{ padding: 40, color: '#64748b' }}>這位受評者還沒有可用的評測資料。</p>}
+        {error && <p style={{ padding: 40, color: '#b3261e' }}>{error}</p>}
+        {!error && subs === null && <p style={{ padding: 40, color: '#56635e' }}>載入 360° 資料中…</p>}
+        {subs !== null && !report && <p style={{ padding: 40, color: '#56635e' }}>這位受評者還沒有可用的評測資料。</p>}
         {report && <ThreeSixtyBody report={report} name={rateeName} date={date} />}
       </div>
     </>,

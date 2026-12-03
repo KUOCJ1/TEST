@@ -58,7 +58,7 @@ function MemberCards({ memberRows, groupStats, has360, sortBy, setSortBy, onOpen
                   <p className="mt-0.5 text-sm text-slate-600">
                     <span className="font-semibold">{r.total} 分</span>
                     {diff !== 0 && (
-                      <span className={`ml-1.5 text-xs font-semibold ${diff > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>{diff > 0 ? `▲ +${diff}` : `▽ ${diff}`}</span>
+                      <span className={`ml-1.5 text-xs font-semibold ${diff > 0 ? 'text-emerald-600' : 'text-slate-600'}`}>{diff > 0 ? `▲ +${diff}` : `▽ ${diff}`}</span>
                     )}
                     <span className="ml-2 text-xs text-slate-400">達成率 {r.percent}%</span>
                   </p>
@@ -236,7 +236,7 @@ export default function GroupOverviewSection({
                         <td className="py-2.5 pr-3">
                           <span className="font-semibold text-slate-700">{r.total}</span>
                           {diff != null && diff !== 0 && (
-                            <span className={`ml-1.5 text-xs font-semibold ${diff > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            <span className={`ml-1.5 text-xs font-semibold ${diff > 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
                               {diff > 0 ? `▲ +${diff}` : `▽ ${diff}`}
                             </span>
                           )}

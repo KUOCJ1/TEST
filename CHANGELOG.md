@@ -4,6 +4,14 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-3：狀態色與符號（對照榕耀管顧設計系統 v1.0）
+- **狀態色 token**：`tailwind.config.js` 的 emerald／amber／red 整組色階對映榕耀 success／warning／danger（600 是文字色，50 是各自的 surface 底色）。紅色專指「錯誤」。
+- **導覽待辦數字**（手機底部導覽、平板頁首、桌機側欄）：原本寫死 #DC2626 配白字、11px；改為新芽綠 #C3DA61 底、午夜藍 #101F2D 字（10.77:1）、12px。
+- **分數下降不再用紅色**：我的歷程、成長走向、班級前後測、構面變化，下降改中性色加 ▽／↓ 與正負號文字；增加才用 success。
+- **寫死的色碼**：src/survey 內 330 處冷色 slate（#0F172A、#64748B、#94A3B8、#E2E8F0 等，24 個檔案，主要是 A4 報告與圖表）改成對應的暖色 token 值；#94A3B8（對白底只有 2.5:1）改 #5F6D67（5.4:1）；寫死的 emerald／red／amber（#059669、#DC2626、#EF4444、#D97706）改為榕耀的 success／danger／warning。
+- 新增 `src/test/ux-status-colors.test.js`：不得再出現冷色 slate 寫死色碼、導覽待辦數字不得用紅色、成長走向不得用紅色。
+- 沒動：報告裡「優先發展」「盲點」仍以 danger 紅標示低分區塊（屬報告語意，另案討論）；題庫資料裡的等級色（例如紫色）與 emoji（UX-5）。
+
 ## UX-2：品牌 token 換成榕耀管顧設計系統 v1.0
 - **色值**（`tailwind.config.js`，沿用 ink／brass／paper／slate 名稱、只換值）：主色 #1F5D4A → #153F36（榕森綠）；頁面底 #FBF7EF → #F7F5EF，卡片 #FFFFFF → #FEFDF9；分隔線與 paper-300 → #D3DAD4；輔助字 → #56635E；正文 → #26332F。暖陽金依用途拆開：brass-200 改為榕金 #D4A24C（填色、深色字 6.9:1），brass-400 為 #B5802F。程式內寫死的舊色碼（16 個檔案：報告、封面、色票工具）一併換成新值。
 - **圓角**收斂成榕耀四級：sm 4px、md 8px（輸入框）、lg／xl／2xl／3xl 12px（卡片）；按鈕與圖示按鈕改藥丸形（`rounded-full`）。

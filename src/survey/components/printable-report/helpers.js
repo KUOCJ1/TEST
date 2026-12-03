@@ -11,8 +11,8 @@ export function toneOf(avg) {
 export function gapInfo(userAvg, benchAvg) {
   if (benchAvg == null) return null;
   const d = userAvg - benchAvg;
-  if (d >= 0.5) return { symbol: '▲', label: `+${d.toFixed(1)} 顯著優勢`, color: '#059669' };
-  if (d <= -0.5) return { symbol: '▽', label: `${d.toFixed(1)} 顯著差距`, color: '#ef4444' };
+  if (d >= 0.5) return { symbol: '▲', label: `+${d.toFixed(1)} 顯著優勢`, color: '#276b42' };
+  if (d <= -0.5) return { symbol: '▽', label: `${d.toFixed(1)} 顯著差距`, color: '#b3261e' };
   return null;
 }
 

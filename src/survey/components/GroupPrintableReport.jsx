@@ -16,7 +16,7 @@ import { formatDate } from '../utils/format';
 
 // ─── Design tokens (shared visual language with PrintableReport) ─
 const TONE_COLOR = {
-  strong: '#059669', good: '#0284c7', mid: '#d97706', low: '#ef4444', weak: '#7f1d1d',
+  strong: '#276b42', good: '#0284c7', mid: '#9a5b00', low: '#b3261e', weak: '#7f1d1d',
 };
 const TONE_BG = {
   strong: '#f0fdf4', good: '#f0f9ff', mid: '#fffbeb', low: '#fef2f2', weak: '#fff1f2',
@@ -35,10 +35,10 @@ function toneOf(avg) {
 
 function HBar({ userPct, benchPct, color, height = 12 }) {
   return (
-    <div style={{ position: 'relative', height, borderRadius: height, overflow: 'hidden', background: '#f1f5f9' }}>
+    <div style={{ position: 'relative', height, borderRadius: height, overflow: 'hidden', background: '#efede6' }}>
       <div style={{ width: `${Math.min(100, userPct ?? 0)}%`, background: color, height: '100%', borderRadius: height }} />
       {benchPct != null && (
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, benchPct)}%`, width: 2, background: '#334155', opacity: 0.45 }} />
+        <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.min(100, benchPct)}%`, width: 2, background: '#33403b', opacity: 0.45 }} />
       )}
     </div>
   );
@@ -48,8 +48,8 @@ function PageMeta({ groupName, section, date }) {
   return (
     <div style={{
       display: 'flex', justifyContent: 'space-between',
-      fontSize: 9, color: '#64748b', letterSpacing: '0.04em',
-      borderBottom: '0.5px solid #e2e8f0', paddingBottom: 7, marginBottom: 18,
+      fontSize: 9, color: '#56635e', letterSpacing: '0.04em',
+      borderBottom: '0.5px solid #d3dad4', paddingBottom: 7, marginBottom: 18,
     }}>
       <span style={{ fontWeight: 600 }}>{groupName} · 班級整體分析報告</span>
       <span>{section} · {date}</span>
@@ -60,8 +60,8 @@ function PageMeta({ groupName, section, date }) {
 function PageFooter({ label = '本報告屬機密文件，僅限授權教練及管理者閱覽' }) {
   return (
     <div style={{
-      borderTop: '0.5px solid #e2e8f0', marginTop: 20, paddingTop: 7,
-      fontSize: 9, color: '#64748b', letterSpacing: '0.03em', textAlign: 'center',
+      borderTop: '0.5px solid #d3dad4', marginTop: 20, paddingTop: 7,
+      fontSize: 9, color: '#56635e', letterSpacing: '0.03em', textAlign: 'center',
     }}>
       {label}
     </div>
@@ -70,9 +70,9 @@ function PageFooter({ label = '本報告屬機密文件，僅限授權教練及�
 
 function SectionTitle({ children, sub }) {
   return (
-    <div style={{ marginBottom: 18, paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
-      <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>{children}</div>
-      {sub && <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>{sub}</div>}
+    <div style={{ marginBottom: 18, paddingBottom: 12, borderBottom: '1px solid #efede6' }}>
+      <div style={{ fontSize: 16, fontWeight: 800, color: '#1c2824', letterSpacing: '-0.01em' }}>{children}</div>
+      {sub && <div style={{ fontSize: 11, color: '#56635e', marginTop: 3 }}>{sub}</div>}
     </div>
   );
 }
@@ -103,11 +103,11 @@ function CoverPage({ group, stats, config, memberCount }) {
       </div>
 
       <div style={{ padding: '28px 52px 0' }}>
-        <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 22, marginBottom: 22 }}>
-          <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 5 }}>班級</div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#0f172a' }}>{group.name}</div>
-          {group.companyName && <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>{group.companyName}</div>}
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 6 }}>施測期間：{period}</div>
+        <div style={{ borderBottom: '1px solid #d3dad4', paddingBottom: 22, marginBottom: 22 }}>
+          <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 5 }}>班級</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: '#1c2824' }}>{group.name}</div>
+          {group.companyName && <div style={{ fontSize: 12, color: '#56635e', marginTop: 3 }}>{group.companyName}</div>}
+          <div style={{ fontSize: 10, color: '#56635e', marginTop: 6 }}>施測期間：{period}</div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 22 }}>
@@ -115,14 +115,14 @@ function CoverPage({ group, stats, config, memberCount }) {
             { label: '已填答人數', value: stats.respondents, suffix: ` / ${memberCount} 人` },
             { label: '平均總分', value: stats.avgTotal },
             { label: '平均達成率', value: `${stats.avgPercent}%` },
-            { label: '發佈狀態', value: group.publishedAt ? '已發佈' : '未發佈', bg: group.publishedAt ? '#059669' : undefined, white: !!group.publishedAt },
+            { label: '發佈狀態', value: group.publishedAt ? '已發佈' : '未發佈', bg: group.publishedAt ? '#276b42' : undefined, white: !!group.publishedAt },
           ].map(({ label, value, suffix, bg, white }) => (
             <div key={label} style={{
-              background: bg ?? '#f8fafc', borderRadius: 10, padding: '13px 16px',
-              border: `1px solid ${bg ? 'transparent' : '#e2e8f0'}`,
+              background: bg ?? '#f7f5ef', borderRadius: 10, padding: '13px 16px',
+              border: `1px solid ${bg ? 'transparent' : '#d3dad4'}`,
             }}>
-              <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.7)' : '#64748b', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 5 }}>{label}</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: white ? '#fff' : '#0f172a', lineHeight: 1.1 }}>
+              <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.7)' : '#56635e', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 5 }}>{label}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: white ? '#fff' : '#1c2824', lineHeight: 1.1 }}>
                 {value}
                 {suffix && <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.5 }}>{suffix}</span>}
               </div>
@@ -165,18 +165,18 @@ function OverviewPage({ group, stats, date }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 32, alignItems: 'start', marginBottom: 24 }}>
         <div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>全班平均雷達圖</div>
+          <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>全班平均雷達圖</div>
           <RadarChart dimensions={stats.dimensionAverages} size={260} />
         </div>
         <div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面平均達成率</div>
+          <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面平均達成率</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[...stats.dimensionAverages].sort((a, b) => b.percent - a.percent).map((d) => {
               const tone = toneOf((d.percent / 100) * 5);
               return (
                 <div key={d.id}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: '#334155' }}>{d.subtitle}<span style={{ color: '#64748b', fontWeight: 400, marginLeft: 6 }}>{d.name}</span></span>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: '#33403b' }}>{d.subtitle}<span style={{ color: '#56635e', fontWeight: 400, marginLeft: 6 }}>{d.name}</span></span>
                     <span style={{ fontSize: 11, fontWeight: 700, color: TONE_COLOR[tone] }}>{d.percent}%</span>
                   </div>
                   <HBar userPct={d.percent} color={TONE_COLOR[tone]} height={10} />
@@ -188,12 +188,12 @@ function OverviewPage({ group, stats, date }) {
       </div>
 
       <div>
-        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>落點等級人數分佈</div>
+        <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>落點等級人數分佈</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.levelDistribution.length}, 1fr)`, gap: 8 }}>
           {stats.levelDistribution.map((l) => (
-            <div key={l.id} style={{ borderRadius: 9, border: '1px solid #e2e8f0', padding: '10px 12px', textAlign: 'center' }}>
+            <div key={l.id} style={{ borderRadius: 9, border: '1px solid #d3dad4', padding: '10px 12px', textAlign: 'center' }}>
               <div style={{ fontSize: 20, fontWeight: 800, color: l.color }}>{l.count}</div>
-              <div style={{ fontSize: 9, color: '#64748b', marginTop: 3 }}>{l.badge}</div>
+              <div style={{ fontSize: 9, color: '#56635e', marginTop: 3 }}>{l.badge}</div>
             </div>
           ))}
         </div>
@@ -230,9 +230,9 @@ function NarrativePage({ group, results, config, date }) {
             <div key={d.id} style={{ borderRadius: 9, border: `1px solid ${TONE_BORDER[tone]}`, padding: '11px 14px', background: TONE_BG[tone] }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: TONE_COLOR[tone] }}>{d.name}</span>
-                <span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{d.avg.toFixed(1)} / 5</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: '#1c2824' }}>{d.avg.toFixed(1)} / 5</span>
               </div>
-              <div style={{ fontSize: 10.5, color: '#334155', lineHeight: 1.75 }}>{d.text}</div>
+              <div style={{ fontSize: 10.5, color: '#33403b', lineHeight: 1.75 }}>{d.text}</div>
             </div>
           );
         })}
@@ -252,20 +252,20 @@ function RankingPage({ group, rows, date }) {
 
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10.5 }}>
         <thead>
-          <tr style={{ borderBottom: '1.5px solid #cbd5e1' }}>
+          <tr style={{ borderBottom: '1.5px solid #c5cec9' }}>
             {['#', '姓名', 'Email', '總分', '達成率', '落點等級'].map((h) => (
-              <th key={h} style={{ textAlign: 'left', padding: '7px 8px', color: '#64748b', fontWeight: 700, fontSize: 9, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{h}</th>
+              <th key={h} style={{ textAlign: 'left', padding: '7px 8px', color: '#56635e', fontWeight: 700, fontSize: 9, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.userId} style={{ borderBottom: '0.5px solid #f1f5f9' }}>
-              <td style={{ padding: '7px 8px', color: '#64748b', fontWeight: 700 }}>{i + 1}</td>
-              <td style={{ padding: '7px 8px', color: '#0f172a', fontWeight: 600 }}>{r.name}</td>
-              <td style={{ padding: '7px 8px', color: '#64748b' }}>{r.email}</td>
-              <td style={{ padding: '7px 8px', color: '#0f172a', fontWeight: 700 }}>{r.total}</td>
-              <td style={{ padding: '7px 8px', color: '#334155' }}>{r.percent}%</td>
+            <tr key={r.userId} style={{ borderBottom: '0.5px solid #efede6' }}>
+              <td style={{ padding: '7px 8px', color: '#56635e', fontWeight: 700 }}>{i + 1}</td>
+              <td style={{ padding: '7px 8px', color: '#1c2824', fontWeight: 600 }}>{r.name}</td>
+              <td style={{ padding: '7px 8px', color: '#56635e' }}>{r.email}</td>
+              <td style={{ padding: '7px 8px', color: '#1c2824', fontWeight: 700 }}>{r.total}</td>
+              <td style={{ padding: '7px 8px', color: '#33403b' }}>{r.percent}%</td>
               <td style={{ padding: '7px 8px' }}>
                 <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 20, fontSize: 9, fontWeight: 700, color: '#fff', background: r.level.color }}>
                   {r.level.badge}
@@ -297,15 +297,15 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
     <div style={{ pageBreakBefore: 'always', padding: '32px 52px' }}>
       <PageMeta groupName={group.name} section={`成員摘要 · ${rank}/${total}`} date={date} />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #efede6' }}>
         <div>
-          <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>成員 #{rank}</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a' }}>{row.name}</div>
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{row.email}</div>
+          <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>成員 #{rank}</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: '#1c2824' }}>{row.name}</div>
+          <div style={{ fontSize: 10, color: '#56635e', marginTop: 2 }}>{row.email}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
-            {result.total}<span style={{ fontSize: 11, fontWeight: 400, color: '#64748b' }}> / {result.maxScore}</span>
+          <div style={{ fontSize: 22, fontWeight: 800, color: '#1c2824' }}>
+            {result.total}<span style={{ fontSize: 11, fontWeight: 400, color: '#56635e' }}> / {result.maxScore}</span>
           </div>
           <span style={{ display: 'inline-block', marginTop: 4, padding: '3px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700, color: '#fff', background: result.level.color }}>
             {result.level.badge}
@@ -325,23 +325,23 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <div style={{ fontSize: 9, fontWeight: 700, color: '#059669', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>最強構面</div>
+            <div style={{ fontSize: 9, fontWeight: 700, color: '#276b42', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>最強構面</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {top2.map((d) => (
                 <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 7, padding: '6px 10px' }}>
                   <span style={{ color: '#14532d', fontWeight: 600 }}>{d.subtitle}</span>
-                  <span style={{ color: '#059669', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
+                  <span style={{ color: '#276b42', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
                 </div>
               ))}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 9, fontWeight: 700, color: '#d97706', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>優先發展</div>
+            <div style={{ fontSize: 9, fontWeight: 700, color: '#9a5b00', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>優先發展</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {bottom2.map((d) => (
                 <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 7, padding: '6px 10px' }}>
                   <span style={{ color: '#78350f', fontWeight: 600 }}>{d.subtitle}</span>
-                  <span style={{ color: '#d97706', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
+                  <span style={{ color: '#9a5b00', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
                 </div>
               ))}
             </div>
@@ -351,7 +351,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 
       {comments.length > 0 && (
         <div>
-          <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>指導教練回饋</div>
+          <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>指導教練回饋</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {comments.map((c) => (
               <div key={c.id} style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 9, padding: '10px 13px' }}>
@@ -374,10 +374,10 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 // ─── 給管理者的一頁摘要（Sprint 24）─────────────────────────────
 function ExecutiveSummaryPage({ group, summary, date }) {
   const s = summary;
-  const box = { border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px' };
+  const box = { border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px' };
   const list = (items, tone) => items.map((d) => (
     <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 5 }}>
-      <span style={{ fontWeight: 700, color: tone }}>{dimLabel(d)}</span><span style={{ color: '#475569' }}>{d.percent}%</span>
+      <span style={{ fontWeight: 700, color: tone }}>{dimLabel(d)}</span><span style={{ color: '#414e48' }}>{d.percent}%</span>
     </div>
   ));
   return (
@@ -385,10 +385,10 @@ function ExecutiveSummaryPage({ group, summary, date }) {
       <PageMeta groupName={group.name} section="管理者摘要" date={date} />
       <SectionTitle sub="一頁看完：參與、整體狀態、優勢、優先發展、建議下一步">給管理者的一頁摘要</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        <div style={box}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>參與率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.participation}%</div><div style={{ fontSize: 10, color: '#64748b' }}>{s.respondents} / {s.memberCount} 人完成</div></div>
-        <div style={box}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>平均達成率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.avgPercent}%</div><div style={{ fontSize: 10, color: '#64748b' }}>最新一次作答</div></div>
-        <div style={box}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>課前課後變化</div>
-          {s.change ? (<><div style={{ fontSize: 20, fontWeight: 800, color: s.change.meanDelta >= 0 ? '#059669' : '#b91c1c' }}>{s.change.meanDelta > 0 ? '+' : ''}{s.change.meanDelta} 分</div><div style={{ fontSize: 10, color: '#64748b' }}>{s.change.n} 人配對，{s.change.improved} 人進步</div></>) : <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6 }}>尚無足夠的前後測配對資料</div>}
+        <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>參與率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.participation}%</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.respondents} / {s.memberCount} 人完成</div></div>
+        <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>平均達成率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.avgPercent}%</div><div style={{ fontSize: 10, color: '#56635e' }}>最新一次作答</div></div>
+        <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>課前課後變化</div>
+          {s.change ? (<><div style={{ fontSize: 20, fontWeight: 800, color: s.change.meanDelta >= 0 ? '#276b42' : '#b91c1c' }}>{s.change.meanDelta > 0 ? '+' : ''}{s.change.meanDelta} 分</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.change.n} 人配對，{s.change.improved} 人進步</div></>) : <div style={{ fontSize: 11, color: '#5f6d67', marginTop: 6 }}>尚無足夠的前後測配對資料</div>}
         </div>
       </div>
       <div style={{ ...box, marginBottom: 14 }}>
@@ -402,12 +402,12 @@ function ExecutiveSummaryPage({ group, summary, date }) {
         <div style={{ ...box, background: '#fffbeb', borderColor: '#fde68a' }}><div style={{ fontSize: 10, fontWeight: 800, color: '#92400e', marginBottom: 8 }}>三個優先發展構面</div>{list(s.priorities, '#78350f')}</div>
       </div>
       {s.goals && (
-        <div style={{ ...box, marginBottom: 14, fontSize: 11, color: '#334155' }}>
+        <div style={{ ...box, marginBottom: 14, fontSize: 11, color: '#33403b' }}>
           <strong>行動成果：</strong>{s.goals.members} 位成員中，{s.goals.withGoal} 位（{Math.round((s.goals.withGoal / s.goals.members) * 100)}%）已設定發展目標，近 {s.goals.recentDays} 天有 {s.goals.recentCheckin} 位回報進度。
         </div>
       )}
       {s.coaching && (
-        <div style={{ ...box, marginBottom: 14, fontSize: 11, color: '#334155' }}>
+        <div style={{ ...box, marginBottom: 14, fontSize: 11, color: '#33403b' }}>
           <strong>教練會談：</strong>{coachingLine(s.coaching)}
         </div>
       )}
@@ -432,24 +432,24 @@ function PrePostPage({ group, chapter, date }) {
       <SectionTitle sub={`只比較課前、課後都有作答的 ${c.n} 位成員（描述性比較，不做統計檢定）`}>課前課後比較</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
         {[['課前平均總分', c.preTotal], ['課後平均總分', c.postTotal], ['平均變化', `${sg(c.delta)} 分`], ['進步／持平／退步', `${c.improved}／${c.same}／${c.declined}`]].map(([l, v]) => (
-          <div key={l} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>{l}</div><div style={{ fontSize: 17, fontWeight: 800 }}>{v}</div></div>
+          <div key={l} style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>{l}</div><div style={{ fontSize: 17, fontWeight: 800 }}>{v}</div></div>
         ))}
       </div>
       <div style={{ fontSize: 11, fontWeight: 800, marginBottom: 8 }}>各構面平均（1–5 分），依進步幅度排序</div>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 14 }}>
-        <thead><tr style={{ color: '#64748b', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}><th style={{ padding: '5px 6px' }}>構面</th><th style={{ padding: '5px 6px' }}>課前</th><th style={{ padding: '5px 6px' }}>課後</th><th style={{ padding: '5px 6px' }}>變化</th><th style={{ padding: '5px 6px' }}>進步／持平／退步（人）</th></tr></thead>
+        <thead><tr style={{ color: '#56635e', borderBottom: '1px solid #d3dad4', textAlign: 'left' }}><th style={{ padding: '5px 6px' }}>構面</th><th style={{ padding: '5px 6px' }}>課前</th><th style={{ padding: '5px 6px' }}>課後</th><th style={{ padding: '5px 6px' }}>變化</th><th style={{ padding: '5px 6px' }}>進步／持平／退步（人）</th></tr></thead>
         <tbody>
           {c.dimensions.map((d) => (
-            <tr key={d.id} style={{ borderBottom: '0.5px solid #f1f5f9' }}>
+            <tr key={d.id} style={{ borderBottom: '0.5px solid #efede6' }}>
               <td style={{ padding: '5px 6px', fontWeight: 700 }}>{dimLabel(d)}</td>
               <td style={{ padding: '5px 6px' }}>{d.pre.toFixed(1)}</td><td style={{ padding: '5px 6px' }}>{d.post.toFixed(1)}</td>
-              <td style={{ padding: '5px 6px', fontWeight: 800, color: d.delta > 0 ? '#059669' : d.delta < 0 ? '#b91c1c' : '#64748b' }}>{sg(d.delta)}</td>
-              <td style={{ padding: '5px 6px', color: '#475569' }}>{d.improved}／{d.same}／{d.declined}</td>
+              <td style={{ padding: '5px 6px', fontWeight: 800, color: d.delta > 0 ? '#276b42' : d.delta < 0 ? '#b91c1c' : '#56635e' }}>{sg(d.delta)}</td>
+              <td style={{ padding: '5px 6px', color: '#414e48' }}>{d.improved}／{d.same}／{d.declined}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div style={{ fontSize: 10, color: '#475569', lineHeight: 1.8 }}>
+      <div style={{ fontSize: 10, color: '#414e48', lineHeight: 1.8 }}>
         落點等級上升 {c.levelUp} 人、下降 {c.levelDown} 人。
         {(c.unpaired?.preOnly > 0 || c.unpaired?.postOnly > 0) && `另有 ${c.unpaired.preOnly} 人只有課前、${c.unpaired.postOnly} 人只有課後作答，未納入比較。`}
         自評分數可能因為課程後對標準的理解改變而下降，退步不一定代表能力變差，建議搭配教練的觀察一起解讀。
@@ -469,9 +469,9 @@ function CourseSurveyPage({ group, summary, date }) {
       <PageMeta groupName={group.name} section="課後問卷" date={date} />
       <SectionTitle sub={`已完成 ${sm.completed} / ${sm.expected} 人（${sm.completionRate}%）；少於 3 人的項目不顯示`}>課後學習成效問卷</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>滿意度平均（1–5）</div><div style={{ fontSize: 20, fontWeight: 800 }}>{satAvg}</div></div>
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>推薦指數 NPS</div><div style={{ fontSize: 20, fontWeight: 800 }}>{sm.nps?.score ?? '—'}</div></div>
-        <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#64748b', fontWeight: 700 }}>30／60 天追蹤完成</div><div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.6 }}>{['stage30', 'stage60'].map((k) => { const f = sm.followUp?.[k]; return <div key={k}>{k === 'stage30' ? '30 天' : '60 天'}：{f && !f.hidden ? `${f.completed}/${f.due} 人（${f.rate}%）` : '未到期或人數不足'}</div>; })}</div></div>
+        <div style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>滿意度平均（1–5）</div><div style={{ fontSize: 20, fontWeight: 800 }}>{satAvg}</div></div>
+        <div style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>推薦指數 NPS</div><div style={{ fontSize: 20, fontWeight: 800 }}>{sm.nps?.score ?? '—'}</div></div>
+        <div style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>30／60 天追蹤完成</div><div style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.6 }}>{['stage30', 'stage60'].map((k) => { const f = sm.followUp?.[k]; return <div key={k}>{k === 'stage30' ? '30 天' : '60 天'}：{f && !f.hidden ? `${f.completed}/${f.due} 人（${f.rate}%）` : '未到期或人數不足'}</div>; })}</div></div>
       </div>
       <div style={{ fontSize: 11, fontWeight: 800, marginBottom: 8 }}>能力自評：課前 vs 現在（1–5）</div>
       {(sm.dimensions ?? []).map((d) => (

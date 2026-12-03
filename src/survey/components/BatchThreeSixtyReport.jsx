@@ -109,7 +109,7 @@ export default function BatchThreeSixtyReport({ ratees, assessmentId, groupName,
             有 {skipped.length} 位受評者沒有可用資料，未放進這份文件：{skipped.map((s) => s.name).join('、')}。
           </div>
         )}
-        {loading && <p style={{ padding: 40, color: '#64748b' }}>載入 360° 資料中（{done}／{items.length}）…</p>}
+        {loading && <p style={{ padding: 40, color: '#56635e' }}>載入 360° 資料中（{done}／{items.length}）…</p>}
         {ready.map((i, idx) => (
           <div key={i.id} style={{ pageBreakBefore: idx === 0 ? 'auto' : 'always', padding: '28px 40px 36px' }}>
             <ThreeSixtyBody report={i.report} name={i.name} date={date} />

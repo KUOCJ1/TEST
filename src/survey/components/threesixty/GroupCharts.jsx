@@ -6,15 +6,15 @@ import { REF_BAND, GROUP_GAP_DIM, GROUP_GAP_SUB } from '../../utils/report360.js
 import { GROUPS, GROUP_ORDER } from './groups.js';
 const f1 = (n) => (typeof n === 'number' ? n.toFixed(1) : '—');
 const pos = (v) => `${Math.max(0, Math.min(100, ((v - 1) / 4) * 100))}%`;
-const bandStyle = { position: 'absolute', top: 0, bottom: 0, left: pos(REF_BAND.min), width: `${((REF_BAND.max - REF_BAND.min) / 4) * 100}%`, background: '#e2e8f0', opacity: 0.75 };
+const bandStyle = { position: 'absolute', top: 0, bottom: 0, left: pos(REF_BAND.min), width: `${((REF_BAND.max - REF_BAND.min) / 4) * 100}%`, background: '#d3dad4', opacity: 0.75 };
 
 /** 1–5 的刻度列（對齊下面各列的橫條區）。 */
 function Axis({ labels = [], offset = 0 }) {
   return (
-    <div style={{ position: 'relative', height: 22, fontSize: 8.5, color: '#64748b', marginLeft: offset }}>
+    <div style={{ position: 'relative', height: 22, fontSize: 8.5, color: '#56635e', marginLeft: offset }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <div key={n} style={{ position: 'absolute', left: pos(n), transform: n === 1 ? 'none' : n === 5 ? 'translateX(-100%)' : 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
-          <b style={{ fontSize: 10, color: '#334155' }}>{n}</b>
+          <b style={{ fontSize: 10, color: '#33403b' }}>{n}</b>
           {labels[n - 1] && <div style={{ fontSize: 7.5 }}>{labels[n - 1]}</div>}
         </div>
       ))}
@@ -25,11 +25,11 @@ function Axis({ labels = [], offset = 0 }) {
 /** 一條橫條：底色帶 + 橫條 + 分數。 */
 function Bar({ value, color, height = 12, bold, label }) {
   return (
-    <div style={{ position: 'relative', height, background: '#f8fafc', borderRadius: 3, overflow: 'hidden' }} role="img" aria-label={`${label ?? ''} ${f1(value)}`}>
+    <div style={{ position: 'relative', height, background: '#f7f5ef', borderRadius: 3, overflow: 'hidden' }} role="img" aria-label={`${label ?? ''} ${f1(value)}`}>
       <div style={bandStyle} />
       {typeof value === 'number' && <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: pos(value), background: color, borderRadius: 3 }} />}
       {typeof value === 'number' && (
-        <span style={{ position: 'absolute', top: 0, bottom: 0, left: pos(value), marginLeft: 4, display: 'flex', alignItems: 'center', fontSize: Math.min(9.5, height - 1), fontWeight: bold ? 800 : 600, color: '#0f172a', whiteSpace: 'nowrap' }}>{f1(value)}</span>
+        <span style={{ position: 'absolute', top: 0, bottom: 0, left: pos(value), marginLeft: 4, display: 'flex', alignItems: 'center', fontSize: Math.min(9.5, height - 1), fontWeight: bold ? 800 : 600, color: '#1c2824', whiteSpace: 'nowrap' }}>{f1(value)}</span>
       )}
     </div>
   );
@@ -37,22 +37,22 @@ function Bar({ value, color, height = 12, bold, label }) {
 
 /** 落差箭頭（紅色雙向箭頭）。 */
 function GapArrow({ spread, title }) {
-  return <span title={title} style={{ color: '#dc2626', fontWeight: 800, fontSize: 12, lineHeight: 1 }} aria-label={`群組間落差 ${spread}`}>↕</span>;
+  return <span title={title} style={{ color: '#b3261e', fontWeight: 800, fontSize: 12, lineHeight: 1 }} aria-label={`群組間落差 ${spread}`}>↕</span>;
 }
 
 /** 圖例：群組顏色、穩定展現區間、落差箭頭。 */
 function Legend({ counts = {}, shown = [] }) {
   const items = GROUP_ORDER.filter((g) => g === 'self' || g === 'others' || shown.includes(g));
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 9, color: '#475569', alignItems: 'center', marginBottom: 6 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 9, color: '#414e48', alignItems: 'center', marginBottom: 6 }}>
       {items.map((g) => (
         <span key={g} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <span style={{ width: 10, height: 10, borderRadius: 2, background: GROUPS[g].color, display: 'inline-block' }} />
           {GROUPS[g].label}{counts[g] ? `（${counts[g]} 位）` : ''}
         </span>
       ))}
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 18, height: 10, background: '#e2e8f0', display: 'inline-block' }} />穩定展現區間 {REF_BAND.min}–{REF_BAND.max}</span>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span aria-hidden="true" style={{ color: '#dc2626', fontWeight: 800, fontSize: 12, lineHeight: 1 }}>↕</span> 群組間差距 ≥ {GROUP_GAP_DIM.toFixed(1)}（構面）／{GROUP_GAP_SUB.toFixed(1)}（子能力）</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 18, height: 10, background: '#d3dad4', display: 'inline-block' }} />穩定展現區間 {REF_BAND.min}–{REF_BAND.max}</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span aria-hidden="true" style={{ color: '#b3261e', fontWeight: 800, fontSize: 12, lineHeight: 1 }}>↕</span> 群組間差距 ≥ {GROUP_GAP_DIM.toFixed(1)}（構面）／{GROUP_GAP_SUB.toFixed(1)}（子能力）</span>
     </div>
   );
 }
@@ -64,19 +64,19 @@ export function SubRanking({ r, labels }) {
   const basis = r.basis === 'others' ? '他人眼中' : '自評';
   const row = (s) => (
     <div key={`${s.dimId}-${s.id}`} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 70px', alignItems: 'center', gap: 8, padding: '2.5px 0', breakInside: 'avoid' }}>
-      <div style={{ fontSize: 10.5, color: '#0f172a', fontWeight: 600, lineHeight: 1.25 }}>
+      <div style={{ fontSize: 10.5, color: '#1c2824', fontWeight: 600, lineHeight: 1.25 }}>
         <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: s.color, marginRight: 5 }} />{s.name}
-        <div style={{ fontSize: 8, color: '#94a3b8', marginLeft: 12, fontWeight: 400 }}>{s.dimName}</div>
+        <div style={{ fontSize: 8, color: '#5f6d67', marginLeft: 12, fontWeight: 400 }}>{s.dimName}</div>
       </div>
-      <Bar value={s.value} color={s.band === 'low' ? '#dc2626' : s.band === 'high' ? '#059669' : '#0e7490'} height={13} bold label={s.name} />
-      <div style={{ fontSize: 8.5, color: '#64748b', textAlign: 'right' }}>{r.basis === 'others' && typeof s.self === 'number' ? `自評 ${f1(s.self)}` : ''}</div>
+      <Bar value={s.value} color={s.band === 'low' ? '#b3261e' : s.band === 'high' ? '#276b42' : '#0e7490'} height={13} bold label={s.name} />
+      <div style={{ fontSize: 8.5, color: '#56635e', textAlign: 'right' }}>{r.basis === 'others' && typeof s.self === 'number' ? `自評 ${f1(s.self)}` : ''}</div>
     </div>
   );
   const group = (title, note, list, empty) => (
     <div style={{ marginBottom: 10 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', margin: '8px 0 2px', breakAfter: 'avoid' }}>{title}</div>
-      <div style={{ fontSize: 9, color: '#64748b', marginBottom: 4, breakAfter: 'avoid' }}>{note}</div>
-      {list.length ? list.map(row) : <div style={{ fontSize: 10, color: '#94a3b8' }}>{empty}</div>}
+      <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824', margin: '8px 0 2px', breakAfter: 'avoid' }}>{title}</div>
+      <div style={{ fontSize: 9, color: '#56635e', marginBottom: 4, breakAfter: 'avoid' }}>{note}</div>
+      {list.length ? list.map(row) : <div style={{ fontSize: 10, color: '#5f6d67' }}>{empty}</div>}
     </div>
   );
   return (
@@ -96,9 +96,9 @@ export function DimGroupBars({ r, labels, kindInfo }) {
       <Legend counts={r.counts} shown={r.shownTypes} />
       <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 18px', gap: 8 }}><div /><Axis labels={labels} offset={56} /><div /></div>
       {r.dimensions.map((d) => (
-        <div key={d.id} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 18px', gap: 8, padding: '7px 0', borderTop: '0.5px solid #e2e8f0', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+        <div key={d.id} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 18px', gap: 8, padding: '7px 0', borderTop: '0.5px solid #d3dad4', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.color, marginRight: 5 }} />{d.name}</div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#1c2824' }}><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: d.color, marginRight: 5 }} />{d.name}</div>
             {d.kind !== 'aligned' && d.kind !== 'unknown' && <div style={{ fontSize: 8.5, fontWeight: 700, color: kindInfo[d.kind].color, marginTop: 2 }}>{kindInfo[d.kind].label}</div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -123,10 +123,10 @@ export function SubGroupBars({ dim, labels }) {
     <div id={`sub-groups-${dim.id}`} style={{ marginTop: 4 }}>
       <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 18px', gap: 8 }}><div /><Axis labels={labels} offset={52} /><div /></div>
       {dim.subs.map((s) => (
-        <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 18px', gap: 8, padding: '5px 0', borderTop: '0.5px solid #f1f5f9', breakInside: 'avoid' }}>
+        <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 18px', gap: 8, padding: '5px 0', borderTop: '0.5px solid #efede6', breakInside: 'avoid' }}>
           <div style={{ lineHeight: 1.3 }}>
-            <div style={{ fontSize: 10, fontWeight: 600, color: '#334155' }}>{s.name}</div>
-            {s.definition && <div style={{ fontSize: 8, color: '#64748b', marginTop: 2, lineHeight: 1.4 }}>{s.definition}</div>}
+            <div style={{ fontSize: 10, fontWeight: 600, color: '#33403b' }}>{s.name}</div>
+            {s.definition && <div style={{ fontSize: 8, color: '#56635e', marginTop: 2, lineHeight: 1.4 }}>{s.definition}</div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {GROUP_ORDER.filter((g) => typeof (g === 'others' ? s.others : s[g]) === 'number').map((g) => (
@@ -158,12 +158,12 @@ export function Contents({ r }) {
   ];
   return (
     <div style={{ marginTop: 26, breakInside: 'avoid' }}>
-      <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>報告目錄與閱讀指引</div>
-      <ol style={{ margin: '8px 0 12px', paddingLeft: 20, fontSize: 10.5, lineHeight: 1.85, color: '#334155' }}>
+      <div style={{ fontSize: 15, fontWeight: 800, color: '#1c2824', marginBottom: 4 }}>報告目錄與閱讀指引</div>
+      <ol style={{ margin: '8px 0 12px', paddingLeft: 20, fontSize: 10.5, lineHeight: 1.85, color: '#33403b' }}>
         {items.map(([t, d]) => <li key={t}><b>{t}</b>：{d}</li>)}
       </ol>
-      <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px', fontSize: 10, color: '#475569', lineHeight: 1.8 }}>
-        <b style={{ color: '#0f172a' }}>怎麼讀圖：</b>橫條越長，分數越高（1–5 分同一把尺）；灰色底帶是「穩定展現區間」{REF_BAND.min}–{REF_BAND.max}，落在帶內或右側表示在多數情境穩定展現，落在左側表示有發展機會。
+      <div style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px', fontSize: 10, color: '#414e48', lineHeight: 1.8 }}>
+        <b style={{ color: '#1c2824' }}>怎麼讀圖：</b>橫條越長，分數越高（1–5 分同一把尺）；灰色底帶是「穩定展現區間」{REF_BAND.min}–{REF_BAND.max}，落在帶內或右側表示在多數情境穩定展現，落在左側表示有發展機會。
         每組橫條的顏色代表不同的評分者群組（自評、主管、同儕、部屬、他評合計）。紅色 ↕ 表示不同群組的看法差距很大（構面 ≥ {GROUP_GAP_DIM.toFixed(1)}、子能力 ≥ {GROUP_GAP_SUB.toFixed(1)}），值得優先討論。
         沒有人評分的群組不會畫出來。
       </div>

@@ -55,7 +55,7 @@ export default function GroupGainReport({ group, submissions }) {
         <>
           <div className="mb-4 rounded-xl bg-slate-50 px-4 py-3 text-center">
             <p className="text-xs text-slate-400">班級平均總分增益</p>
-            <p className={`mt-0.5 text-2xl font-extrabold ${gain.avgTotalDelta > 0 ? 'text-emerald-600' : gain.avgTotalDelta < 0 ? 'text-red-500' : 'text-slate-500'}`}>
+            <p className={`mt-0.5 text-2xl font-extrabold ${gain.avgTotalDelta > 0 ? 'text-emerald-600' : gain.avgTotalDelta < 0 ? 'text-slate-600' : 'text-slate-500'}`}>
               {gain.avgTotalDelta > 0 ? `+${gain.avgTotalDelta}` : gain.avgTotalDelta}
             </p>
           </div>

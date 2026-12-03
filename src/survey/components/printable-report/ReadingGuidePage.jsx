@@ -31,7 +31,7 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
         {/* Rating scale */}
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 10 }}>構面評級量表（1–5 分）</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#414e48', marginBottom: 10 }}>構面評級量表（1–5 分）</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {RATING_SCALE.map((r) => (
               <div key={r.level} style={{
@@ -44,7 +44,7 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
                 </div>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 600, color: TONE_COLOR[r.tone], marginBottom: 1 }}>{r.range}</div>
-                  <div style={{ fontSize: 10, color: '#475569', lineHeight: 1.5 }}>{r.desc}</div>
+                  <div style={{ fontSize: 10, color: '#414e48', lineHeight: 1.5 }}>{r.desc}</div>
                 </div>
               </div>
             ))}
@@ -53,7 +53,7 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
 
         {/* Right: Overall levels + chart guide */}
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#414e48', marginBottom: 10 }}>
             {profileMode
               ? '風格組合對照表'
               : `整體落點等級${minScore != null && maxScore != null ? `（總分 ${minScore}–${maxScore}）` : ''}`}
@@ -65,19 +65,19 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
               const icon = spaceAt > 0 ? l.badge.slice(0, spaceAt) : '';
               const label = spaceAt > 0 ? l.badge.slice(spaceAt + 1) : l.badge;
               return (
-                <div key={l.badge} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, borderRadius: 8, padding: '8px 11px', border: '1px solid #e2e8f0', background: '#fafafa' }}>
+                <div key={l.badge} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, borderRadius: 8, padding: '8px 11px', border: '1px solid #d3dad4', background: '#fafafa' }}>
                   <div style={{ fontSize: 12 }}>{icon}</div>
                   <div>
                     <div style={{ fontSize: 9, fontWeight: 700, color: l.color }}>{label}</div>
-                    <div style={{ fontSize: 9, color: '#64748b' }}>{l.range && `${l.range} · `}{l.desc}</div>
+                    <div style={{ fontSize: 9, color: '#56635e' }}>{l.range && `${l.range} · `}{l.desc}</div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 8 }}>圖表閱讀說明</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 10, color: '#475569', lineHeight: 1.6 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#414e48', marginBottom: 8 }}>圖表閱讀說明</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 10, color: '#414e48', lineHeight: 1.6 }}>
             {[
               { icon: '📡', title: '雷達圖', desc: '實線多邊形為您的得分，虛線為全體平均，越靠外圍表現越好。' },
               { icon: '━', title: '條狀圖', desc: '色條長度代表您的得分；直線「|」為全體常模基準線。' },
@@ -95,9 +95,9 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
 
       {/* Sub-dimension note — 只有設有子能力的題庫才需要這段說明 */}
       {hasSubs && (
-        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', fontSize: 10, color: '#475569', lineHeight: 1.7 }}>
+        <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', fontSize: 10, color: '#414e48', lineHeight: 1.7 }}>
           <span style={{ fontWeight: 700 }}>子能力分析</span>：每個構面下設數個子能力，反映構面內部的細部行為。
-          子能力平均高（≥ 4.5）為「<span style={{ color: '#059669', fontWeight: 600 }}>優</span>」、中（3.5–4.49）為「<span style={{ color: '#0284c7', fontWeight: 600 }}>良</span>」、低（&lt; 3.5）為「<span style={{ color: '#d97706', fontWeight: 600 }}>待強化</span>」。
+          子能力平均高（≥ 4.5）為「<span style={{ color: '#276b42', fontWeight: 600 }}>優</span>」、中（3.5–4.49）為「<span style={{ color: '#0284c7', fontWeight: 600 }}>良</span>」、低（&lt; 3.5）為「<span style={{ color: '#9a5b00', fontWeight: 600 }}>待強化</span>」。
           敘事評語由系統依分數自動生成，供發展參考，不代表絕對評斷。
         </div>
       )}

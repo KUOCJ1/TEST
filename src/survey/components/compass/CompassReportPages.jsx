@@ -11,7 +11,7 @@ const FORM_LABEL = { short: '精簡版（32 題）', full: '完整版（69 題�
 const pct = (avg) => Math.round((avg / 5) * 100);
 
 function Card({ children, style }) {
-  return <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', ...style }}>{children}</div>;
+  return <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', ...style }}>{children}</div>;
 }
 
 function Cover({ result, user, submittedAt, date }) {
@@ -32,17 +32,17 @@ function Cover({ result, user, submittedAt, date }) {
         </div>
       </div>
       <div style={{ padding: '28px 52px 0' }}>
-        <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 18, marginBottom: 20 }}>
-          <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', marginBottom: 5 }}>受測者</div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#0f172a' }}>{user?.name ?? '—'}</div>
+        <div style={{ borderBottom: '1px solid #d3dad4', paddingBottom: 18, marginBottom: 20 }}>
+          <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', marginBottom: 5 }}>受測者</div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: '#1c2824' }}>{user?.name ?? '—'}</div>
         </div>
 
         <SectionTitle sub={LOOP_EXPLAIN}>應變環與養成環</SectionTitle>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
           {loops.map((l) => (
             <Card key={l.id}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: '#0f172a' }}>
-                <span>{l.name}<span style={{ fontSize: 9, marginLeft: 6, color: '#64748b' }}>{l.id === 'fast' ? 'FAST' : 'LAST'}</span></span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, color: '#1c2824' }}>
+                <span>{l.name}<span style={{ fontSize: 9, marginLeft: 6, color: '#56635e' }}>{l.id === 'fast' ? 'FAST' : 'LAST'}</span></span>
                 <span>{l.average.toFixed(1)}</span>
               </div>
               <div style={{ marginTop: 8 }}><HBar userPct={pct(l.average)} color="#153f36" /></div>
@@ -51,8 +51,8 @@ function Cover({ result, user, submittedAt, date }) {
         </div>
         {balance && <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 11, color: '#4a3a12', lineHeight: 1.8 }}>{balance}</div>}
 
-        <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', marginBottom: 8 }}>怎麼讀這份報告</div>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11, color: '#334155', lineHeight: 1.9 }}>
+        <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', marginBottom: 8 }}>怎麼讀這份報告</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11, color: '#33403b', lineHeight: 1.9 }}>
           {READING_GUIDE.map((t) => <li key={t}>{t}</li>)}
         </ul>
         <PageFooter />
@@ -75,13 +75,13 @@ function DimensionsPage({ result, user, date }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 22px' }}>
         {dims.map((d) => (
           <div key={d.id} style={{ breakInside: 'avoid' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#0f172a', marginBottom: 3 }}>
-              <span>{d.name}<span style={{ fontSize: 9, fontWeight: 400, color: '#64748b', marginLeft: 6 }}>{d.subtitle}</span></span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#1c2824', marginBottom: 3 }}>
+              <span>{d.name}<span style={{ fontSize: 9, fontWeight: 400, color: '#56635e', marginLeft: 6 }}>{d.subtitle}</span></span>
               <span>{d.answered > 0 ? d.average.toFixed(1) : '—'}</span>
             </div>
             <HBar userPct={pct(d.average)} color={d.color} height={8} />
             {d.subs?.length > 0 && (
-              <div style={{ marginTop: 4, fontSize: 9, color: '#64748b', lineHeight: 1.6 }}>
+              <div style={{ marginTop: 4, fontSize: 9, color: '#56635e', lineHeight: 1.6 }}>
                 {d.subs.map((s) => `${s.name} ${s.answered > 0 ? s.average.toFixed(1) : '—'}`).join('　')}
               </div>
             )}
@@ -102,7 +102,7 @@ function TensionsPage({ result, user, date }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 22 }}>
         {tensions.map((t) => (
           <Card key={t.id} style={{ breakInside: 'avoid', background: '#fff' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 12, color: '#0f172a' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 12, color: '#1c2824' }}>
               <span>{t.nameA} ↔ {t.nameB}</span>
               {t.available && <span style={{ fontSize: 10, color: '#4a3a12' }}>{tensionLabel(t)}</span>}
             </div>
@@ -110,15 +110,15 @@ function TensionsPage({ result, user, date }) {
               <>
                 {[[t.nameA, t.a], [t.nameB, t.b]].map(([name, v]) => (
                   <div key={name} style={{ marginTop: 8 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#475569' }}><span>{name}</span><span>{v.toFixed(1)}</span></div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#414e48' }}><span>{name}</span><span>{v.toFixed(1)}</span></div>
                     <HBar userPct={pct(v)} color="#153f36" height={8} />
                   </div>
                 ))}
-                <div style={{ fontSize: 9, color: '#64748b', marginTop: 6 }}>平衡度 {Math.round(t.balance * 100)}%{t.lowConfidence ? '　（題目較少，僅供參考）' : ''}</div>
-                <div style={{ fontSize: 10, color: '#334155', lineHeight: 1.75, marginTop: 6 }}>{tensionText(t)}</div>
+                <div style={{ fontSize: 9, color: '#56635e', marginTop: 6 }}>平衡度 {Math.round(t.balance * 100)}%{t.lowConfidence ? '　（題目較少，僅供參考）' : ''}</div>
+                <div style={{ fontSize: 10, color: '#33403b', lineHeight: 1.75, marginTop: 6 }}>{tensionText(t)}</div>
               </>
             ) : (
-              <div style={{ fontSize: 10, color: '#64748b', marginTop: 8 }}>這一組的有效作答不足，暫無法呈現。</div>
+              <div style={{ fontSize: 10, color: '#56635e', marginTop: 8 }}>這一組的有效作答不足，暫無法呈現。</div>
             )}
           </Card>
         ))}
@@ -129,10 +129,10 @@ function TensionsPage({ result, user, date }) {
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 12 }}><span>整體平均</span><span>{aiProfile.average.toFixed(1)}</span></div>
             <div style={{ marginTop: 6 }}><HBar userPct={pct(aiProfile.average)} color="#153f36" height={8} /></div>
-            <div style={{ fontSize: 9.5, color: '#64748b', marginTop: 8, lineHeight: 1.7 }}>
+            <div style={{ fontSize: 9.5, color: '#56635e', marginTop: 8, lineHeight: 1.7 }}>
               {aiProfile.byDimension.map((b) => `${b.name} ${b.average.toFixed(1)}（${b.count} 題）`).join('　')}
             </div>
-            <div style={{ fontSize: 9.5, color: '#64748b', marginTop: 6 }}>人機協作是一種工作方式的變化，不是另一種能力。分數低代表目前較少這樣做，不代表不適合。</div>
+            <div style={{ fontSize: 9.5, color: '#56635e', marginTop: 6 }}>人機協作是一種工作方式的變化，不是另一種能力。分數低代表目前較少這樣做，不代表不適合。</div>
           </Card>
         </>
       )}
@@ -154,14 +154,14 @@ function NarrativePages({ result, user, date }) {
           <SectionTitle sub="依您的行為頻率撰寫；同一份結果每次看到的內容相同">{i === 0 ? '各構面的解讀' : '各構面的解讀（續）'}</SectionTitle>
           {chunk.map((n) => (
             <div key={n.id} style={{ marginBottom: 16, breakInside: 'avoid' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#0f172a' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#1c2824' }}>
                 <span>{n.name}</span><span style={{ fontSize: 9, color: '#4a3a12' }}>{BAND_LABEL[n.band]}</span>
               </div>
-              <div style={{ fontSize: 10.5, color: '#334155', lineHeight: 1.85, marginTop: 4 }}>{n.intro}</div>
+              <div style={{ fontSize: 10.5, color: '#33403b', lineHeight: 1.85, marginTop: 4 }}>{n.intro}</div>
               {n.subs.map((s) => (
-                <div key={s.id} style={{ fontSize: 10, color: '#475569', lineHeight: 1.8, marginTop: 5 }}>
-                  <strong style={{ color: '#0f172a' }}>{s.name}</strong>
-                  <span style={{ fontSize: 9, color: '#64748b', marginLeft: 6 }}>{BAND_LABEL[s.band]}</span>
+                <div key={s.id} style={{ fontSize: 10, color: '#414e48', lineHeight: 1.8, marginTop: 5 }}>
+                  <strong style={{ color: '#1c2824' }}>{s.name}</strong>
+                  <span style={{ fontSize: 9, color: '#56635e', marginLeft: 6 }}>{BAND_LABEL[s.band]}</span>
                   <div>{s.text}</div>
                 </div>
               ))}

@@ -44,7 +44,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
                     <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#f2b544' : undefined }} aria-hidden="true" />
                     <span className="flex-1">{t.label}</span>
                     {badges[t.id] > 0 && (
-                      <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: '#dc2626', color: '#ffffff' }}>
+                      <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: '#c3da61', color: '#101f2d' }}>
                         <span aria-hidden="true">{badgeText(badges[t.id])}</span>
                         <span className="sr-only">，{badges[t.id]} 項待辦</span>
                       </span>

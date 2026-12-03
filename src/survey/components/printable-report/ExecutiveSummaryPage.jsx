@@ -35,7 +35,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
         {/* Strengths */}
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#059669', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#276b42', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>✨</span> 突出優勢 Top Strengths
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -49,20 +49,20 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <span style={{ fontSize: 9, color: '#059669', fontWeight: 700, marginRight: 6 }}>#{i + 1}</span>
+                      <span style={{ fontSize: 9, color: '#276b42', fontWeight: 700, marginRight: 6 }}>#{i + 1}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: '#14532d' }}>{d.subtitle}</span>
-                      <span style={{ fontSize: 10, color: '#64748b', marginLeft: 6 }}>{d.name}</span>
+                      <span style={{ fontSize: 10, color: '#56635e', marginLeft: 6 }}>{d.name}</span>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: 14, fontWeight: 800, color: '#059669' }}>{d.average.toFixed(1)}</span>
-                      <span style={{ fontSize: 9, color: '#64748b' }}> / 5</span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: '#276b42' }}>{d.average.toFixed(1)}</span>
+                      <span style={{ fontSize: 9, color: '#56635e' }}> / 5</span>
                     </div>
                   </div>
-                  {marker?.color === '#059669' && (
-                    <div style={{ fontSize: 9, color: '#059669', marginTop: 3 }}>{marker.label}</div>
+                  {marker?.color === '#276b42' && (
+                    <div style={{ fontSize: 9, color: '#276b42', marginTop: 3 }}>{marker.label}</div>
                   )}
                   <div style={{ marginTop: 6 }}>
-                    <HBar userPct={d.percent} benchPct={bd?.percent ?? null} color="#059669" height={7} />
+                    <HBar userPct={d.percent} benchPct={bd?.percent ?? null} color="#276b42" height={7} />
                   </div>
                 </div>
               );
@@ -72,7 +72,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
 
         {/* Development priorities */}
         <div>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#d97706', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#9a5b00', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>🎯</span> 優先發展 Development Focus
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -90,19 +90,19 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 9, color: TONE_COLOR[tone], fontWeight: 700 }}>P{i + 1}</span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>{d.subtitle}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#26332f' }}>{d.subtitle}</span>
                       <RatingPill label={d.rating.label} tone={tone} size={9} />
                     </div>
                     <div>
                       <span style={{ fontSize: 14, fontWeight: 800, color: TONE_COLOR[tone] }}>{d.average.toFixed(1)}</span>
-                      <span style={{ fontSize: 9, color: '#64748b' }}> / 5</span>
+                      <span style={{ fontSize: 9, color: '#56635e' }}> / 5</span>
                     </div>
                   </div>
                   {/* Score bar */}
                   <div style={{ marginBottom: devInfo ? 8 : 0 }}>
                     <HBar userPct={d.percent} benchPct={bd?.percent ?? null} color={TONE_COLOR[tone]} height={7} />
-                    {marker?.color === '#ef4444' && (
-                      <div style={{ fontSize: 9, color: '#ef4444', marginTop: 2 }}>{marker.label}</div>
+                    {marker?.color === '#b3261e' && (
+                      <div style={{ fontSize: 9, color: '#b3261e', marginTop: 2 }}>{marker.label}</div>
                     )}
                   </div>
                   {/* Impact + Action */}
@@ -110,11 +110,11 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                       <div style={{ background: 'rgba(220,38,38,0.07)', borderRadius: 6, padding: '7px 9px' }}>
                         <div style={{ fontSize: 9, fontWeight: 700, color: '#b91c1c', letterSpacing: '0.05em', marginBottom: 4 }}>⚠ 影響</div>
-                        <div style={{ fontSize: 9.5, color: '#475569', lineHeight: 1.65 }}>{devInfo.impact}</div>
+                        <div style={{ fontSize: 9.5, color: '#414e48', lineHeight: 1.65 }}>{devInfo.impact}</div>
                       </div>
                       <div style={{ background: 'rgba(5,150,105,0.07)', borderRadius: 6, padding: '7px 9px' }}>
                         <div style={{ fontSize: 9, fontWeight: 700, color: '#065f46', letterSpacing: '0.05em', marginBottom: 4 }}>💡 建議行動</div>
-                        <div style={{ fontSize: 9.5, color: '#475569', lineHeight: 1.65 }}>{devInfo.action}</div>
+                        <div style={{ fontSize: 9.5, color: '#414e48', lineHeight: 1.65 }}>{devInfo.action}</div>
                       </div>
                     </div>
                   )}
@@ -128,7 +128,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
       {/* Layer balance */}
       {layers && (
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: '#475569', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 10 }}>三圈層均衡分析</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#414e48', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 10 }}>三圈層均衡分析</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             {layers.map((l) => {
               const tone = l.tone;
@@ -136,8 +136,8 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
               return (
                 <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 100px', alignItems: 'center', gap: 12 }}>
                   <div>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: '#334155' }}>{l.name}</div>
-                    <div style={{ fontSize: 9, color: '#64748b' }}>{l.desc}</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#33403b' }}>{l.name}</div>
+                    <div style={{ fontSize: 9, color: '#56635e' }}>{l.desc}</div>
                   </div>
                   <HBar
                     userPct={(l.userAvg / 5) * 100}
@@ -145,8 +145,8 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
                     color={TONE_COLOR[tone]} height={12}
                   />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>{l.userAvg.toFixed(1)}</span>
-                    {benchStr && <span style={{ fontSize: 9, color: '#64748b' }}>{benchStr}</span>}
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#1c2824' }}>{l.userAvg.toFixed(1)}</span>
+                    {benchStr && <span style={{ fontSize: 9, color: '#56635e' }}>{benchStr}</span>}
                   </div>
                 </div>
               );

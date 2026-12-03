@@ -30,10 +30,10 @@ export default function QuadrantPage({ result, benchmark, user, date }) {
   });
 
   const QMETA = {
-    core:    { label: '核心優勢', sub: '高分・超越基準', color: '#059669', bg: '#ecfdf5' },
+    core:    { label: '核心優勢', sub: '高分・超越基準', color: '#276b42', bg: '#ecfdf5' },
     latent:  { label: '潛力優勢', sub: '低分・超越基準', color: '#0284c7', bg: '#eff6ff' },
-    develop: { label: '優先發展', sub: '低分・低於基準', color: '#dc2626', bg: '#fef2f2' },
-    monitor: { label: '改善機會', sub: '高分・低於基準', color: '#d97706', bg: '#fffbeb' },
+    develop: { label: '優先發展', sub: '低分・低於基準', color: '#b3261e', bg: '#fef2f2' },
+    monitor: { label: '改善機會', sub: '高分・低於基準', color: '#9a5b00', bg: '#fffbeb' },
   };
 
   const W = 480, H = 330;
@@ -65,29 +65,29 @@ export default function QuadrantPage({ result, benchmark, user, date }) {
           <rect x={xMid} y={yMid} width={W - P.r - xMid} height={H - P.b - yMid} fill="#fffbeb" opacity=".7" />
           {/* Quadrant labels */}
           <text x={P.l + 6} y={P.t + 13} fontSize="8.5" fill="#0284c7" fontWeight="700">潛力優勢</text>
-          <text x={xMid + 6} y={P.t + 13} fontSize="8.5" fill="#059669" fontWeight="700">核心優勢</text>
-          <text x={P.l + 6} y={H - P.b - 6} fontSize="8.5" fill="#dc2626" fontWeight="700">優先發展</text>
-          <text x={xMid + 6} y={H - P.b - 6} fontSize="8.5" fill="#d97706" fontWeight="700">改善機會</text>
+          <text x={xMid + 6} y={P.t + 13} fontSize="8.5" fill="#276b42" fontWeight="700">核心優勢</text>
+          <text x={P.l + 6} y={H - P.b - 6} fontSize="8.5" fill="#b3261e" fontWeight="700">優先發展</text>
+          <text x={xMid + 6} y={H - P.b - 6} fontSize="8.5" fill="#9a5b00" fontWeight="700">改善機會</text>
           {/* Axes */}
-          <line x1={P.l} y1={yMid} x2={W - P.r} y2={yMid} stroke="#475569" strokeWidth="1.3" />
-          <line x1={xMid} y1={P.t} x2={xMid} y2={H - P.b} stroke="#475569" strokeWidth="1.3" />
+          <line x1={P.l} y1={yMid} x2={W - P.r} y2={yMid} stroke="#414e48" strokeWidth="1.3" />
+          <line x1={xMid} y1={P.t} x2={xMid} y2={H - P.b} stroke="#414e48" strokeWidth="1.3" />
           {/* X-axis ticks + labels */}
           {[1, 2, 3, 4, 5].map((v) => (
             <g key={v}>
-              <line x1={xPx(v)} y1={H - P.b} x2={xPx(v)} y2={H - P.b + 4} stroke="#cbd5e1" strokeWidth="1" />
-              <text x={xPx(v)} y={H - P.b + 13} fontSize="7.5" fill={v === 3 || v === 4 ? '#475569' : '#64748b'} textAnchor="middle">{v}.0</text>
+              <line x1={xPx(v)} y1={H - P.b} x2={xPx(v)} y2={H - P.b + 4} stroke="#c5cec9" strokeWidth="1" />
+              <text x={xPx(v)} y={H - P.b + 13} fontSize="7.5" fill={v === 3 || v === 4 ? '#414e48' : '#56635e'} textAnchor="middle">{v}.0</text>
             </g>
           ))}
-          <text x={xMid} y={H - P.b + 13} fontSize="7.5" fill="#dc2626" fontWeight="700" textAnchor="middle">3.5</text>
-          <text x={(P.l + W - P.r) / 2} y={H - 4} fontSize="8" fill="#64748b" textAnchor="middle">子能力得分（1–5）</text>
+          <text x={xMid} y={H - P.b + 13} fontSize="7.5" fill="#b3261e" fontWeight="700" textAnchor="middle">3.5</text>
+          <text x={(P.l + W - P.r) / 2} y={H - 4} fontSize="8" fill="#56635e" textAnchor="middle">子能力得分（1–5）</text>
           {/* Y-axis label */}
-          <text x={12} y={(P.t + H - P.b) / 2} fontSize="8" fill="#64748b" textAnchor="middle"
+          <text x={12} y={(P.t + H - P.b) / 2} fontSize="8" fill="#56635e" textAnchor="middle"
             transform={`rotate(-90 12 ${(P.t + H - P.b) / 2})`}>{yLabel}（分）</text>
           {/* Y-axis ticks */}
           {[-0.5, 0, 0.5].map((g) => (
             <g key={g}>
-              <line x1={P.l - 4} y1={yPx(g)} x2={P.l} y2={yPx(g)} stroke="#cbd5e1" strokeWidth="1" />
-              <text x={P.l - 6} y={yPx(g) + 3} fontSize="7" fill="#64748b" textAnchor="end">
+              <line x1={P.l - 4} y1={yPx(g)} x2={P.l} y2={yPx(g)} stroke="#c5cec9" strokeWidth="1" />
+              <text x={P.l - 6} y={yPx(g) + 3} fontSize="7" fill="#56635e" textAnchor="end">
                 {g === 0 ? '0' : (g > 0 ? '+' : '') + g.toFixed(1)}
               </text>
             </g>
@@ -117,13 +117,13 @@ export default function QuadrantPage({ result, benchmark, user, date }) {
             <div key={key} style={{ background: meta.bg, border: `1px solid ${meta.color}45`, borderRadius: 9, padding: '9px 12px' }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: meta.color, marginBottom: 6 }}>
                 {meta.label}
-                <span style={{ fontWeight: 400, color: '#64748b', marginLeft: 5, fontSize: 9 }}>· {meta.sub} · {items.length} 項</span>
+                <span style={{ fontWeight: 400, color: '#56635e', marginLeft: 5, fontSize: 9 }}>· {meta.sub} · {items.length} 項</span>
               </div>
               {items.map((s) => (
-                <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#334155', paddingTop: 3 }}>
+                <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#33403b', paddingTop: 3 }}>
                   <span>
                     <span style={{ color: meta.color, fontWeight: 700, fontSize: 9, marginRight: 4 }}>#{s.idx}</span>
-                    <span style={{ color: '#64748b', fontSize: 9, marginRight: 3 }}>{s.dimSubtitle}·</span>
+                    <span style={{ color: '#56635e', fontSize: 9, marginRight: 3 }}>{s.dimSubtitle}·</span>
                     {s.name}
                   </span>
                   <span style={{ fontWeight: 700, flexShrink: 0, marginLeft: 6 }}>{s.average.toFixed(1)}</span>
@@ -134,7 +134,7 @@ export default function QuadrantPage({ result, benchmark, user, date }) {
         }).filter(Boolean)}
       </div>
 
-      <div style={{ marginTop: 12, fontSize: 9, color: '#64748b', lineHeight: 1.6 }}>
+      <div style={{ marginTop: 12, fontSize: 9, color: '#56635e', lineHeight: 1.6 }}>
         * X 軸為子能力得分（分界線 3.5 = 熟練基準）；Y 軸為{yLabel}差距，正值代表超越基準、負值代表低於基準。{hasBench ? `常模樣本 ${benchmark?.count ?? '?'} 人。` : ''}
       </div>
 

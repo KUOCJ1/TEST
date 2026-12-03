@@ -58,13 +58,13 @@ export default function CompassGroupPrintable({ report, group, phaseLabel, onClo
       <div className={mobile ? `report-a4 ${showA4 ? '' : 'report-a4-hidden'}` : undefined} style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif', padding: '32px 52px' }}>
         <PageMeta name={group.name} section="組織診斷" date={date} assessmentName="領導力羅盤八向評測" />
         <SectionTitle sub={`${phaseLabel}，已完成自評 ${report.n} / ${report.memberCount} 人（${Math.round(report.completion * 100)}%）`}>班級組織診斷</SectionTitle>
-        <p style={{ fontSize: 10, color: '#475569', lineHeight: 1.8, marginBottom: 16 }}>
+        <p style={{ fontSize: 10, color: '#414e48', lineHeight: 1.8, marginBottom: 16 }}>
           這份報告描述的是「這群人的行為模式」，不是組織文化的診斷結論，也不會顯示任何個人的分數。
           完成人數不足 {FULL_MIN} 位時只顯示平均（{BASIC_MIN}–{FULL_MIN - 1} 位）或完成率（少於 {BASIC_MIN} 位）。
         </p>
 
         {report.tier === 'hidden' && (
-          <p style={{ fontSize: 11, color: '#475569' }}>完成人數少於 {BASIC_MIN} 位，暫不顯示分數與統計，以保護個人。</p>
+          <p style={{ fontSize: 11, color: '#414e48' }}>完成人數少於 {BASIC_MIN} 位，暫不顯示分數與統計，以保護個人。</p>
         )}
 
         {report.tier !== 'hidden' && (
@@ -72,7 +72,7 @@ export default function CompassGroupPrintable({ report, group, phaseLabel, onClo
             {report.tier === 'basic' && <p style={{ fontSize: 10, color: '#4a3a12', background: '#f7f5ef', padding: '6px 10px', borderRadius: 6 }}>樣本少，僅供參考；完成人數達 {FULL_MIN} 位才會顯示分布與張力。</p>}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, margin: '12px 0 18px' }}>
               {report.loops.map((l) => (
-                <div key={l.id} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px' }}>
+                <div key={l.id} style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 12 }}><span>{l.name}平均</span><span>{l.average.toFixed(1)}</span></div>
                   <div style={{ marginTop: 6 }}><HBar userPct={pct(l.average)} color="#153f36" height={8} /></div>
                 </div>
@@ -101,12 +101,12 @@ export default function CompassGroupPrintable({ report, group, phaseLabel, onClo
               ))}
             </div>
             <div style={{ fontSize: 11, fontWeight: 800, marginBottom: 4 }}>四組張力的取向分布</div>
-            <div style={{ fontSize: 9.5, color: '#64748b', marginBottom: 8 }}>看的是這群人偏向哪一端、有多少人兼顧，不是分數高低。</div>
+            <div style={{ fontSize: 9.5, color: '#56635e', marginBottom: 8 }}>看的是這群人偏向哪一端、有多少人兼顧，不是分數高低。</div>
             {report.tensions.map((t) => (
               <div key={t.id} style={{ fontSize: 10.5, marginBottom: 8 }}>
                 <strong>{t.nameA} ↔ {t.nameB}</strong>
-                <span style={{ color: '#64748b', marginLeft: 8 }}>平均 {t.averageA?.toFixed(1) ?? '—'} ／ {t.averageB?.toFixed(1) ?? '—'}（{t.respondents} 人）</span>
-                <div style={{ color: '#475569' }}>
+                <span style={{ color: '#56635e', marginLeft: 8 }}>平均 {t.averageA?.toFixed(1) ?? '—'} ／ {t.averageB?.toFixed(1) ?? '—'}（{t.respondents} 人）</span>
+                <div style={{ color: '#414e48' }}>
                   {Object.entries(t.typeCounts).map(([type, c]) => {
                     const label = type === 'lean_a' ? `偏向${t.nameA}` : type === 'lean_b' ? `偏向${t.nameB}` : TENSION_TYPE_LABEL[type];
                     return `${label} ${c} 人`;

@@ -11,7 +11,7 @@ export function CoachFeedbackBlock({ comments }) {
   if (!comments?.length) return null;
   return (
     <div style={{ marginBottom: 20 }}>
-      <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>
+      <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>
         指導教練回饋
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -70,7 +70,7 @@ export default function CoachPage({ result, config, user, date, comments = [], s
 
       {config && (
       <>
-      <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>各構面教練評語</div>
+      <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>各構面教練評語</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {result.dimensions.map((dim) => {
           const tone = toneOf(dim.average);
@@ -85,11 +85,11 @@ export default function CoachPage({ result, config, user, date, comments = [], s
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <span style={{ fontSize: 11, fontWeight: 700, color: TONE_COLOR[tone] }}>{dim.subtitle}</span>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>{dim.average.toFixed(1)}</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: '#1c2824' }}>{dim.average.toFixed(1)}</span>
                   <RatingPill label={dim.rating.label} tone={tone} size={9} />
                 </div>
               </div>
-              <div style={{ fontSize: 10, color: '#334155', lineHeight: 1.7 }}>{narrative}</div>
+              <div style={{ fontSize: 10, color: '#33403b', lineHeight: 1.7 }}>{narrative}</div>
             </div>
           );
         }).filter(Boolean)}

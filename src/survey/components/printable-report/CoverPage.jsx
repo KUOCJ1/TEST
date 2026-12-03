@@ -32,13 +32,13 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
 
       {/* User + score summary */}
       <div style={{ padding: '28px 52px 0' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 24, alignItems: 'start', borderBottom: '1px solid #e2e8f0', paddingBottom: 22, marginBottom: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 24, alignItems: 'start', borderBottom: '1px solid #d3dad4', paddingBottom: 22, marginBottom: 22 }}>
           <div>
-            <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 5 }}>受測者</div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#0f172a' }}>{user?.name ?? '—'}</div>
+            <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 5 }}>受測者</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: '#1c2824' }}>{user?.name ?? '—'}</div>
           </div>
           {benchmark && (
-            <div style={{ textAlign: 'right', fontSize: 10, color: '#64748b' }}>
+            <div style={{ textAlign: 'right', fontSize: 10, color: '#56635e' }}>
               <div>常模樣本：{benchmark.count} 人</div>
               <div style={{ marginTop: 2 }}>報告產出：{formatDate(new Date().toISOString())}</div>
             </div>
@@ -54,15 +54,15 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
             { label: '整體落點', value: level.badge, bg: level.color, white: true },
           ].map(({ label, value, suffix, sub, bg, white }) => (
             <div key={label} style={{
-              background: bg ?? '#f8fafc', borderRadius: 10, padding: '13px 16px',
-              border: `1px solid ${bg ? 'transparent' : '#e2e8f0'}`,
+              background: bg ?? '#f7f5ef', borderRadius: 10, padding: '13px 16px',
+              border: `1px solid ${bg ? 'transparent' : '#d3dad4'}`,
             }}>
-              <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.7)' : '#64748b', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 5 }}>{label}</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: white ? '#fff' : '#0f172a', lineHeight: 1.1 }}>
+              <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.7)' : '#56635e', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 5 }}>{label}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: white ? '#fff' : '#1c2824', lineHeight: 1.1 }}>
                 {value}
                 {suffix && <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.5 }}>{suffix}</span>}
               </div>
-              {sub && <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.65)' : '#64748b', marginTop: 3 }}>{sub}</div>}
+              {sub && <div style={{ fontSize: 9, color: white ? 'rgba(255,255,255,0.65)' : '#56635e', marginTop: 3 }}>{sub}</div>}
             </div>
           ))}
         </div>
@@ -74,7 +74,7 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
 
         {/* 9-dim grid */}
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>{dimensions.length} 大構面落點概覽</div>
+          <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>{dimensions.length} 大構面落點概覽</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {dimensions.map((d) => {
               const tone = toneOf(d.average);
@@ -83,13 +83,13 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
               return (
                 <div key={d.id} style={{ borderRadius: 9, border: `1px solid ${TONE_BORDER[tone]}`, padding: '10px 12px', background: TONE_BG[tone] }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: '#334155' }}>{d.subtitle}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#33403b' }}>{d.subtitle}</span>
                     {marker && <span style={{ fontSize: 9, color: marker.color, fontWeight: 700 }}>{marker.symbol}</span>}
                   </div>
                   <HBar userPct={d.percent} benchPct={bd?.percent ?? null} color={TONE_COLOR[tone]} height={7} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 5 }}>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>
-                      {d.average.toFixed(1)}<span style={{ fontSize: 9, color: '#64748b', fontWeight: 400 }}> / 5</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#1c2824' }}>
+                      {d.average.toFixed(1)}<span style={{ fontSize: 9, color: '#56635e', fontWeight: 400 }}> / 5</span>
                     </span>
                     <RatingPill label={d.rating.label} tone={tone} size={9} />
                   </div>

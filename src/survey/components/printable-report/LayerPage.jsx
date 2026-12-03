@@ -13,12 +13,12 @@ export default function LayerPage({ layer, result, benchmark, config, user, date
       {startsPage && <PageMeta name={user?.name ?? '—'} section={layer.name} date={date} assessmentName={result?.assessmentName} />}
       {/* 圈層標題與第一個構面綁在一起，標題不會單獨落在頁尾 */}
       <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-      <div style={{ marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
-        <div style={{ fontSize: 9, color: '#64748b', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 3 }}>
+      <div style={{ marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid #efede6' }}>
+        <div style={{ fontSize: 9, color: '#56635e', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 3 }}>
           構面詳細分析 · {layer.name}
         </div>
-        <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{layer.name}</div>
-        <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>{layer.desc}</div>
+        <div style={{ fontSize: 16, fontWeight: 800, color: '#1c2824' }}>{layer.name}</div>
+        <div style={{ fontSize: 11, color: '#56635e', marginTop: 3 }}>{layer.desc}</div>
       </div>
 
       {layerDims.slice(0, 1).map((d) => {

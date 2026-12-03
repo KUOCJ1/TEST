@@ -12,8 +12,8 @@ import ThreeSixtyReport from '../components/ThreeSixtyReport.jsx';
 const RATER_COLORS = {
   self: '#7c3aed',
   manager: '#2563eb',
-  peer: '#059669',
-  subordinate: '#d97706',
+  peer: '#276b42',
+  subordinate: '#9a5b00',
 };
 
 // 一筆提交代表幾位評分者：一般提交是 1 份；嚴格隱私題庫的彙整項目（aggregate）帶有 count。
@@ -223,12 +223,12 @@ function QuadrantPanel({ selfDims, othersDims }) {
           <rect x={PAD} y={midY} width={midX - PAD} height={H - PAD - midY} fill="#fef3c7" opacity="0.4" />
 
           {/* Axes */}
-          <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} stroke="#cbd5e1" strokeWidth="1.5" />
-          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#cbd5e1" strokeWidth="1.5" />
+          <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} stroke="#c5cec9" strokeWidth="1.5" />
+          <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#c5cec9" strokeWidth="1.5" />
 
           {/* Mid lines */}
-          <line x1={midX} y1={PAD} x2={midX} y2={H - PAD} stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 3" />
-          <line x1={PAD} y1={midY} x2={W - PAD} y2={midY} stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 3" />
+          <line x1={midX} y1={PAD} x2={midX} y2={H - PAD} stroke="#5f6d67" strokeWidth="1" strokeDasharray="4 3" />
+          <line x1={PAD} y1={midY} x2={W - PAD} y2={midY} stroke="#5f6d67" strokeWidth="1" strokeDasharray="4 3" />
 
           {/* Quadrant labels */}
           {quadrants.map((q, i) => (
@@ -236,12 +236,12 @@ function QuadrantPanel({ selfDims, othersDims }) {
           ))}
 
           {/* Axis labels */}
-          <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#64748b">← 他評均分 (1–5) →</text>
-          <text x={12} y={H / 2} textAnchor="middle" fontSize="11" fill="#64748b" transform={`rotate(-90, 12, ${H / 2})`}>← 自評 →</text>
+          <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#56635e">← 他評均分 (1–5) →</text>
+          <text x={12} y={H / 2} textAnchor="middle" fontSize="11" fill="#56635e" transform={`rotate(-90, 12, ${H / 2})`}>← 自評 →</text>
           {[1, 2, 3, 4, 5].map((v) => (
             <g key={v}>
-              <text x={toX(v)} y={H - PAD + 14} textAnchor="middle" fontSize="9" fill="#94a3b8">{v}</text>
-              <text x={PAD - 6} y={toY(v) + 4} textAnchor="end" fontSize="9" fill="#94a3b8">{v}</text>
+              <text x={toX(v)} y={H - PAD + 14} textAnchor="middle" fontSize="9" fill="#5f6d67">{v}</text>
+              <text x={PAD - 6} y={toY(v) + 4} textAnchor="end" fontSize="9" fill="#5f6d67">{v}</text>
             </g>
           ))}
 

@@ -91,7 +91,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
       {/* 軸線 */}
       {dimensions.map((_, i) => {
         const [x, y] = point(i, 1);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#cbd5e1" strokeWidth="1" />;
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#c5cec9" strokeWidth="1" />;
       })}
 
       {/* 資料區塊 */}
@@ -102,7 +102,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
         <path d={comparePath} fill="none" stroke="#fff" strokeWidth="4" strokeDasharray="5 4" strokeOpacity="0.9" />
       )}
       {comparePath && (
-        <path d={comparePath} fill="none" stroke="#475569" strokeWidth="2" strokeDasharray="5 4" />
+        <path d={comparePath} fill="none" stroke="#414e48" strokeWidth="2" strokeDasharray="5 4" />
       )}
 
       {/* 其他數列：各自一條細實線（顏色由呼叫端指定） */}
@@ -121,8 +121,8 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
       {compare && (
         <g>
           {/* 放在左上角空白處：下方、左右都有構面百分比標籤，放在圖底會疊到底部的標籤。 */}
-          <line x1={-padX + 6} y1={-padY + 14} x2={-padX + 26} y2={-padY + 14} stroke="#475569" strokeWidth="2" strokeDasharray="5 4" />
-          <text x={-padX + 30} y={-padY + 18} fontSize={friendly ? 18 : 12} fill="#475569" fontWeight="600">{compareLabel}</text>
+          <line x1={-padX + 6} y1={-padY + 14} x2={-padX + 26} y2={-padY + 14} stroke="#414e48" strokeWidth="2" strokeDasharray="5 4" />
+          <text x={-padX + 30} y={-padY + 18} fontSize={friendly ? 18 : 12} fill="#414e48" fontWeight="600">{compareLabel}</text>
         </g>
       )}
 

@@ -45,7 +45,7 @@ export default function DimBlock({ dim, benchPct, config }) {
 
         {/* Score bar vs benchmark */}
         <div style={{ marginBottom: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#64748b', marginBottom: 3 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#56635e', marginBottom: 3 }}>
             <span>您的得分（滿分 5.0）</span>
             {benchAvg != null && <span>| 常模均值 {benchAvg.toFixed(1)}</span>}
           </div>
@@ -55,17 +55,17 @@ export default function DimBlock({ dim, benchPct, config }) {
         {/* Sub-dimension ranking */}
         {sortedSubs.length > 0 && (
           <div style={{ marginBottom: narrative ? 10 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 7 }}>子能力分析（由高到低）</div>
+            <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 7 }}>子能力分析（由高到低）</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {sortedSubs.map((sub, i) => {
                 const subTone = sub.average >= 4.5 ? 'strong' : sub.average >= 3.5 ? 'good' : 'mid';
                 return (
                   <div key={sub.id} style={{ display: 'grid', gridTemplateColumns: '24px 80px 1fr 42px', alignItems: 'center', gap: 7 }}>
-                    <span style={{ fontSize: 9, fontWeight: 700, color: '#64748b', textAlign: 'right' }}>#{i + 1}</span>
-                    <span style={{ fontSize: 10, color: '#475569', fontWeight: 500 }}>{sub.name}</span>
+                    <span style={{ fontSize: 9, fontWeight: 700, color: '#56635e', textAlign: 'right' }}>#{i + 1}</span>
+                    <span style={{ fontSize: 10, color: '#414e48', fontWeight: 500 }}>{sub.name}</span>
                     <HBar userPct={(sub.average / 5) * 100} color={TONE_COLOR[subTone]} height={8} />
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#0f172a' }}>{sub.average.toFixed(1)}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: '#1c2824' }}>{sub.average.toFixed(1)}</span>
                     </div>
                   </div>
                 );
@@ -78,7 +78,7 @@ export default function DimBlock({ dim, benchPct, config }) {
         {narrative && (
           <div style={{
             background: 'rgba(255,255,255,0.7)', borderRadius: 7, padding: '9px 12px',
-            fontSize: 11, color: '#334155', lineHeight: 1.8,
+            fontSize: 11, color: '#33403b', lineHeight: 1.8,
             borderLeft: `3px solid ${TONE_COLOR[tone]}`,
           }}>
             {narrative}

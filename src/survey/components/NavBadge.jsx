@@ -6,9 +6,9 @@ export default function NavBadge({ count, className = '' }) {
   return (
     <span
       aria-hidden="true"
-      // 固定用鮮紅色（行內樣式）：專案的紅色系被品牌色調過、偏暗褐，當提醒不夠醒目。白字對比 4.8:1。
-      style={{ background: '#dc2626', color: '#ffffff' }}
-      className={`pointer-events-none absolute flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none shadow-sm ring-2 ring-white ${className}`}
+      // 榕耀「新芽綠」是小面積焦點色；紅色（danger）專指錯誤，待辦數字不是錯誤。午夜藍字對比 10.77:1。
+      style={{ background: '#c3da61', color: '#101f2d' }}
+      className={`pointer-events-none absolute flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-xs font-bold leading-none shadow-sm ring-2 ring-paper-100 ${className}`}
     >
       {badgeText(count)}
     </span>

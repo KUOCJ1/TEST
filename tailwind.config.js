@@ -62,9 +62,11 @@ export default {
           950: '#141c18',
         },
         // 狀態色：正向用 sage、待加強用深琥珀（文字色皆 ≥ 4.5:1）。
-        emerald: { 600: '#2f7a55' },
-        amber: { 600: '#8a5200' },
-        red: { 600: '#a8452d' },
+        // 狀態色（UX-3）：success／warning／danger 對映榕耀 token，50 是各自的 *-surface 底色。
+        // 狀態一定搭配文字或符號，不單靠顏色；「錯誤」專用 red，分數增減、待辦數字不用 red。
+        emerald: { 50: '#e2efe5', 100: '#cfe5d6', 200: '#a9cfb6', 300: '#7fb893', 400: '#4f9a6c', 500: '#2f7a55', 600: '#276b42', 700: '#1f5836', 800: '#174528' },
+        amber: { 50: '#f7ead3', 100: '#efd9ae', 200: '#e3c07f', 300: '#d5a24e', 400: '#c28a2e', 500: '#a86b0d', 600: '#9a5b00', 700: '#7e4a00', 800: '#653b00' },
+        red: { 50: '#f8e4e1', 100: '#f1cfcb', 200: '#e7b1ab', 300: '#d98a82', 400: '#c85a50', 500: '#bc3f36', 600: '#b3261e', 700: '#931f19', 800: '#721915' },
       },
       fontFamily: {
         sans: ['"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],

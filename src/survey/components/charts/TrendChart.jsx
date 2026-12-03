@@ -33,8 +33,8 @@ export default function TrendChart({ points, min = 31, max = 155 }) {
     >
       {gridVals.map((v) => (
         <g key={v}>
-          <line x1={padL} y1={y(v)} x2={width - padR} y2={y(v)} stroke="#e2e8f0" strokeWidth="1" />
-          <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="14" fill="#94a3b8">
+          <line x1={padL} y1={y(v)} x2={width - padR} y2={y(v)} stroke="#d3dad4" strokeWidth="1" />
+          <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="14" fill="#5f6d67">
             {v}
           </text>
         </g>
@@ -48,7 +48,7 @@ export default function TrendChart({ points, min = 31, max = 155 }) {
           <text x={x(i)} y={y(p.value) - 10} textAnchor="middle" fontSize="14" fontWeight="700" fill="#6f5424">
             {p.value}
           </text>
-          <text x={x(i)} y={height - 9} textAnchor="middle" fontSize="13" fill="#94a3b8">
+          <text x={x(i)} y={height - 9} textAnchor="middle" fontSize="13" fill="#5f6d67">
             {p.label}
           </text>
         </g>
