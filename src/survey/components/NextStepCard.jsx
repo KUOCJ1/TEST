@@ -64,7 +64,7 @@ export default function NextStepCard({ nextStep, onStartSurvey, onGoTo360, onVie
   };
 
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl px-5 py-6 shadow-card sm:px-7" style={{ background: '#1f5d4a', color: '#ffffff' }}>
+    <section className="relative mb-6 overflow-hidden rounded-2xl px-5 py-6 shadow-card sm:px-7" style={{ background: '#153f36', color: '#ffffff' }}>
       {/* 品牌色塊：行內顏色，深色模式不被全域規則反轉。右上角的金色年輪是「榕」的意象。 */}
       <span aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full border-2" style={{ borderColor: 'rgba(242,181,68,.45)', boxShadow: '0 0 0 18px rgba(242,181,68,.10), 0 0 0 40px rgba(242,181,68,.06)' }} />
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">

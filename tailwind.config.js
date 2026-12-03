@@ -21,44 +21,44 @@ export default {
           500: '#2f7a55', 600: '#1f5d4a', 700: '#174838', 800: '#10352a', 900: '#0b261e',
         },
         paper: {
-          50: '#ffffff',
-          100: '#fbf7ef',
-          200: '#f3ecdd',
-          300: '#e6dcc8',
+          50: '#fefdf9',   // surface-raised
+          100: '#f7f5ef',  // surface（頁面底）
+          200: '#ece9e0',
+          300: '#d3dad4',  // line
         },
         ink: {
-          50: '#5b6760',
-          100: '#55615a',
-          200: '#4b5a52',
+          50: '#56635e',   // ink-muted
+          100: '#56635e',
+          200: '#4a5a54',
           300: '#3b6b5a',
           400: '#2e6652',
           500: '#256050',
-          600: '#1f5d4a',
-          700: '#1f5d4a',
-          800: '#174838',
-          900: '#10352a',
+          600: '#1b4a3f',
+          700: '#153f36',  // brand-green／action
+          800: '#10332b',
+          900: '#0b2620',
         },
         brass: {
-          50: '#fcefd3',
+          50: '#f7ead3',   // warning-surface
           100: '#f8dfa6',
-          200: '#f2b544',
-          300: '#e8a63a',
-          400: '#e39a2d',
+          200: '#d4a24c',  // 榕金（深底版）：填色用，深色字 6.9:1
+          300: '#c99236',
+          400: '#b5802f',  // brand-gold
           500: '#8a5200',
           600: '#7a4900',
           700: '#5f3800',
         },
         slate: {
-          50: '#fbf7ef',
-          100: '#f3eee2',
-          200: '#e6dcc8',
-          300: '#d6ccb6',
-          400: '#5e6a63',
-          500: '#56625b',
-          600: '#46524b',
-          700: '#34413a',
-          800: '#27322d',
-          900: '#1f2924',
+          50: '#f7f5ef',
+          100: '#efede6',
+          200: '#d3dad4',
+          300: '#c5cec9',
+          400: '#56635e',  // ink-muted
+          500: '#4e5b56',
+          600: '#414e48',
+          700: '#33403b',
+          800: '#26332f',  // ink
+          900: '#1c2824',
           950: '#141c18',
         },
         // 狀態色：正向用 sage、待加強用深琥珀（文字色皆 ≥ 4.5:1）。
@@ -69,21 +69,21 @@ export default {
       fontFamily: {
         sans: ['"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
         serif: ['"Noto Serif TC"', 'Georgia', 'serif'],
-        display: ['"Newsreader"', '"Noto Serif TC"', 'Georgia', 'serif'],
+        display: ['"Noto Serif TC"', 'Georgia', 'serif'],
       },
       boxShadow: {
         card: '0 1px 2px rgba(31,41,36,.05), 0 10px 28px -16px rgba(31,41,36,.22)',
         'card-hover': '0 4px 12px rgba(31,41,36,.07), 0 18px 36px -16px rgba(31,41,36,.28)',
         cta: '0 6px 14px -8px rgba(23,72,56,.8)',
       },
-      // 圓角統一三級：小元件 8px／按鈕與輸入 12px／卡片 16px（大區塊 24px）。
+      // 圓角收斂成榕耀的四級（UX-2）：4px／8px／12px／按鈕與標籤 pill（rounded-full）。
       borderRadius: {
-        sm: '0.5rem',
-        md: '0.75rem',
-        lg: '0.875rem',
-        xl: '1rem',
-        '2xl': '1.25rem',
-        '3xl': '1.5rem',
+        sm: '0.25rem',   // radius-sm 4px：小標記
+        md: '0.5rem',    // radius-md 8px：輸入框、小卡片
+        lg: '0.75rem',   // radius-lg 12px：卡片
+        xl: '0.75rem',
+        '2xl': '0.75rem',
+        '3xl': '0.75rem',
       },
     },
   },

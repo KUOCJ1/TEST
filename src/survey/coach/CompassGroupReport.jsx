@@ -10,7 +10,7 @@ function Row({ label, value, color }) {
     <div>
       <div className="mb-1 flex justify-between text-sm text-slate-600"><span>{label}</span><span className="font-semibold">{value.toFixed(1)}</span></div>
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={Number(value.toFixed(1))} aria-valuemin={1} aria-valuemax={5} aria-label={`${label} 平均`}>
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color ?? '#1f5d4a' }} />
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color ?? '#153f36' }} />
       </div>
     </div>
   );

@@ -49,8 +49,8 @@ export default function DevPlanPage({ result, config, user, date, startsPage = t
 
       {/* Closing message */}
       <div style={{
-        background: 'linear-gradient(135deg, #fbf7ef, #eff6ff)',
-        border: '1px solid #e6dcc8', borderRadius: 10, padding: '14px 18px',
+        background: 'linear-gradient(135deg, #f7f5ef, #eff6ff)',
+        border: '1px solid #d3dad4', borderRadius: 10, padding: '14px 18px',
         fontSize: 11, color: '#4a3a12', lineHeight: 1.8,
       }}>
         <div style={{ fontWeight: 700, marginBottom: 4 }}>✦ 發展建議使用說明</div>

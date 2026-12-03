@@ -17,7 +17,7 @@ export function CoachFeedbackBlock({ comments }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {comments.map((c) => (
           <div key={c.id} style={{
-            background: '#fbf7ef', border: '1px solid #e6dcc8', borderRadius: 10,
+            background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10,
             padding: '14px 16px', fontSize: 11.5, color: '#4a3a12', lineHeight: 1.85,
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 9, color: '#8a5200', fontWeight: 700 }}>

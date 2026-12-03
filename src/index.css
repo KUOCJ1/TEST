@@ -22,18 +22,20 @@
 
   /* 按鈕系統 */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-all;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all;
     @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply btn bg-ink-700 text-paper-50 shadow-cta;
     @apply hover:bg-ink-800 active:scale-[.98];
   }
-  /* 重點行動（如「開始複測」）：暖陽金，文字用墨色（8:1）。 */
+  /* 重點行動（如「開始複測」）：榕耀新芽綠底（深色區塊上用）。 */
   .btn-sun {
-    @apply btn bg-brass-200 text-slate-900;
-    @apply hover:bg-brass-300 active:scale-[.98];
+    @apply btn text-slate-900 active:scale-[.98];
+    background: #c3da61; /* 榕耀 brand-sprout：深底上的主要按鈕，字用午夜藍 10.77:1 */
+    color: #101f2d;
   }
+  .btn-sun:hover { background: #d3e583; }
   .btn-secondary {
     @apply btn border border-ink-700/25 bg-paper-50 text-ink-700 hover:bg-ink-700/5;
     border-color: var(--border-strong);
@@ -51,7 +53,7 @@
     @apply px-3 py-1.5 text-xs;
   }
   .btn-icon {
-    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-50 transition-colors;
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-50 transition-colors;
     @apply hover:bg-paper-200 hover:text-ink-700;
   }
 
@@ -75,7 +77,7 @@
   /* 品牌色塊用行內顏色（不是 bg-ink-700）：深色模式的全域規則會反轉 bg-ink-700，色塊要兩種模式都維持深綠。 */
   .surface-hero {
     @apply rounded-xl p-5 shadow-card;
-    background: #1f5d4a;
+    background: #153f36;
     color: #ffffff;
   }
   /* 帶重點的面板：左側暖陽金色邊。 */
@@ -107,9 +109,9 @@ body {
   font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  color: #1f2924;
-  /* 暖紙底色（榕光視覺系統） */
-  background-color: #fbf7ef;
+  color: #26332f;
+  /* 榕耀 surface 底色 */
+  background-color: #f7f5ef;
 }
 
 #root {

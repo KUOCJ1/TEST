@@ -44,7 +44,7 @@ export function badgeBg(hex) {
 // index.css 的 .dim-text 依模式切換——色相不變，只調明暗。
 
 // 榕光視覺系統的底色：卡片白、紙白、頁面暖紙、暖陽淡底（與 tailwind.config.js 的 paper／brass 色票同步）。
-const LIGHT_SURFACES = ['#ffffff', '#fbf7ef', '#f3ecdd', '#fcefd3'];
+const LIGHT_SURFACES = ['#ffffff', '#fefdf9', '#f7f5ef', '#ece9e0', '#f7ead3'];
 // 深色模式底色（index.css 的 .dark：卡片、淺底、頁面、淡金提示框）。
 const DARK_SURFACES = ['#1b2a24', '#17241f', '#14201b', '#1f3029'];
 

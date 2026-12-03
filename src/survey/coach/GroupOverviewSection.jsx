@@ -108,7 +108,7 @@ function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTota
   return (
     <dl className="grid grid-cols-2 gap-2" aria-label="班級關鍵數字">
       {tiles.map((t) => (
-        <div key={t.label} className={`${t.wide ? 'col-span-2 ' : ''}rounded-xl px-4 py-3 ring-1 ${t.strong ? 'ring-transparent' : 'bg-white ring-slate-100'}`} style={t.strong ? { background: '#1f5d4a', color: '#ffffff' } : undefined}>
+        <div key={t.label} className={`${t.wide ? 'col-span-2 ' : ''}rounded-xl px-4 py-3 ring-1 ${t.strong ? 'ring-transparent' : 'bg-white ring-slate-100'}`} style={t.strong ? { background: '#153f36', color: '#ffffff' } : undefined}>
           <dt className={`text-xs ${t.strong ? '' : 'text-slate-500'}`} style={t.strong ? { color: '#cfe5d6' } : undefined}>{t.label}</dt>
           <dd className={`font-serif mt-0.5 text-2xl font-bold tabular-nums ${t.strong ? '' : t.warn ? 'text-amber-600' : 'text-slate-900'}`}>{t.value}</dd>
         </div>

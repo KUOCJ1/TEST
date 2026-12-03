@@ -4,6 +4,15 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-2：品牌 token 換成榕耀管顧設計系統 v1.0
+- **色值**（`tailwind.config.js`，沿用 ink／brass／paper／slate 名稱、只換值）：主色 #1F5D4A → #153F36（榕森綠）；頁面底 #FBF7EF → #F7F5EF，卡片 #FFFFFF → #FEFDF9；分隔線與 paper-300 → #D3DAD4；輔助字 → #56635E；正文 → #26332F。暖陽金依用途拆開：brass-200 改為榕金 #D4A24C（填色、深色字 6.9:1），brass-400 為 #B5802F。程式內寫死的舊色碼（16 個檔案：報告、封面、色票工具）一併換成新值。
+- **圓角**收斂成榕耀四級：sm 4px、md 8px（輸入框）、lg／xl／2xl／3xl 12px（卡片）；按鈕與圖示按鈕改藥丸形（`rounded-full`）。
+- **btn-sun**（深色區塊上的主要按鈕）改為榕耀新芽綠 #C3DA61 配午夜藍字（10.77:1）。
+- **字型**：移除 Newsreader 的指定（`font-display` 改為 Noto Serif TC）。
+- **PWA**：theme_color #153F36、background_color #F7F5EF。
+- `utils/color.js` 的淺色底清單改為實際的底色（含 #FEFDF9、#ECE9E0、#F7EAD3），構面色票對這些底都維持 4.5:1。
+- 沒動：深色模式色值（`dark.css` 自成一套，與榕耀的午夜藍尚未對齊，待逐值比對）、狀態色（UX-3）、字級與觸控（UX-4）、標誌與 PWA 圖示（UX-6）。
+
 ## UX-1：互動元件對比與焦點（對照榕耀管顧設計系統 v1.0）
 - **焦點外框**：全站只有一條規則（`index.css` 的 `:focus-visible`）：2px 實線、外推 2px，亮底 #153F36（10.72:1）、深色 #C3DA61。原本各元件自訂的半透明 ring（約 1.5:1）已移除（41 處）。作答量表的選項是視覺隱藏的單選，焦點改畫在整格 `<label>` 上。
 - **操作元件邊框**：輸入框、次要按鈕、作答量表的選項格、切換鈕等，邊框改 `--border-strong`（亮底 #6F7F79，4.14:1；原本約 1.3 至 1.5:1）。沒有 `.input` 的原生 input／select／textarea 由一條全域規則一併處理。

@@ -97,7 +97,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 榕光視覺系統（2026-11）
 
-- 品牌色榕綠＋暖陽金＋暖紙，設計說明與樣張在 `docs/design/`；token 在 `tailwind.config.js`（沿用 `ink`／`brass`／`paper`／`slate` 名稱、只改色值：`ink-700`＝榕綠主色、`brass-200`＝暖陽）。深色模式在 `src/styles/dark.css`（CSS 變數、無 `!important`）。卡片用 `.surface`／`.surface-hero`，落點徽章用 `LevelBadge`（螢幕去 emoji，A4 列印報告不動）。桌機 lg 以上是左側導覽 `SideNav`。細節見 `docs/PLATFORM_MANUAL.md`「共用介面規範」。
+- 品牌已換成**榕耀管顧設計系統 v1.0**（UX-2，2026-12）：token 在 `tailwind.config.js`（沿用 `ink`／`brass`／`paper`／`slate` 名稱、只改色值：`ink-700`＝榕森綠 #153F36、`paper-100`＝頁面底 #F7F5EF、`brass-200`＝榕金 #D4A24C 填色用）；圓角只有 4／8／12／pill 四級，按鈕是藥丸形；`btn-sun` 是深底上的新芽綠按鈕。舊榕光的說明與樣張在 `docs/design/`（僅供對照）。深色模式在 `src/styles/dark.css`（CSS 變數、無 `!important`）。卡片用 `.surface`／`.surface-hero`，落點徽章用 `LevelBadge`（螢幕去 emoji，A4 列印報告不動）。桌機 lg 以上是左側導覽 `SideNav`。細節見 `docs/PLATFORM_MANUAL.md`「共用介面規範」。
 
 - 互動元件對比（UX-1，值取自榕耀管顧設計系統 v1.0）：`index.css` 的 `--border-strong`（操作元件邊框）、`--border`（容器邊界）、`--focus`（焦點）三個 token，深色版在 `styles/dark.css`。**焦點樣式只由 `:focus-visible` 一條全域規則接管，元件不要再自訂 `focus:ring-*`／`focus:outline-none`**；新的可操作元件邊框用 `border-[color:var(--border-strong)]`，不要用 `border-slate-*`。視覺隱藏（sr-only）的單選／勾選，焦點會畫在包住它的 `<label>`。`src/test/ux-contrast.test.js` 會擋不達標的值。UX 規劃（UX-1 至 UX-6）在設計畫布，順序與驗收見 CHANGELOG。
 

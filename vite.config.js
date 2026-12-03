@@ -13,8 +13,8 @@ export default defineConfig({
         short_name: '榕光',
         description: '線上自動計分與多構面落點分析',
         lang: 'zh-TW',
-        theme_color: '#1f5d4a',
-        background_color: '#fbf7ef',
+        theme_color: '#153f36',
+        background_color: '#f7f5ef',
         display: 'standalone',
         orientation: 'portrait',
         // 相對路徑：VPS 正式站（base '/'）與 GitHub Pages 預覽（base '/TEST/'）都能正確解析。

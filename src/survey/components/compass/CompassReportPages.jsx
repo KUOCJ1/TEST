@@ -45,11 +45,11 @@ function Cover({ result, user, submittedAt, date }) {
                 <span>{l.name}<span style={{ fontSize: 9, marginLeft: 6, color: '#64748b' }}>{l.id === 'fast' ? 'FAST' : 'LAST'}</span></span>
                 <span>{l.average.toFixed(1)}</span>
               </div>
-              <div style={{ marginTop: 8 }}><HBar userPct={pct(l.average)} color="#1f5d4a" /></div>
+              <div style={{ marginTop: 8 }}><HBar userPct={pct(l.average)} color="#153f36" /></div>
             </Card>
           ))}
         </div>
-        {balance && <div style={{ background: '#fbf7ef', border: '1px solid #e6dcc8', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 11, color: '#4a3a12', lineHeight: 1.8 }}>{balance}</div>}
+        {balance && <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 11, color: '#4a3a12', lineHeight: 1.8 }}>{balance}</div>}
 
         <div style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.06em', marginBottom: 8 }}>怎麼讀這份報告</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11, color: '#334155', lineHeight: 1.9 }}>
@@ -111,7 +111,7 @@ function TensionsPage({ result, user, date }) {
                 {[[t.nameA, t.a], [t.nameB, t.b]].map(([name, v]) => (
                   <div key={name} style={{ marginTop: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#475569' }}><span>{name}</span><span>{v.toFixed(1)}</span></div>
-                    <HBar userPct={pct(v)} color="#1f5d4a" height={8} />
+                    <HBar userPct={pct(v)} color="#153f36" height={8} />
                   </div>
                 ))}
                 <div style={{ fontSize: 9, color: '#64748b', marginTop: 6 }}>平衡度 {Math.round(t.balance * 100)}%{t.lowConfidence ? '　（題目較少，僅供參考）' : ''}</div>
@@ -128,7 +128,7 @@ function TensionsPage({ result, user, date }) {
           <SectionTitle sub={`散布在各構面、與 AI 及自動化工具協作相關的題目（共 ${aiProfile.count} 題）`}>人機協作剖面</SectionTitle>
           <Card>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 12 }}><span>整體平均</span><span>{aiProfile.average.toFixed(1)}</span></div>
-            <div style={{ marginTop: 6 }}><HBar userPct={pct(aiProfile.average)} color="#1f5d4a" height={8} /></div>
+            <div style={{ marginTop: 6 }}><HBar userPct={pct(aiProfile.average)} color="#153f36" height={8} /></div>
             <div style={{ fontSize: 9.5, color: '#64748b', marginTop: 8, lineHeight: 1.7 }}>
               {aiProfile.byDimension.map((b) => `${b.name} ${b.average.toFixed(1)}（${b.count} 題）`).join('　')}
             </div>

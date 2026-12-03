@@ -68,7 +68,7 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
         </div>
 
         {/* Level desc */}
-        <div style={{ background: '#fbf7ef', border: '1px solid #e6dcc8', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 11, color: '#4a3a12', lineHeight: 1.7 }}>
+        <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 11, color: '#4a3a12', lineHeight: 1.7 }}>
           {level.desc}
         </div>
 

@@ -414,7 +414,7 @@ export default function ThreeSixtyReport({ rateeId, rateeName, assessmentId, onC
           <span style={{ fontSize: 11, opacity: 0.5, marginLeft: 10 }}>存檔檔名：{filename}.pdf</span>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={print} disabled={!report} style={{ background: '#1f5d4a', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', opacity: report ? 1 : 0.5 }}>🖨️ 列印 / 存為 PDF</button>
+          <button onClick={print} disabled={!report} style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', opacity: report ? 1 : 0.5 }}>🖨️ 列印 / 存為 PDF</button>
           {mobile && report && (
             <button onClick={() => setShowA4((v) => !v)} style={{ background: 'transparent', color: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.25)', padding: '8px 14px', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>{showA4 ? '看閱讀版' : '看 A4 原版'}</button>
           )}

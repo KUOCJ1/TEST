@@ -131,7 +131,7 @@ function CoverPage({ group, stats, config, memberCount }) {
         </div>
 
         {(group.groupComment || group.groupTips?.length > 0) && (
-          <div style={{ background: '#fbf7ef', border: '1px solid #e6dcc8', borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
+          <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
             <div style={{ fontSize: 9, color: '#8a5200', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>班級整體評語</div>
             {group.groupComment && (
               <div style={{ fontSize: 11.5, color: '#4a3a12', lineHeight: 1.8, marginBottom: group.groupTips?.length ? 10 : 0 }}>
@@ -215,8 +215,8 @@ function NarrativePage({ group, results, config, date }) {
       <SectionTitle sub="系統依全班作答資料自動生成的群體敘事評語，供教練參考">群體敘事分析</SectionTitle>
 
       <div style={{
-        background: 'linear-gradient(135deg, #fbf7ef, #eff6ff)',
-        border: '1px solid #e6dcc8', borderRadius: 10,
+        background: 'linear-gradient(135deg, #f7f5ef, #eff6ff)',
+        border: '1px solid #d3dad4', borderRadius: 10,
         padding: '14px 18px', marginBottom: 20,
         fontSize: 12, color: '#4a3a12', lineHeight: 1.8, fontStyle: 'italic',
       }}>
@@ -314,7 +314,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
       </div>
 
       {overall && (
-        <div style={{ background: '#fbf7ef', border: '1px solid #e6dcc8', borderRadius: 10, padding: '12px 15px', marginBottom: 18, fontSize: 11, color: '#4a3a12', lineHeight: 1.75, fontStyle: 'italic' }}>
+        <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 15px', marginBottom: 18, fontSize: 11, color: '#4a3a12', lineHeight: 1.75, fontStyle: 'italic' }}>
           {overall}
         </div>
       )}
@@ -412,7 +412,7 @@ function ExecutiveSummaryPage({ group, summary, date }) {
         </div>
       )}
       {s.nextSteps.length > 0 && (
-        <div style={{ ...box, background: '#fbf7ef', borderColor: '#e6dcc8' }}>
+        <div style={{ ...box, background: '#f7f5ef', borderColor: '#d3dad4' }}>
           <div style={{ fontSize: 10, fontWeight: 800, color: '#8a5200', marginBottom: 8 }}>建議的下一步</div>
           {s.nextSteps.map((x) => <div key={x.dim} style={{ fontSize: 11, lineHeight: 1.7, color: '#4a3a12', marginBottom: 5 }}><strong>{x.dim}：</strong>{x.action}</div>)}
         </div>
@@ -560,7 +560,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
         <div style={{ display: 'flex', gap: 10 }}>
           <button
             onClick={print}
-            style={{ background: '#1f5d4a', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+            style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
           >
             🖨️ 列印 / 存為 PDF
           </button>
