@@ -278,7 +278,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
                   activeForm === f.id
                     ? 'bg-ink-700 text-white shadow-sm'
-                    : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {f.name}
@@ -329,7 +329,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
                   phase === opt.id
                     ? 'bg-ink-700 text-white shadow-sm'
-                    : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {opt.label}

@@ -44,7 +44,7 @@ export default function UserMenu({ user, roleLabel, onProfile, onHelp, manualHre
 
   const choose = (fn) => { close(false); fn(); };
   const initial = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
-  const itemCls = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none';
+  const itemCls = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100';
 
   return (
     <div className="relative">
@@ -56,7 +56,7 @@ export default function UserMenu({ user, roleLabel, onProfile, onHelp, manualHre
         aria-label={`${user.name} 的帳號選單`}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
-        className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 text-sm transition-colors hover:border-brass-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-400"
+        className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2 text-sm transition-colors hover:border-brass-300"
       >
         <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-ink-700 text-xs font-bold text-white">
           {initial}

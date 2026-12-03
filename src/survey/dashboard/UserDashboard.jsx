@@ -249,7 +249,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
               className={`rounded-lg px-4 py-2 text-left text-sm font-semibold transition-colors sm:text-center ${
                 activeId === id
                   ? 'bg-ink-700 text-white'
-                  : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               {subs.find((s) => (s.assessmentId ?? 'ai-competency') === id)?.result?.assessmentName ?? id}

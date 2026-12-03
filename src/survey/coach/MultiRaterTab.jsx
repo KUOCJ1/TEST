@@ -56,7 +56,7 @@ export default function MultiRaterTab({ users, submissions }) {
           {assessmentIds.map((id) => (
             <button key={id} type="button" role="tab" aria-selected={assessmentId === id} onClick={() => setSelectedId(id)}
               className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                assessmentId === id ? 'bg-ink-700 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                assessmentId === id ? 'bg-ink-700 text-white' : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
               }`}>
               {getAssessment(id)?.NAME ?? id}
             </button>

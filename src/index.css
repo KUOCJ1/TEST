@@ -2,17 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── 互動元件對比 token（UX-1，值取自榕耀管顧設計系統 v1.0）──────────────────
+   --border-strong：輸入框、次要按鈕等「可操作元件」的邊框（亮底 4.14:1，要求 ≥ 3:1）。
+   --border：卡片、面板等容器邊界（亮底 1.94:1；卡片與頁面底只差 1.07:1，邊界要靠它）。
+   --focus：鍵盤焦點外框，2px 實線、外推 2px。深色版在 styles/dark.css。 */
+:root {
+  --border-strong: #6f7f79;
+  --border: #a9b5af;
+  --focus: #153f36;
+}
+
 @layer components {
   /* 表單輸入 */
   .input {
-    @apply w-full rounded-md border border-paper-300 bg-paper-50 px-3.5 py-2.5 text-slate-900 outline-none transition;
-    @apply placeholder:text-ink-50 focus:border-ink-700 focus:ring-4 focus:ring-ink-700/15;
+    @apply w-full rounded-md border border-paper-300 bg-paper-50 px-3.5 py-2.5 text-slate-900 transition;
+    @apply placeholder:text-ink-50;
+    border-color: var(--border-strong);
   }
 
   /* 按鈕系統 */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-all;
-    @apply focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-700/25 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply btn bg-ink-700 text-paper-50 shadow-cta;
@@ -25,6 +36,7 @@
   }
   .btn-secondary {
     @apply btn border border-ink-700/25 bg-paper-50 text-ink-700 hover:bg-ink-700/5;
+    border-color: var(--border-strong);
   }
   .btn-ghost {
     @apply btn text-ink-50 hover:bg-paper-200 hover:text-ink-700;
@@ -40,7 +52,7 @@
   }
   .btn-icon {
     @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-50 transition-colors;
-    @apply hover:bg-paper-200 hover:text-ink-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-ink-700/25;
+    @apply hover:bg-paper-200 hover:text-ink-700;
   }
 
   /* 卡片／面板（榕光 D2）：全站只有兩種表面——
@@ -51,6 +63,7 @@
   .card,
   .panel {
     @apply rounded-xl bg-paper-50 shadow-card ring-1 ring-paper-300;
+    --tw-ring-color: var(--border);
   }
   .surface,
   .panel {
@@ -72,6 +85,7 @@
   /* 次要的設定／表單類面板：淡底、無陰影，刻意壓低份量。 */
   .panel-secondary {
     @apply rounded-xl bg-paper-200/60 p-4 ring-1 ring-paper-300;
+    --tw-ring-color: var(--border);
   }
 
   /* 區塊標題小標籤 */
@@ -359,4 +373,28 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-assistant-greet { animation: none; }
+}
+
+/* ── 焦點外框與表單邊框（UX-1）────────────────────────────────────────────
+   全站只有一種焦點樣式：2px 實線、外推 2px、顏色取 --focus（亮底 10.72:1）。
+   用 !important 是刻意的：各元件原本各自用 focus:outline-none 加半透明 ring（約 1.5:1，幾乎看不到），
+   要讓「沒有一個元件能再把焦點藏起來」，只能由這一條規則統一接管；新元件不用也不該再自訂焦點樣式。 */
+:focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px !important;
+}
+/* 沒有 .input 的原生輸入框（約 28 處 border-slate-300）一併拉到 3:1 以上；勾選、單選、拉桿、檔案不受影響。 */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='color']),
+select,
+textarea {
+  border-color: var(--border-strong);
+}
+/* 視覺上隱藏的單選／勾選（sr-only）本身看不見，焦點要畫在包住它的 <label> 上，否則鍵盤使用者看不到選到哪一格。 */
+label:has(> input.sr-only:focus-visible),
+label:has(> input[type='radio'].sr-only:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+input.sr-only:focus-visible {
+  outline: none !important;
 }

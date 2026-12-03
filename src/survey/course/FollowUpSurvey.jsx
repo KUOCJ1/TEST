@@ -79,7 +79,7 @@ export default function FollowUpSurvey({ stage, onClose, onDone }) {
                 {q.options.map((o) => {
                   const checked = q.type === 'multi' ? (answers[q.id] ?? []).includes(o.id) : answers[q.id] === o.id;
                   return (
-                    <label key={o.id} className={`flex min-h-[2.75rem] cursor-pointer items-center rounded-lg border px-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-brass-400 ${checked ? 'border-ink-700 bg-ink-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brass-400'}`}>
+                    <label key={o.id} className={`flex min-h-[2.75rem] cursor-pointer items-center rounded-lg border px-3 text-sm transition-colors ${checked ? 'border-ink-700 bg-ink-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brass-400'}`}>
                       <input
                         type={q.type === 'multi' ? 'checkbox' : 'radio'} className="sr-only" name={q.id} value={o.id} checked={checked}
                         onChange={() => (q.type === 'multi' ? toggle(q.id, o.id) : set(q.id, o.id))}

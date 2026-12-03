@@ -4,6 +4,14 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-1：互動元件對比與焦點（對照榕耀管顧設計系統 v1.0）
+- **焦點外框**：全站只有一條規則（`index.css` 的 `:focus-visible`）：2px 實線、外推 2px，亮底 #153F36（10.72:1）、深色 #C3DA61。原本各元件自訂的半透明 ring（約 1.5:1）已移除（41 處）。作答量表的選項是視覺隱藏的單選，焦點改畫在整格 `<label>` 上。
+- **操作元件邊框**：輸入框、次要按鈕、作答量表的選項格、切換鈕等，邊框改 `--border-strong`（亮底 #6F7F79，4.14:1；原本約 1.3 至 1.5:1）。沒有 `.input` 的原生 input／select／textarea 由一條全域規則一併處理。
+- **容器邊界**：卡片與面板的 1px 邊框改 `--border`（#A9B5AF，1.94:1）。
+- 深色版 token 在 `styles/dark.css`（`--border-strong` #7F97A3、`--border` #5E7884、`--focus` #C3DA61）。
+- 新增 `src/test/ux-contrast.test.js`（從 CSS 變數算對比，邊框與焦點要 ≥ 3:1）與 `e2e/focus-visible.spec.js`（鍵盤 Tab 的實際外框、登入輸入框邊框、量表選項的外框）。
+- 沒動：色值、圓角、字級（分別是 UX-2、UX-4）。
+
 ## Sprint 47：教練帶人指南（2026-12-02）
 
 - 教練／管理員的成員詳情新增「帶人指南」：可以借重的強項、優先陪伴的方向（帶人重點＋3 個教練提問）、可能的盲點（360° 自評高於他評合計 0.5 以上，遵守匿名規則，他評不足時不顯示）、可以一起選的發展活動。

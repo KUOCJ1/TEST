@@ -54,10 +54,10 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
           return (
             <label
               key={opt.value}
-              className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-1 py-2 text-center transition-all duration-150 focus-within:ring-2 focus-within:ring-ink-700 focus-within:ring-offset-2 active:scale-[0.96] ${
+              className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-1 py-2 text-center transition-all duration-150 active:scale-[0.96] ${
                 selected
                   ? 'border-ink-700 bg-ink-700 text-white shadow-cta'
-                  : 'border-slate-300 bg-paper-100 text-slate-700 hover:border-ink-700/50 hover:bg-ink-700/5'
+                  : 'border-[color:var(--border-strong)] bg-paper-100 text-slate-700 hover:border-ink-700/50 hover:bg-ink-700/5'
               }`}
             >
               <input
@@ -83,10 +83,10 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
       {naLabel && (
         // 他評版中較難觀察的題目才提供「無法判斷」：不計分、不算缺漏。
         <label
-          className={`mt-2 flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm transition-colors focus-within:ring-2 focus-within:ring-ink-700 ${
+          className={`mt-2 flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm transition-colors ${
             value === naValue
               ? 'border-ink-700 bg-ink-700 font-semibold text-white'
-              : 'border-dashed border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+              : 'border-dashed border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <input

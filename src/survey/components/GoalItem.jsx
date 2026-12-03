@@ -122,7 +122,7 @@ export default function GoalItem({ goal, onChange, onDelete, dimensions }) {
           {goal.actions.map((a) => (
             <li key={a.id}>
               <button type="button" disabled={busy} onClick={() => toggleAction(a.id)} className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-slate-50">
-                <span aria-hidden="true" className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${a.done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300'}`}>
+                <span aria-hidden="true" className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${a.done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-[color:var(--border-strong)]'}`}>
                   {a.done && <Check className="h-3 w-3" />}
                 </span>
                 <span className="sr-only">{a.done ? '已完成：' : '未完成：'}</span>

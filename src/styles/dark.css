@@ -28,9 +28,13 @@
   --d-sky-bg: #182127;
   --d-surface-a92: rgba(27, 42, 36, 0.92);
   --d-surface-2-a95: rgba(23, 36, 31, 0.95);
+  /* UX-1：榕耀深底的對比 token（border-strong／border／focus） */
+  --border-strong: #7f97a3;
+  --border: #5e7884;
+  --focus: #c3da61;
 }
 .dark ::-webkit-scrollbar-thumb { background: var(--d-line); }
-.dark .surface, .dark .card, .dark .panel, .dark .panel-primary { background-color: var(--d-surface); --tw-ring-color: var(--d-line); }
+.dark .surface, .dark .card, .dark .panel, .dark .panel-primary { background-color: var(--d-surface); --tw-ring-color: var(--border); }
 
 .dark body {
   color: var(--d-text);
@@ -56,14 +60,14 @@
 .dark .border-slate-100 { border-color: var(--d-line); }
 .dark .ring-slate-100,
 .dark .ring-slate-200 { --tw-ring-color: var(--d-line); }
-.dark .input { background: var(--d-surface-2); color: var(--d-text); border-color: var(--d-line); }
-.dark .panel-secondary { background-color: var(--d-surface-2); --tw-ring-color: var(--d-line); }
+.dark .input { background: var(--d-surface-2); color: var(--d-text); border-color: var(--border-strong); }
+.dark .panel-secondary { background-color: var(--d-surface-2); --tw-ring-color: var(--border); }
 /* .btn-primary／.btn-secondary／.btn-ghost／.btn-icon 是 @apply 出來的複合
    class，class 屬性上不會留下 bg-ink-700 這類字面 class，下面幾條全站共用的
    工具類覆寫吃不到它們，所以要另外直接覆寫。 */
 .dark .btn-primary { background-color: var(--d-text); color: var(--d-bg); }
 .dark .btn-primary:hover { background-color: var(--d-mint); }
-.dark .btn-secondary { background-color: var(--d-surface); color: var(--d-text); border-color: var(--d-line); }
+.dark .btn-secondary { background-color: var(--d-surface); color: var(--d-text); border-color: var(--border-strong); }
 .dark .btn-secondary:hover { background-color: var(--d-surface-2); }
 .dark .btn-ghost,
 .dark .btn-icon { color: var(--d-muted); }

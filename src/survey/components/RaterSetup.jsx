@@ -92,7 +92,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
                   className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
                     rateeId === m.id
                       ? 'border-brass-500 bg-brass-50 ring-1 ring-brass-300'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                      : 'border-[color:var(--border-strong)] bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
                   <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${rateeId === m.id ? 'bg-ink-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
@@ -118,7 +118,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
                     className={`rounded-xl border px-3 py-2.5 text-center text-sm transition-colors ${
                       raterType === t.id
                         ? 'border-brass-500 bg-brass-50 font-semibold text-brass-600 ring-1 ring-brass-300'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        : 'border-[color:var(--border-strong)] bg-white text-slate-600 hover:border-slate-300'
                     }`}
                   >
                     <p className="font-semibold">{t.label}</p>

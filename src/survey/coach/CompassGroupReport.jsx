@@ -109,7 +109,7 @@ export default function CompassGroupReport({ group, members, submissions }) {
           <div role="group" aria-label="階段" className="flex gap-1 text-sm">
             {phases.map((p) => (
               <button key={p} type="button" aria-pressed={activePhase === p} onClick={() => setPhase(p)}
-                className={`rounded-full px-3 py-1 font-semibold ${activePhase === p ? 'bg-ink-700 text-white' : 'border border-slate-300 bg-white text-slate-600'}`}>
+                className={`rounded-full px-3 py-1 font-semibold ${activePhase === p ? 'bg-ink-700 text-white' : 'border border-[color:var(--border-strong)] bg-white text-slate-600'}`}>
                 {p === 'pre' ? '課前' : '課後'}
               </button>
             ))}

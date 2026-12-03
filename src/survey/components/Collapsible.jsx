@@ -34,7 +34,7 @@ export default function Collapsible({ id, title, summary = null, defaultOpen = f
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen((v) => !v)}
-          className={`tap flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-400 print:hidden ${variant === 'plain' ? 'bg-white ring-1 ring-slate-200' : ''}`}
+          className={`tap flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left print:hidden ${variant === 'plain' ? 'bg-white ring-1 ring-slate-200' : ''}`}
         >
           <span className="min-w-0">
             <span className="block font-semibold text-slate-700">{title}</span>

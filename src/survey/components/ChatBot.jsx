@@ -238,7 +238,7 @@ export default function ChatBot({ context = null, liftForBottomNav = false }) {
         type="button"
         aria-label={open ? '關閉 AI 助手' : '開啟 AI 助手'}
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-11 w-11 items-center justify-center rounded-full bg-ink-700 sm:h-14 sm:w-14 text-white shadow-lg ring-2 ring-brass-300/70 transition-transform hover:bg-ink-900 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-brass-400 focus:ring-offset-2 ${
+        className={`flex h-11 w-11 items-center justify-center rounded-full bg-ink-700 sm:h-14 sm:w-14 text-white shadow-lg ring-2 ring-brass-300/70 transition-transform hover:bg-ink-900 hover:scale-105 ${
           open ? '' : 'animate-assistant-greet'
         }`}
       >

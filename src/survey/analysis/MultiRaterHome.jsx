@@ -104,7 +104,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                 activeId === a.id
                   ? 'bg-ink-700 text-white'
-                  : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               {a.name}
@@ -164,7 +164,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
                           done
                             ? 'cursor-not-allowed bg-emerald-50 text-emerald-600'
-                            : 'border border-slate-300 text-slate-600 hover:border-brass-400 hover:text-brass-600'
+                            : 'border border-[color:var(--border-strong)] text-slate-600 hover:border-brass-400 hover:text-brass-600'
                         }`}
                       >
                         {done && <CheckCircle2 className="h-3.5 w-3.5" />}

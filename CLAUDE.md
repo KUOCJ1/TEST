@@ -99,6 +99,8 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 - 品牌色榕綠＋暖陽金＋暖紙，設計說明與樣張在 `docs/design/`；token 在 `tailwind.config.js`（沿用 `ink`／`brass`／`paper`／`slate` 名稱、只改色值：`ink-700`＝榕綠主色、`brass-200`＝暖陽）。深色模式在 `src/styles/dark.css`（CSS 變數、無 `!important`）。卡片用 `.surface`／`.surface-hero`，落點徽章用 `LevelBadge`（螢幕去 emoji，A4 列印報告不動）。桌機 lg 以上是左側導覽 `SideNav`。細節見 `docs/PLATFORM_MANUAL.md`「共用介面規範」。
 
+- 互動元件對比（UX-1，值取自榕耀管顧設計系統 v1.0）：`index.css` 的 `--border-strong`（操作元件邊框）、`--border`（容器邊界）、`--focus`（焦點）三個 token，深色版在 `styles/dark.css`。**焦點樣式只由 `:focus-visible` 一條全域規則接管，元件不要再自訂 `focus:ring-*`／`focus:outline-none`**；新的可操作元件邊框用 `border-[color:var(--border-strong)]`，不要用 `border-slate-*`。視覺隱藏（sr-only）的單選／勾選，焦點會畫在包住它的 `<label>`。`src/test/ux-contrast.test.js` 會擋不達標的值。UX 規劃（UX-1 至 UX-6）在設計畫布，順序與驗收見 CHANGELOG。
+
 ## 手機 App 化（PWA）
 
 - 方向：不上架、不重寫，走 PWA 並把手機介面打磨到位。**計畫、問題清單、各 Sprint 的驗收條件在 `docs/MOBILE_APP_PLAN.md`**（M0–M6 已完成：含手機版報告閱讀版；之後的字級加大、圖表、後台卡片化見 CHANGELOG）。改手機介面的規範見 `docs/PLATFORM_MANUAL.md`「手機與安裝」：手機樣式只加在 `sm` 以下、手機／桌機不同元件用 `useIsMobile()`、頁首下方的元素用 `--app-header-h`。`e2e/mobile-layout.spec.js` 會擋 CI。

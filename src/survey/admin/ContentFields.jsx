@@ -49,7 +49,7 @@ export function EditableField({ label, value, builtin, max, multiline, onChange,
 export function Section({ title, hint, modifiedCount = 0, defaultOpen = false, children }) {
   return (
     <details open={defaultOpen} className="panel-secondary group rounded-xl">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-400">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3">
         <span className="font-semibold text-slate-700">{title}</span>
         <span className="flex items-center gap-2 text-xs text-slate-500">
           {modifiedCount > 0 && <span className="chip bg-brass-100 text-brass-700">{modifiedCount} 處已修改</span>}

@@ -37,7 +37,7 @@ function ScaleRow({ name, label, value, onChange, min = 1, max = 5, labels = nul
         {values.map((v) => (
           <label
             key={v}
-            className={`flex min-h-[2.75rem] min-w-[2.75rem] cursor-pointer items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-brass-400 ${
+            className={`flex min-h-[2.75rem] min-w-[2.75rem] cursor-pointer items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors ${
               value === v ? 'border-ink-700 bg-ink-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brass-400'
             }`}
             title={labels?.[v - min]}

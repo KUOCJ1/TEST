@@ -131,7 +131,7 @@ const ResultPanel = forwardRef(function ResultPanel(
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="tap shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600 transition-colors hover:border-brass-300 hover:text-ink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-400"
+              className="tap shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600 transition-colors hover:border-brass-300 hover:text-ink-700"
             >
               {s.label}
             </a>

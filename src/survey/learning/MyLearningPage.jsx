@@ -110,7 +110,7 @@ export default function MyLearningPage() {
                   onClick={() => toggleRead(item)}
                   aria-label={item.read ? '標記為未讀' : '標記為已讀'}
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    item.read ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300'
+                    item.read ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-[color:var(--border-strong)]'
                   }`}
                 >
                   {item.read && <Check className="h-3 w-3" />}
