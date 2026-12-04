@@ -50,7 +50,7 @@
     @apply btn border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply px-4 py-1.5 text-sm; /* 榕耀：按鈕字 14px（small） */
   }
   .btn-icon {
     @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-50 transition-colors;
@@ -399,4 +399,22 @@ label:has(> input[type='radio'].sr-only:focus-visible) {
 }
 input.sr-only:focus-visible {
   outline: none !important;
+}
+
+/* ── 觸控裝置的觸控目標（UX-4）──────────────────────────────────────────────
+   平板（640px 以上）原本沒有手機那組 44px 最小可點範圍。只對「粗略指標」（手指）生效，
+   滑鼠與觸控板的桌機版面不變。 */
+@media (pointer: coarse) and (min-width: 640px) {
+  button,
+  [role='tab'],
+  [role='menuitem'],
+  summary,
+  select {
+    min-height: 44px;
+  }
+  button,
+  [role='tab'],
+  [role='menuitem'] {
+    min-width: 44px;
+  }
 }

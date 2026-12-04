@@ -43,7 +43,7 @@ const Stat = ({ label, value, sub }) => (
   <div className="rounded-xl bg-slate-50 px-4 py-3">
     <p className="text-xs text-slate-500">{label}</p>
     <p className="text-xl font-extrabold text-slate-800">{value}</p>
-    {sub && <p className="text-[11px] text-slate-400">{sub}</p>}
+    {sub && <p className="text-xs text-slate-400">{sub}</p>}
   </div>
 );
 

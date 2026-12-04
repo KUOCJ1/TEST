@@ -148,7 +148,7 @@ function GapPanel({ selfDims, othersDims }) {
   return (
     <div className="rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
       <h3 className="mb-1 text-base font-bold text-slate-700">自我認知落差分析</h3>
-      <p className="mb-4 text-xs text-slate-400">落差＝自評 − 他評均值；正值代表高估、負值代表低估自己（以絕對值降序排列）</p>
+      <p className="mb-4 text-sm text-slate-400">落差＝自評 − 他評均值；正值代表高估、負值代表低估自己（以絕對值降序排列）</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -213,7 +213,7 @@ function QuadrantPanel({ selfDims, othersDims }) {
   return (
     <div className="rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
       <h3 className="mb-1 text-base font-bold text-slate-700">360° 四象限分析</h3>
-      <p className="mb-4 text-xs text-slate-400">X 軸＝他評均分；Y 軸＝自評分；分割線為 3.5 分</p>
+      <p className="mb-4 text-sm text-slate-400">X 軸＝他評均分；Y 軸＝自評分；分割線為 3.5 分</p>
       <div className="flex justify-center overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }}>
           {/* Quadrant backgrounds */}

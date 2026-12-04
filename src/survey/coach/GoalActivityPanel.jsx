@@ -29,7 +29,7 @@ export default function GoalActivityPanel({ group, summary, mailConfigured, show
   return (
     <section aria-label="班級行動概況" className="panel">
       <h3 className="mb-1 flex items-center gap-1.5 font-semibold text-slate-700"><Footprints className="h-4 w-4 text-ink-700" /> 班級行動概況</h3>
-      <p className="mb-3 text-xs text-slate-500">報告之後，有多少人真的開始動。只有人數；個別目標預設只有學員自己看得到。</p>
+      <p className="mb-3 text-sm text-slate-500">報告之後，有多少人真的開始動。只有人數；個別目標預設只有學員自己看得到。</p>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[['已設定目標', summary.withGoal], [`近 ${summary.recentDays} 天有回報`, summary.recentCheckin], ['還沒設定', summary.noGoal]].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-slate-50 px-2 py-3">

@@ -15,7 +15,7 @@ export default function DimensionHeatmap({ dimensions, memberRows, bare = false 
   return (
     <div className={bare ? '' : 'panel'}>
       {!bare && <h4 className="mb-1 font-semibold text-slate-700">構面 × 成員熱力圖</h4>}
-      <p className="mb-1 text-xs text-slate-400">色塊越紅代表該構面分數越低，越綠代表越高——用來快速定位弱項與是誰拉低的。</p>
+      <p className="mb-1 text-sm text-slate-400">色塊越紅代表該構面分數越低，越綠代表越高——用來快速定位弱項與是誰拉低的。</p>
       <p className="mb-2 text-xs text-slate-400 sm:hidden">← 左右滑動可查看完整構面</p>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="構面 × 成員熱力圖">
         <table className="w-full border-separate text-sm" style={{ borderSpacing: 2 }}>

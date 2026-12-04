@@ -194,7 +194,7 @@ const CompassResultPanel = forwardRef(function CompassResultPanel(
 
         <div id="section-tensions" className="mt-8 scroll-mt-14">
           <h3 className="text-base font-bold text-slate-700">四組張力</h3>
-          <p className="mt-1 text-xs text-slate-500">兩端都有價值、常需取捨的行為。看的是取向與平衡，不是分數高低。</p>
+          <p className="mt-1 text-sm text-slate-500">兩端都有價值、常需取捨的行為。看的是取向與平衡，不是分數高低。</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {tensions.map((t) => <TensionCard key={t.id} t={t} color={colors[t.dimensionId] ?? '#2c5282'} />)}
           </div>
@@ -214,7 +214,7 @@ const CompassResultPanel = forwardRef(function CompassResultPanel(
                   <li key={b.id} className="flex justify-between"><span>{b.name}（{b.count} 題）</span><span>{b.average.toFixed(1)}</span></li>
                 ))}
               </ul>
-              <p className="mt-3 text-xs text-slate-500">人機協作是一種工作方式的變化，不是另一種能力。分數低代表目前較少這樣做，不代表不適合。</p>
+              <p className="mt-3 text-sm text-slate-500">人機協作是一種工作方式的變化，不是另一種能力。分數低代表目前較少這樣做，不代表不適合。</p>
             </div>
           </div>
         )}
@@ -239,13 +239,13 @@ const CompassResultPanel = forwardRef(function CompassResultPanel(
               </div>
             )}
           </div>
-          <p className="mt-3 text-xs text-slate-500">「相對較少」是和您自己的其他構面比較，並非與他人比較。</p>
+          <p className="mt-3 text-sm text-slate-500">「相對較少」是和您自己的其他構面比較，並非與他人比較。</p>
         </div>
 
         {narrative.length > 0 && (
           <div id="section-narrative" className="mt-8 scroll-mt-14">
             <h3 className="text-base font-bold text-slate-700">各構面的解讀</h3>
-            <p className="mt-1 text-xs text-slate-500">依您的行為頻率撰寫；同一份結果每次看到的內容相同。</p>
+            <p className="mt-1 text-sm text-slate-500">依您的行為頻率撰寫；同一份結果每次看到的內容相同。</p>
             <div className="mt-3 space-y-4">
               {narrative.map((n) => (
                 <article key={n.id} className="rounded-xl bg-white px-4 py-4 shadow-sm ring-1 ring-slate-100">

@@ -72,7 +72,7 @@ function InviteMailEditor({ group, sample, onGroupUpdated, showToast }) {
             <span className="mb-1 block font-semibold text-slate-700">內文</span>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} maxLength={4000} className="input font-mono text-xs" placeholder="留空＝預設的邀請信" />
           </label>
-          {/【[^】]*】/.test(body) && <p className="text-xs text-amber-600">內文還有【…】的地方沒改（例如承辦人、日期），寄出前請先填好。</p>}
+          {/【[^】]*】/.test(body) && <p className="text-sm text-amber-600">內文還有【…】的地方沒改（例如承辦人、日期），寄出前請先填好。</p>}
           {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
           <button type="button" disabled={saving || !dirty} onClick={save} className="btn-primary btn-sm disabled:opacity-50">{saving ? '儲存中…' : '儲存邀請信內容'}</button>
           {sample && !dirty && (
@@ -135,7 +135,7 @@ export default function MemberInvitesPanel({ group, invites, mailConfigured, onC
           學員邀請
           <InfoTip text="在下方「批量匯入名單」貼上學員 Email，系統會為每位尚未註冊的學員產生專屬邀請連結。" />
         </p>
-        <p className="mt-1 text-xs text-slate-400">還沒有邀請。用下方「批量匯入名單」貼上 Email 後，這裡會列出每位學員的邀請連結與狀態。</p>
+        <p className="mt-1 text-sm text-slate-400">還沒有邀請。用下方「批量匯入名單」貼上 Email 後，這裡會列出每位學員的邀請連結與狀態。</p>
       </div>
     );
   }
@@ -168,7 +168,7 @@ export default function MemberInvitesPanel({ group, invites, mailConfigured, onC
         </button>
       </div>
       {!mailConfigured && (
-        <p className="mb-2 text-xs text-slate-400">尚未設定寄信服務，無法由系統寄信；請用「複製連結」或「匯出連結清單」，自行用 LINE 或信箱寄給學員。</p>
+        <p className="mb-2 text-sm text-slate-400">尚未設定寄信服務，無法由系統寄信；請用「複製連結」或「匯出連結清單」，自行用 LINE 或信箱寄給學員。</p>
       )}
 
       {error && <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}

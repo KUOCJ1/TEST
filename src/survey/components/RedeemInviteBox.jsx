@@ -39,7 +39,7 @@ export default function RedeemInviteBox({ onJoined }) {
       ) : (
         <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
           <label className="block text-sm font-semibold text-slate-700" htmlFor="invite-code">邀請碼或邀請連結</label>
-          <p className="mt-0.5 text-xs text-slate-400">邀請是寄給某個 Email 的，請用該 Email 的帳號登入後再輸入。</p>
+          <p className="mt-0.5 text-sm text-slate-400">邀請是寄給某個 Email 的，請用該 Email 的帳號登入後再輸入。</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input
               id="invite-code" value={value} onChange={(e) => { setValue(e.target.value); setError(''); }}

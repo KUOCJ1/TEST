@@ -62,7 +62,7 @@ export default function FollowUpSurvey({ stage, onClose, onDone }) {
         <button type="button" onClick={onClose} aria-label="關閉" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
       </div>
       <p className="mb-1 text-sm text-slate-500">{spec.intro}約 {spec.minutes} 分鐘。</p>
-      <p className="mb-4 text-xs text-slate-400">承辦單位只會看到完成人數與比例，看不到您的個別答案。</p>
+      <p className="mb-4 text-sm text-slate-400">承辦單位只會看到完成人數與比例，看不到您的個別答案。</p>
 
       <div className="space-y-4">
         {spec.questions.map((q) => (

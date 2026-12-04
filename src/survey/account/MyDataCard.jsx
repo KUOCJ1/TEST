@@ -31,7 +31,7 @@ export default function MyDataCard() {
           <button type="button" onClick={download} disabled={busy !== ''} className="btn-secondary">
             <Download className="h-4 w-4" aria-hidden="true" /> {busy === 'download' ? '準備中…' : '下載我的資料'}
           </button>
-          <p className="mt-1.5 text-xs text-slate-500">包含帳號資料、你的作答與結果、教練給你的評語、你的目標與微練習、學習清單。別人對你的 360° 評分依匿名規則只在報告裡以彙總呈現，不含個別評分。</p>
+          <p className="mt-1.5 text-sm text-slate-500">包含帳號資料、你的作答與結果、教練給你的評語、你的目標與微練習、學習清單。別人對你的 360° 評分依匿名規則只在報告裡以彙總呈現，不含個別評分。</p>
         </div>
 
         <div className="border-t border-slate-100 pt-4">

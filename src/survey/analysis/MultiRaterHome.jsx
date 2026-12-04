@@ -125,7 +125,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
           </section>
           <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
             <h3 className="mb-1 text-base font-bold text-slate-700">等你評測的人</h3>
-            <p className="mb-4 text-xs text-slate-400">別人邀請你評測他們時會出現在這裡，身分（主管／同儕／部屬）由邀請決定。</p>
+            <p className="mb-4 text-sm text-slate-400">別人邀請你評測他們時會出現在這裡，身分（主管／同儕／部屬）由邀請決定。</p>
             <InvitationsToRate assessmentId={activeId} onRate={(rateeId, t, name) => onRateOthers(activeId, rateeId, t, name)} />
           </section>
         </>

@@ -384,7 +384,7 @@ export default function BatchUploadSection() {
               </button>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-400">支援 .csv 及 .xlsx（Excel）格式，單次最多 2,000 筆資料列。</p>
+          <p className="mt-1 text-sm text-slate-400">支援 .csv 及 .xlsx（Excel）格式，單次最多 2,000 筆資料列。</p>
           <label className="mt-2 flex items-start gap-2 text-xs text-slate-500">
             <input
               type="checkbox"

@@ -188,7 +188,7 @@ function ContentEditor({ assessmentId }) {
           <div className="mt-3 rounded-lg border border-brass-200 bg-brass-50 p-3">
             <label htmlFor="content-note" className="mb-1 block text-xs font-semibold text-slate-700">發佈備註（必填，讓之後看歷史時知道改了什麼）</label>
             <input id="content-note" className="input text-sm" maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder="例如：修正第 3 題錯字" />
-            <p className="mt-2 text-xs text-slate-600">發佈後，所有學員與教練會立刻看到新文字（已作答的分數不受影響）。</p>
+            <p className="mt-2 text-sm text-slate-600">發佈後，所有學員與教練會立刻看到新文字（已作答的分數不受影響）。</p>
             <div className="mt-2 flex gap-2">
               <button type="button" className="btn-primary btn-sm whitespace-nowrap" disabled={busy || !note.trim()} onClick={publish}>確認發佈</button>
               <button type="button" className="btn-ghost btn-sm" onClick={() => setPublishing(false)}>取消</button>
@@ -313,7 +313,7 @@ function ContentEditor({ assessmentId }) {
         {published && (
           <div className="mt-3 border-t border-slate-100 pt-3">
             <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={busy} onClick={() => rollback(0)}>全部還原成內建原文</button>
-            <p className="mt-1 text-xs text-slate-500">以新版本發佈一份「空的覆寫」，歷史紀錄不會被刪除。歷史只保留最近 20 筆。</p>
+            <p className="mt-1 text-sm text-slate-500">以新版本發佈一份「空的覆寫」，歷史紀錄不會被刪除。歷史只保留最近 20 筆。</p>
           </div>
         )}
       </Section>

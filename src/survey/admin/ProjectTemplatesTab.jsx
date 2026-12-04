@@ -68,7 +68,7 @@ export default function ProjectTemplatesTab() {
         <h3 className="font-bold text-slate-700">專案範本</h3>
         {!form && <button type="button" onClick={startNew} className="btn-primary btn-sm"><Plus className="h-3.5 w-3.5" /> 新增範本</button>}
       </div>
-      <p className="mb-4 text-xs text-slate-500">客戶專案用範本開班：評量固定，教練開班時選範本就好，不會選錯評量。</p>
+      <p className="mb-4 text-sm text-slate-500">客戶專案用範本開班：評量固定，教練開班時選範本就好，不會選錯評量。</p>
 
       {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
       {msg && <p role="status" className="mb-3 text-sm text-emerald-600">{msg}</p>}

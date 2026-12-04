@@ -4,6 +4,13 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-4：字級與觸控（對照榕耀管顧設計系統 v1.0）
+- **最小字級 12px**：5 個檔案的 9 處 `text-[9px]`／`[10px]`／`[11px]` 改為 `text-xs`（12px）。新增 `src/test/ux-type-size.test.js` 擋住再出現。
+- **按鈕字級 14px**：`.btn-sm` 從 12px 改 14px（榕耀 small），橫向內距 12px → 16px；全站約 144 處小按鈕一併生效。
+- **說明文字 14px**：20 個學員／教練端元件裡 30 段單行說明文字（25 字以上的 `<p>`）從 `text-xs` 改 `text-sm`。標籤、圖說、表格欄位標題仍保留 12px。A4 報告以 px 內嵌，不受影響。
+- **平板觸控目標**：新增 `@media (pointer: coarse) and (min-width: 640px)`，按鈕、分頁、選單項、摘要、下拉選單至少 44px；只對手指等粗略指標生效，滑鼠與觸控板的桌機版面不變。（手機 639px 以下本來就有。）
+- 沒動：內文行高（Tailwind 字級類別自帶行高，全域改 body 幾乎無效）；其餘約 500 處 `text-xs` 多為標籤、圖說與表格，要逐元件判斷，留待實際使用回饋。
+
 ## UX-3：狀態色與符號（對照榕耀管顧設計系統 v1.0）
 - **狀態色 token**：`tailwind.config.js` 的 emerald／amber／red 整組色階對映榕耀 success／warning／danger（600 是文字色，50 是各自的 surface 底色）。紅色專指「錯誤」。
 - **導覽待辦數字**（手機底部導覽、平板頁首、桌機側欄）：原本寫死 #DC2626 配白字、11px；改為新芽綠 #C3DA61 底、午夜藍 #101F2D 字（10.77:1）、12px。

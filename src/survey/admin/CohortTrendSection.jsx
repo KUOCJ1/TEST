@@ -102,7 +102,7 @@ export default function CohortTrendSection({ groups, submissions, config }) {
           )}
 
           {cohorts.length === 1 && (
-            <p className="mt-3 text-xs text-slate-400">目前只有 1 個班級有資料，至少需要 2 個班級才看得出趨勢。</p>
+            <p className="mt-3 text-sm text-slate-400">目前只有 1 個班級有資料，至少需要 2 個班級才看得出趨勢。</p>
           )}
         </>
       )}

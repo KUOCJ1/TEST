@@ -40,7 +40,7 @@ function JoinSafeguards({ group, onGroupUpdated, showToast }) {
   return (
     <div className="panel-secondary" aria-label="報到限制">
       <h3 className="mb-1 font-semibold text-slate-700">報到限制（掃碼報到用）</h3>
-      <p className="mb-3 text-xs text-slate-400">客戶專案建議設定：只讓公司信箱的人掃碼加入，並在人數收齊後自動擋下多出來的人。留空＝不限制。</p>
+      <p className="mb-3 text-sm text-slate-400">客戶專案建議設定：只讓公司信箱的人掃碼加入，並在人數收齊後自動擋下多出來的人。留空＝不限制。</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="mb-1 block font-semibold text-slate-700">限定 Email 網域</span>
@@ -367,7 +367,7 @@ export default function GroupSettingsSection({
             {searching && <p className="text-xs text-slate-500">搜尋中…</p>}
             {searchError && <p role="alert" className="text-xs text-red-600">{searchError}</p>}
             {!searching && results && results.length === 0 && (
-              <p className="text-xs text-slate-500">找不到符合的已註冊用戶。要邀請還沒註冊的人，請用下方「批量匯入名單」，或讓他掃報到 QR Code。</p>
+              <p className="text-sm text-slate-500">找不到符合的已註冊用戶。要邀請還沒註冊的人，請用下方「批量匯入名單」，或讓他掃報到 QR Code。</p>
             )}
             {!searching && results && results.length > 0 && candidates.length === 0 && (
               <p className="text-xs text-slate-500">符合的用戶都已經在這個班了。</p>

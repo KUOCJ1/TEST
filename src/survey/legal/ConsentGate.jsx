@@ -51,7 +51,7 @@ export default function ConsentGate() {
           </button>
           <button type="button" onClick={logout} disabled={busy} className="btn-ghost px-4 py-2.5">不同意，登出</button>
         </div>
-        <p className="mt-4 text-xs text-ink-50">按下「我同意並繼續」，代表你已閱讀並同意上述隱私權政策與服務條款。</p>
+        <p className="mt-4 text-sm text-ink-50">按下「我同意並繼續」，代表你已閱讀並同意上述隱私權政策與服務條款。</p>
       </div>
     </main>
   );

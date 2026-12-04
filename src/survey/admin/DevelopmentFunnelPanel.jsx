@@ -41,7 +41,7 @@ export default function DevelopmentFunnelPanel() {
       <h3 className="mb-1 flex items-center gap-1.5 text-base font-bold text-slate-700">
         <Target className="h-4 w-4 text-brass-500" /> 發展閉環漏斗
       </h3>
-      <p className="mb-4 text-xs text-slate-400">只有彙總數字，看不到任何人的目標內容。目標預設私密，學員可以選擇把個別目標分享給教練。</p>
+      <p className="mb-4 text-sm text-slate-400">只有彙總數字，看不到任何人的目標內容。目標預設私密，學員可以選擇把個別目標分享給教練。</p>
       <table className="w-full text-sm">
         <tbody>
           {steps.map(([label, n, base]) => (
@@ -56,7 +56,7 @@ export default function DevelopmentFunnelPanel() {
       {retention && retention.length > 0 && (
         <div className="mt-5">
           <h4 className="mb-1 text-sm font-bold text-slate-700">報告後回訪比例（各班）</h4>
-          <p className="mb-2 text-xs text-slate-400">成員最新一次自評之後 7／30 天內，至少有一天回來登入的比例。只記「哪一天有來」，不記看了什麼；視窗還沒走完或符合人數少於 3 位時顯示「—」。</p>
+          <p className="mb-2 text-sm text-slate-400">成員最新一次自評之後 7／30 天內，至少有一天回來登入的比例。只記「哪一天有來」，不記看了什麼；視窗還沒走完或符合人數少於 3 位時顯示「—」。</p>
           <table className="w-full text-sm">
             <thead><tr className="text-left text-xs text-slate-400"><th className="py-1 font-normal">班級</th><th className="py-1 text-right font-normal">7 天</th><th className="py-1 text-right font-normal">30 天</th></tr></thead>
             <tbody>

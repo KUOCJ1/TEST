@@ -18,7 +18,7 @@ function Kpi({ label, value, sub }) {
     <div className="rounded-xl bg-slate-50 px-4 py-3">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-0.5 text-xl font-extrabold text-slate-800">{value}</p>
-      {sub && <p className="text-[11px] text-slate-400">{sub}</p>}
+      {sub && <p className="text-xs text-slate-400">{sub}</p>}
     </div>
   );
 }
@@ -45,13 +45,13 @@ function Histogram({ bins, label }) {
       <div className="flex h-24 items-end gap-1">
         {bins.map((b) => (
           <div key={b.from} className="flex h-full flex-1 flex-col items-center justify-end" title={`${b.from}–${b.to} 分：${b.count} 人`}>
-            <span className="text-[10px] text-slate-500">{b.count || ''}</span>
+            <span className="text-xs text-slate-500">{b.count || ''}</span>
             <div className="w-full rounded-t bg-ink-700/70" style={{ height: `${(b.count / max) * 80}%`, minHeight: b.count ? 4 : 0 }} />
           </div>
         ))}
       </div>
       <div className="mt-1 flex gap-1">
-        {bins.map((b) => <span key={b.from} className="flex-1 text-center text-[9px] text-slate-400">{b.from}</span>)}
+        {bins.map((b) => <span key={b.from} className="flex-1 text-center text-xs text-slate-400">{b.from}</span>)}
       </div>
     </div>
   );
@@ -107,7 +107,7 @@ function PreSection({ pre }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500">
+        <p className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
           {RATING_ORDER.map((r) => <span key={r} className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: RATING_COLOR[r] }} />{RATING_LABEL[r]}</span>)}
           <span>（依列表由弱到強排序）</span>
         </p>
@@ -149,7 +149,7 @@ function ComparisonSection({ data, config }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">綠色＝升級，灰色＝落點不變，紅色＝降級。</p>
+        <p className="mt-1 text-xs text-slate-400">綠色＝升級，灰色＝落點不變，紅色＝降級。</p>
       </div>
 
       <div>

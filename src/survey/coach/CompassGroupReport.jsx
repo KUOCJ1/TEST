@@ -61,7 +61,7 @@ export function CompassGroupBody({ report }) {
           </div>
           <div className="rounded-xl bg-white px-4 py-4 ring-1 ring-slate-100">
             <p className="text-sm font-bold text-slate-700">四組張力的取向分布</p>
-            <p className="mt-1 text-xs text-slate-500">看的是這群人偏向哪一端、有多少人兼顧，不是分數高低。</p>
+            <p className="mt-1 text-sm text-slate-500">看的是這群人偏向哪一端、有多少人兼顧，不是分數高低。</p>
             <ul className="mt-3 space-y-3 text-sm">
               {report.tensions.map((t) => (
                 <li key={t.id}>
@@ -127,7 +127,7 @@ export default function CompassGroupReport({ group, members, submissions }) {
 
       <CompassGroupBody report={report} />
 
-      <p className="text-xs text-slate-400">自評與他評落差的群體分布需要伺服器彙整，目前尚未提供。</p>
+      <p className="text-sm text-slate-400">自評與他評落差的群體分布需要伺服器彙整，目前尚未提供。</p>
       {printing && <CompassGroupPrintable report={report} group={group} phaseLabel={activePhase === 'pre' ? '課前' : '課後'} onClose={() => setPrinting(false)} />}
     </div>
   );

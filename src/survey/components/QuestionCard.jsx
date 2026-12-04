@@ -69,7 +69,7 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
                 className="sr-only"
               />
               <span className="text-lg font-bold leading-none">{opt.value}</span>
-              <span className={`sr-only mt-1 text-xs leading-tight sm:not-sr-only sm:text-[11px] sm:whitespace-nowrap ${selected ? 'text-white/90' : 'text-slate-500'}`}>
+              <span className={`sr-only mt-1 text-xs leading-tight sm:not-sr-only sm:text-xs sm:whitespace-nowrap ${selected ? 'text-white/90' : 'text-slate-500'}`}>
                 {opt.label}
               </span>
             </label>

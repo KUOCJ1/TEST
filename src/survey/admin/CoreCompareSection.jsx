@@ -45,7 +45,7 @@ export default function CoreCompareSection({ submissions }) {
       {paired && (
         <div className="mt-5">
           <h4 className="mb-1 text-sm font-bold text-slate-700">同時完成兩套評量的人（{paired.n} 人）</h4>
-          <p className="mb-2 text-xs text-slate-400">差 ＝ 八大構面 − 九大構面。題目不同，差異只供參考，不代表進步或退步。</p>
+          <p className="mb-2 text-sm text-slate-400">差 ＝ 八大構面 − 九大構面。題目不同，差異只供參考，不代表進步或退步。</p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-2 pr-3 font-medium">構面</th><th className="py-2 pr-3 font-medium">九大構面</th><th className="py-2 pr-3 font-medium">八大構面</th><th className="py-2 pr-3 font-medium">差</th></tr></thead>

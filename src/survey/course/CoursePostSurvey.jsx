@@ -47,7 +47,7 @@ function ScaleRow({ name, label, value, onChange, min = 1, max = 5, labels = nul
           </label>
         ))}
       </div>
-      {labels && <p className="mt-1 flex justify-between text-[11px] text-slate-400"><span>{labels[0]}</span><span>{labels[labels.length - 1]}</span></p>}
+      {labels && <p className="mt-1 flex justify-between text-xs text-slate-400"><span>{labels[0]}</span><span>{labels[labels.length - 1]}</span></p>}
     </fieldset>
   );
 }
@@ -313,7 +313,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
           </tbody>
         </table>
       </div>
-      {hasPre && <p className="mt-2 text-xs text-slate-400">「課前評測」是您先前做的 48 題習慣評測；「課前（回溯）」是您今天回頭評估當時的自己。兩者的差距也是一種資訊：上完課才知道原本不知道自己不會什麼。</p>}
+      {hasPre && <p className="mt-2 text-sm text-slate-400">「課前評測」是您先前做的 48 題習慣評測；「課前（回溯）」是您今天回頭評估當時的自己。兩者的差距也是一種資訊：上完課才知道原本不知道自己不會什麼。</p>}
 
       <h2 className="mb-2 mt-6 font-extrabold text-slate-800">情境檢核 {result?.total ?? 0} / {result?.maxScore ?? 6}</h2>
       <ul className="space-y-3">
