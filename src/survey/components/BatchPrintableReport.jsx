@@ -38,7 +38,7 @@ export default function BatchPrintableReport({ members, benchmark, onClose, grou
             onClick={print}
             style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
           >
-            🖨️ 全部列印 / 存為 PDF
+            全部列印 / 存為 PDF
           </button>
           {mobile && (
             <button

@@ -24,7 +24,7 @@ beforeEach(() => {
 
 const FUTURE = new Date(Date.now() + 5 * 864e5).toISOString();
 const invites = [
-  { id: 'a', email: 'ming@x.co', name: '小明', code: 'AAAAAAAAAA', link: 'https://s/?invite=AAAAAAAAAA', state: 'invited', expiresAt: FUTURE, sendCount: 0, mailSubject: '主旨甲', mailText: '小明 您好：請點 https://s/?invite=AAAAAAAAAA' },
+  { id: 'a', email: 'ming@x.co', name: '小明', code: 'AAAAAAAAAA', link: 'https://s/?invite=AAAAAAAAAA', state: 'invited', expiresAt: FUTURE, sendCount: 0, mailSubject: '主旨甲', mailText: '小明 你好：請點 https://s/?invite=AAAAAAAAAA' },
   { id: 'b', email: 'old@x.co', name: '', code: 'BBBBBBBBBB', link: 'https://s/?invite=BBBBBBBBBB', state: 'expired', expiresAt: '2020-01-01T00:00:00Z', sendCount: 1, mailSubject: '主旨乙', mailText: '內文乙' },
   { id: 'c', email: 'done@x.co', name: '已加入', code: 'CCCCCCCCCC', link: 'https://s/?invite=CCCCCCCCCC', state: 'joined', expiresAt: FUTURE, sendCount: 1 },
 ];
@@ -61,7 +61,7 @@ describe('學員邀請管理', () => {
     expect(rows[0]).toEqual(['姓名', 'Email', '邀請連結', '邀請碼', '狀態', '有效至', '主旨', '信件內容']);
     expect(rows.slice(1).map((r) => r[1])).toEqual(['ming@x.co', 'old@x.co']);
     // 郵件合併用：最後兩欄是寄給這個人的完整信件。
-    expect(rows[1].slice(6)).toEqual(['主旨甲', '小明 您好：請點 https://s/?invite=AAAAAAAAAA']);
+    expect(rows[1].slice(6)).toEqual(['主旨甲', '小明 你好：請點 https://s/?invite=AAAAAAAAAA']);
   });
 
   it('重新產生、撤銷、寄信都會呼叫 API 並要求父層重新載入', async () => {
@@ -97,7 +97,7 @@ describe('邀請信內容（客戶承辦署名）', () => {
   it('複製整封信（主旨＋內文）', async () => {
     render(<MemberInvitesPanel group={grp} invites={invites} mailConfigured={false} showToast={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '複製寄給 ming@x.co 的整封信' }));
-    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('主旨甲\n\n小明 您好：請點 https://s/?invite=AAAAAAAAAA'));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('主旨甲\n\n小明 你好：請點 https://s/?invite=AAAAAAAAAA'));
   });
 
   it('套用承辦窗口範本後可儲存；【】沒填會提醒；儲存呼叫 updateGroup 並回報更新後的班級', async () => {
@@ -179,9 +179,9 @@ describe('邀請連結落地頁', () => {
     const email = screen.getByPlaceholderText('you@example.com');
     expect(email).toHaveValue('ming@x.co');
     expect(email).toHaveAttribute('readonly');
-    expect(screen.getByPlaceholderText('您的姓名')).toHaveValue('小明');
+    expect(screen.getByPlaceholderText('你的姓名')).toHaveValue('小明');
     expect(screen.getByRole('tab', { name: '註冊' })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.change(screen.getByPlaceholderText('您的姓名'), { target: { value: '王小明' } });
+    fireEvent.change(screen.getByPlaceholderText('你的姓名'), { target: { value: '王小明' } });
     fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: '完成註冊並加入班級' }));

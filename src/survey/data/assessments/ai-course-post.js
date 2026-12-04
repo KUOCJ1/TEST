@@ -76,7 +76,7 @@ export const SECTION_A = {
     { id: 'a7', text: 'Copilot 的帳號、權限與功能在課堂上順暢可用。' },
     { id: 'a8', text: '整體而言，我對這堂工作坊感到滿意。' },
   ],
-  recommend: { id: 'a9', text: '您有多大可能向同事推薦這堂工作坊？（0＝完全不可能，10＝非常可能）' },
+  recommend: { id: 'a9', text: '你有多大可能向同事推薦這堂工作坊？（0＝完全不可能，10＝非常可能）' },
   modulesTitle: '各單元對我的幫助（1 幾乎沒幫助 … 5 非常有幫助）',
   modules: [
     { id: 'a10_1', text: 'M1　OAR 拆解' },
@@ -91,11 +91,11 @@ export const SECTION_A = {
 /** 情境檢核：選項順序已打散；標準答案與計分在伺服器端，這裡只有題目與各選項的解析。 */
 export const SECTION_C = [
   {
-    id: 'c1', text: '您收到一封模糊的需求信：「請盡快整理一下上次的事。」第一步最適合？',
+    id: 'c1', text: '你收到一封模糊的需求信：「請盡快整理一下上次的事。」第一步最適合？',
     options: [
       { id: 'a', text: '直接請 AI 整理' },
       { id: 'b', text: '先拆出讀者、步驟、相依與風險，再決定哪些交給 AI' },
-      { id: 'c', text: '請 AI 猜測您想要什麼' },
+      { id: 'c', text: '請 AI 猜測你想要什麼' },
     ],
     explain: 'OAR：模糊的需求先拆解，再交給 AI。直接丟給 AI 或要它猜，得到的是「看起來很完整、其實不是你要的」。',
   },
@@ -109,7 +109,7 @@ export const SECTION_C = [
     explain: 'Few-Shot：給範例比描述格式更穩定，AI 會照範例的結構與口吻產出。',
   },
   {
-    id: 'c3', text: '您請 Copilot「只根據指定文件回答」，它給了答案。下一步？',
+    id: 'c3', text: '你請 Copilot「只根據指定文件回答」，它給了答案。下一步？',
     options: [
       { id: 'a', text: '回到原文核對出處，找不到出處就不採用' },
       { id: 'b', text: '它有附說明，直接採用' },
@@ -118,7 +118,7 @@ export const SECTION_C = [
     explain: 'AI 可能很有自信但是錯。限定文件不等於不會錯，回原文核對出處是最後一道把關。',
   },
   {
-    id: 'c4', text: '您做好一個 Agent，哪一組測試最能驗證它？',
+    id: 'c4', text: '你做好一個 Agent，哪一組測試最能驗證它？',
     options: [
       { id: 'a', text: '同一題問三次' },
       { id: 'b', text: '正常題、邊界題、查無資料題各一' },
@@ -136,7 +136,7 @@ export const SECTION_C = [
     explain: '適合做成 Agent 的事：每週（月）固定發生、每次都很煩、做完可以驗收。一次性或很少發生的事不值得。',
   },
   {
-    id: 'c6', text: '您想帶動團隊使用 AI，哪個做法最有效？',
+    id: 'c6', text: '你想帶動團隊使用 AI，哪個做法最有效？',
     options: [
       { id: 'a', text: '自己先在團隊面前示範一次，並為每個嘗試訂完成定義與回顧時間' },
       { id: 'b', text: '在群組要求大家多用 AI' },

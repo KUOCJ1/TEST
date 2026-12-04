@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { badgeText } from '../utils/levelBadge';
 import { reportFilename, REPORT_KIND } from '../utils/reportFilename.js';
 import { useReportFilename } from '../hooks/useReportFilename.js';
 import { useEffect, useMemo, useState } from 'react';
@@ -193,7 +194,7 @@ function OverviewPage({ group, stats, date }) {
           {stats.levelDistribution.map((l) => (
             <div key={l.id} style={{ borderRadius: 9, border: '1px solid #d3dad4', padding: '10px 12px', textAlign: 'center' }}>
               <div style={{ fontSize: 20, fontWeight: 800, color: l.color }}>{l.count}</div>
-              <div style={{ fontSize: 9, color: '#56635e', marginTop: 3 }}>{l.badge}</div>
+              <div style={{ fontSize: 9, color: '#56635e', marginTop: 3 }}>{badgeText(l.badge)}</div>
             </div>
           ))}
         </div>
@@ -268,7 +269,7 @@ function RankingPage({ group, rows, date }) {
               <td style={{ padding: '7px 8px', color: '#33403b' }}>{r.percent}%</td>
               <td style={{ padding: '7px 8px' }}>
                 <span style={{ display: 'inline-block', padding: '2px 9px', borderRadius: 20, fontSize: 9, fontWeight: 700, color: '#fff', background: r.level.color }}>
-                  {r.level.badge}
+                  {badgeText(r.level.badge)}
                 </span>
               </td>
             </tr>
@@ -308,7 +309,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
             {result.total}<span style={{ fontSize: 11, fontWeight: 400, color: '#56635e' }}> / {result.maxScore}</span>
           </div>
           <span style={{ display: 'inline-block', marginTop: 4, padding: '3px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700, color: '#fff', background: result.level.color }}>
-            {result.level.badge}
+            {badgeText(result.level.badge)}
           </span>
         </div>
       </div>
@@ -562,7 +563,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
             onClick={print}
             style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
           >
-            🖨️ 列印 / 存為 PDF
+            列印 / 存為 PDF
           </button>
           <button
             onClick={() => setVariant(isClient ? 'coach' : 'client')}

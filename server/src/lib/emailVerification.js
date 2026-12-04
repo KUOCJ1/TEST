@@ -27,7 +27,7 @@ export function buildVerificationMail(user, token) {
     to: user.email,
     subject: '請確認你的 Email',
     text: [
-      `${user.name || ''} 您好：`,
+      `${user.name || ''} 你好：`,
       '',
       '感謝註冊。請點下面的連結確認這是你的 Email（72 小時內有效）：',
       verifyLink(token),

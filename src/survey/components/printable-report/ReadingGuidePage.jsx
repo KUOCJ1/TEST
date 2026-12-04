@@ -3,6 +3,7 @@
 // 題庫（AI 職能／L9D 領導力）的報告，寫死 L9D 的內容會讓其他題庫的報告出現
 // 錯誤的評量名稱與分數級距。
 import { TONE_BG, TONE_BORDER, TONE_COLOR, RATING_SCALE } from './tokens.js';
+import { badgeText } from '../../utils/levelBadge';
 import { PageMeta, PageFooter, SectionTitle, RatingPill } from './primitives.jsx';
 
 export default function ReadingGuidePage({ user, date, config, result, hasSubs }) {
@@ -60,13 +61,9 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 20 }}>
             {overallLevels.map((l) => {
-              // badge 格式為「<emoji> <名稱>」，拆出來讓 emoji 獨立顯示於左側。
-              const spaceAt = l.badge.indexOf(' ');
-              const icon = spaceAt > 0 ? l.badge.slice(0, spaceAt) : '';
-              const label = spaceAt > 0 ? l.badge.slice(spaceAt + 1) : l.badge;
+              const label = badgeText(l.badge);
               return (
                 <div key={l.badge} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, borderRadius: 8, padding: '8px 11px', border: '1px solid #d3dad4', background: '#fafafa' }}>
-                  <div style={{ fontSize: 12 }}>{icon}</div>
                   <div>
                     <div style={{ fontSize: 9, fontWeight: 700, color: l.color }}>{label}</div>
                     <div style={{ fontSize: 9, color: '#56635e' }}>{l.range && `${l.range} · `}{l.desc}</div>
@@ -79,7 +76,7 @@ export default function ReadingGuidePage({ user, date, config, result, hasSubs }
           <div style={{ fontSize: 11, fontWeight: 700, color: '#414e48', marginBottom: 8 }}>圖表閱讀說明</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 10, color: '#414e48', lineHeight: 1.6 }}>
             {[
-              { icon: '📡', title: '雷達圖', desc: '實線多邊形為您的得分，虛線為全體平均，越靠外圍表現越好。' },
+              { icon: '◎', title: '雷達圖', desc: '實線多邊形為您的得分，虛線為全體平均，越靠外圍表現越好。' },
               { icon: '━', title: '條狀圖', desc: '色條長度代表您的得分；直線「|」為全體常模基準線。' },
               { icon: '▲', title: '顯著優勢', desc: '您的構面得分比常模高出 0.5 分以上。' },
               { icon: '▽', title: '顯著差距', desc: '您的構面得分比常模低 0.5 分以上，為優先發展區。' },

@@ -107,7 +107,7 @@ export default function ProfilePage() {
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
       <header className="mb-1">
         <h2 className="font-serif text-2xl font-bold text-slate-900">個人設定</h2>
-        <p className="mt-1 text-sm text-slate-500">管理您的個人資料、密碼與偏好。</p>
+        <p className="mt-1 text-sm text-slate-500">管理你的個人資料、密碼與偏好。</p>
       </header>
 
       <Card title="基本資料">
@@ -172,7 +172,7 @@ export default function ProfilePage() {
           以為關掉就收不到任何信、或關了還收到催交信覺得設定壞了。 */}
       <Card
         title="通知偏好"
-        desc={`以 Email 寄到您的註冊信箱（${user.email}）。教練寄給全班的課前／課後作答提醒屬課程通知，不受這裡的設定影響。`}
+        desc={`以 Email 寄到你的註冊信箱（${user.email}）。教練寄給全班的課前／課後作答提醒屬課程通知，不受這裡的設定影響。`}
       >
         <Toggle
           label="評測提醒"

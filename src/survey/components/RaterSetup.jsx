@@ -68,7 +68,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
             360°
           </div>
           <h1 className="text-xl font-extrabold text-slate-800">評測其他成員</h1>
-          <p className="mt-1 text-sm text-slate-500">請選擇要評測的對象與您的角色關係</p>
+          <p className="mt-1 text-sm text-slate-500">請選擇要評測的對象與你的角色關係</p>
         </header>
 
         <div className="rounded-3xl bg-white px-6 py-7 shadow-card ring-1 ring-slate-100 space-y-6">
@@ -80,7 +80,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
               {loading && <LoadingState label="載入同組成員…" />}
               {!loading && members.length === 0 && (
                 <p className="rounded-lg bg-slate-50 px-4 py-3 text-center text-sm text-slate-400">
-                  目前尚未加入任何班別，沒有可以評測的成員。請洽詢您的教練或平台管理者加入班級。
+                  目前尚未加入任何班別，沒有可以評測的成員。請洽詢你的教練或平台管理者加入班級。
                 </p>
               )}
               {members.map((m) => (

@@ -26,7 +26,7 @@ test('同事風格對照：連結落地頁、自動建立對照、雙方看到�
   const gp = await guest.newPage();
   await gp.goto(`/?compare=${link.code}`);
   await expect(gp.getByText('對照甲 邀請你比較 DISC 風格')).toBeVisible({ timeout: 20000 });
-  await expect(gp.getByPlaceholder('您的姓名')).toBeVisible();
+  await expect(gp.getByPlaceholder('你的姓名')).toBeVisible();
   await guest.close();
 
   // B 已做過 DISC、已登入：點連結 → 導到 DISC 分析頁，自動建立對照

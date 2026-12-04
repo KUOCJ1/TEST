@@ -59,7 +59,7 @@ describe('SurveyApp', () => {
   it('未答完即送出會顯示提示且不出現結果', () => {
     renderSurvey();
     fireEvent.click(screen.getByRole('button', { name: /送出評測/ }));
-    expect(screen.getByText(/尚未作答，已為您標示/)).toBeInTheDocument();
+    expect(screen.getByText(/尚未作答，已為你標示/)).toBeInTheDocument();
     expect(screen.queryByText(/您的總得分/)).not.toBeInTheDocument();
     expect(createSubmission).not.toHaveBeenCalled();
   });
@@ -149,13 +149,13 @@ describe('SurveyApp', () => {
 
   it('360° 他評頁：題庫未設定 RATER_PROMPT 時使用中性預設文字', () => {
     renderSurvey({ raterType: 'peer', rateeName: '王小明' });
-    expect(screen.getByText('您正在評估「王小明」')).toBeInTheDocument();
+    expect(screen.getByText('你正在評估「王小明」')).toBeInTheDocument();
     expect(screen.getByText('的日常行為表現')).toBeInTheDocument();
   });
 
   it('360° 他評頁：DISC 使用自己客製的提示文字', () => {
     renderSurvey({ assessmentId: 'disc', raterType: 'peer', rateeName: '王小明' });
-    expect(screen.getByText('您正在評估「王小明」')).toBeInTheDocument();
+    expect(screen.getByText('你正在評估「王小明」')).toBeInTheDocument();
     expect(screen.getByText('在工作中展現的行為風格')).toBeInTheDocument();
     expect(screen.queryByText('的日常行為表現')).not.toBeInTheDocument();
   });

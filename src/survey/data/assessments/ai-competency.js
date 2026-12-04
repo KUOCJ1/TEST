@@ -113,25 +113,25 @@ export const MAX_SCORE = TOTAL_QUESTIONS * SCALE_MAX;
 export const LEVELS = [
   {
     id: 'novice', min: 48, max: 96,
-    badge: '🌱 AI 新手村', badgeEn: 'AI Novice', color: '#38a169',
+    badge: 'AI 新手村', badgeEn: 'AI Novice', color: '#38a169',
     desc: '您對 AI 工具已有初步聽聞，但日常工作中較少主動使用。目前停留在「把 AI 當作更進階的 Google 搜尋」階段，有時會覺得 AI 回答不切實際或不知道該如何跟它對話。',
     advice: '萬丈高樓平地起！建議從大語言模型的操作介面與基礎提示詞架構（如設定角色、背景）開始學起，先培養每天讓 AI 幫忙寫 Email 或摘要長文的小習慣。',
   },
   {
     id: 'practitioner', min: 97, max: 144,
-    badge: '📈 AI 應用實踐者', badgeEn: 'AI Practitioner', color: '#3182ce',
+    badge: 'AI 應用實踐者', badgeEn: 'AI Practitioner', color: '#3182ce',
     desc: '您已經將 AI 融入部分日常工作，並掌握了基本的提示詞技巧，能透過對話讓 AI 產出可用的文字或圖片。但在處理複雜任務、讓 AI 連接您的資料與工具、或把工作固定成可重複的流程上，仍有不少進步空間。',
     advice: '突破瓶頸的關鍵期！本課程將帶您掌握脈絡設計（說清楚目標、完成標準與限制）、自訂指令與知識管理，並學會使用多模態功能，將 AI 真正內化為你的第二大腦。',
   },
   {
     id: 'advanced', min: 145, max: 192,
-    badge: '🚀 AI 數位高潛力股', badgeEn: 'AI Advanced User', color: '#805ad5',
+    badge: 'AI 數位高潛力股', badgeEn: 'AI Advanced User', color: '#805ad5',
     desc: '您是團隊中的 AI 領先者！不僅對各大工具有高熟練度，還懂得利用 AI 解決複雜問題，甚至嘗試過建立專屬的 AI 助理或讓 AI 執行多步驟的工作。您具備良好的資訊安全觀念，能引導 AI 產出高品質的專案物件。',
     advice: '邁向卓越的最後一哩路！課程將聚焦於「讓 AI 代理安全地執行多步驟工作」、「連接公司的資料與工具」與「用測試案例驗證品質」，協助您從個人高效升級為「團隊賦能者」。',
   },
   {
     id: 'catalyst', min: 193, max: 240,
-    badge: '👑 AI 領航核心領袖', badgeEn: 'AI Catalyst', color: '#d69e2e',
+    badge: 'AI 領航核心領袖', badgeEn: 'AI Catalyst', color: '#d69e2e',
     desc: '太優秀了！您具備極其全面的 AI 實戰能力與敏銳的創新思維。您不僅能開發出好用的客製化 AI 應用、驗證它的品質，更能兼顧倫理與風險治理，甚至已經在重新設計流程、帶動周遭的團隊進行數位轉型。',
     advice: '與大師同行！這門課程將成為您檢視自身技術盲點、優化架構的絕佳場域。期待您在課堂上與講師深入切磋，探討更前沿的 AI 落地策略、風險治理與組織轉型佈局。',
   },

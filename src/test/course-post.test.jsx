@@ -97,7 +97,7 @@ describe('作答畫面', () => {
     await screen.findByText('A 課程體驗');
     fillAll();
     fireEvent.click(screen.getByRole('button', { name: '送出問卷' }));
-    expect(await screen.findByText('感謝您的填答')).toBeInTheDocument();
+    expect(await screen.findByText('感謝你的填答')).toBeInTheDocument();
     const payload = m.createSubmission.mock.calls[0][0];
     expect(payload.assessmentId).toBe('ai-course-post');
     expect(payload.result).toBeUndefined();
@@ -136,16 +136,16 @@ describe('結果頁', () => {
   it('已交過就直接顯示結果，不再出現表單', async () => {
     m.mySubmissions.mockResolvedValue([doneSub()]);
     renderSurvey();
-    expect(await screen.findByText('您已完成這份問卷')).toBeInTheDocument();
+    expect(await screen.findByText('你已完成這份問卷')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '送出問卷' })).not.toBeInTheDocument();
   });
 
-  it('顯示課前 vs 現在、情境檢核對錯與解析；答錯的題目說明您選的與建議做法', async () => {
+  it('顯示課前 vs 現在、情境檢核對錯與解析；答錯的題目說明你選的與建議做法', async () => {
     m.mySubmissions.mockResolvedValue([doneSub()]);
     renderSurvey();
-    await screen.findByText('您已完成這份問卷');
+    await screen.findByText('你已完成這份問卷');
     expect(screen.getByText(/情境檢核\s+5 \/ 6/)).toBeInTheDocument();
-    expect(screen.getByText('您選的：直接請 AI 整理')).toBeInTheDocument();
+    expect(screen.getByText('你選的：直接請 AI 整理')).toBeInTheDocument();
     expect(screen.getAllByText(/建議做法/)).toHaveLength(6);
     expect(screen.getAllByText('+2').length).toBeGreaterThanOrEqual(6);
   });
@@ -154,7 +154,7 @@ describe('結果頁', () => {
     const pre = { assessmentId: 'ai-competency', raterType: 'self', createdAt: '2026-10-20T00:00:00Z', result: { dimensions: AI_DIMENSIONS.map((d) => ({ id: d.id, average: 3.1 })) } };
     m.mySubmissions.mockResolvedValue([doneSub(), pre]);
     renderSurvey();
-    await screen.findByText('您已完成這份問卷');
+    await screen.findByText('你已完成這份問卷');
     expect(screen.getByRole('columnheader', { name: '課前評測' })).toBeInTheDocument();
     expect(screen.getAllByText('3.1').length).toBe(6);
   });
@@ -163,7 +163,7 @@ describe('結果頁', () => {
     m.mySubmissions.mockResolvedValue([doneSub()]);
     m.setCourseFollowUp.mockResolvedValue({ followUpConsent: false });
     renderSurvey();
-    await screen.findByText('您已完成這份問卷');
+    await screen.findByText('你已完成這份問卷');
     expect(screen.getByText(/已同意/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '撤回同意' }));
     await waitFor(() => expect(m.setCourseFollowUp).toHaveBeenCalledWith(false));
@@ -264,6 +264,6 @@ describe('不影響其他畫面（稽核回饋）', () => {
     fillAll();
     m.mySubmissions.mockResolvedValue([{ assessmentId: 'ai-course-post', result: buildCourseResult(answersFor()), createdAt: new Date().toISOString() }]);
     fireEvent.click(screen.getByRole('button', { name: '送出問卷' }));
-    expect(await screen.findByText('您已完成這份問卷')).toBeInTheDocument();
+    expect(await screen.findByText('你已完成這份問卷')).toBeInTheDocument();
   });
 });

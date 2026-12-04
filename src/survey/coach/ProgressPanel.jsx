@@ -206,7 +206,7 @@ export default function ProgressPanel({ group, members, submissions, onGroupUpda
         </div>
       )}
       {notStartedPre.length === 0 && (!showPostList || pendingPost.length === 0) && (
-        <p className="text-sm text-emerald-600">🎉 所有成員都已完成評測。</p>
+        <p className="text-sm text-emerald-600">所有成員都已完成評測。</p>
       )}
     </div>
   );

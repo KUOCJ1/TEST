@@ -28,7 +28,7 @@ export default function ResetPasswordPage({ token, onDone }) {
       <div className="w-full max-w-md">
         <header className="mb-6 text-center">
           <h1 className="font-serif text-2xl font-bold text-slate-900 sm:text-3xl">重設密碼</h1>
-          <p className="mt-2 text-sm text-slate-400">設定您的新密碼以重新登入</p>
+          <p className="mt-2 text-sm text-slate-400">設定你的新密碼以重新登入</p>
         </header>
 
         <div className="rounded-md bg-paper-50 px-6 py-7 shadow-card ring-1 ring-paper-300">

@@ -21,7 +21,7 @@ export default function JoinClassBanner({ info }) {
 
   return (
     <div className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
-      <div className="font-serif text-sm font-semibold mb-1">您正在加入班級</div>
+      <div className="font-serif text-sm font-semibold mb-1">你正在加入班級</div>
       <div className="text-xs leading-relaxed text-paper-50/80">
         {info.groupName}
         {info.companyName ? `．${info.companyName}` : ''}

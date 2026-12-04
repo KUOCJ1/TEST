@@ -74,7 +74,7 @@ export default function BatchThreeSixtyReport({ ratees, assessmentId, groupName,
           <span style={{ fontSize: 11, opacity: 0.5, marginLeft: 10 }}>存檔檔名：{filename}.pdf</span>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={print} disabled={loading || ready.length === 0} style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', opacity: loading || ready.length === 0 ? 0.5 : 1 }}>🖨️ 全部列印 / 存為 PDF</button>
+          <button onClick={print} disabled={loading || ready.length === 0} style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', opacity: loading || ready.length === 0 ? 0.5 : 1 }}>全部列印 / 存為 PDF</button>
           {mobile && <button onClick={() => setShowA4((v) => !v)} style={btn}>{showA4 ? '看閱讀版' : '看 A4 原版'}</button>}
           <button onClick={onClose} style={{ ...btn, color: 'rgba(255,255,255,0.7)' }}>✕ 關閉</button>
         </div>

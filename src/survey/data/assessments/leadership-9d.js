@@ -5,7 +5,7 @@ export const NAME_EN = 'Leadership 9-Dimension Behavioral Assessment';
 export const ABBR = 'L9D';
 // 題庫結構版本（結構一變就要升版，見 utils/assessmentFingerprint.js）。V1.0 為 2026-06-14 的規格書版本。
 export const ITEM_VERSION = '2026-06';
-export const DESCRIPTION = '以行為錨定評量量表（BARS）設計，涵蓋 9 大構面、20 個子能力、90 題行為頻率型題目（含反向題 🔄），適用於接班人才與中高階管理者發展評量。';
+export const DESCRIPTION = '以行為錨定評量量表（BARS）設計，涵蓋 9 大構面、20 個子能力、90 題行為頻率型題目（含反向題），適用於接班人才與中高階管理者發展評量。';
 // 360° 他評頁「您正在評估「王小明」＿＿」的語尾，依題庫語意客製；未提供時
 // SurveyApp 用中性預設語句（見 SurveyApp.jsx）。
 export const RATER_PROMPT = '的領導力行為表現';
@@ -226,25 +226,25 @@ export const MAX_SCORE = TOTAL_QUESTIONS * SCALE_MAX;
 export const LEVELS = [
   {
     id: 'explorer', min: 90, max: 225,
-    badge: '🌱 領導探索期', badgeEn: 'Explorer', color: '#38a169',
+    badge: '領導探索期', badgeEn: 'Explorer', color: '#38a169',
     desc: '您正處於領導力的起步階段，在部分構面已有初步的行為基礎，但整體表現仍有較大的成長空間。這是一個寶貴的覺察起點，了解自己目前的行為模式，有助於規劃更有針對性的學習路徑。',
     advice: '建議從「溝通力」與「任務管理」這兩大基礎構面開始強化，培養清晰表達與有效規劃的日常習慣。找一位值得信任的導師，透過定期反思與回饋加速成長。',
   },
   {
     id: 'developer', min: 226, max: 315,
-    badge: '📈 領導發展期', badgeEn: 'Developer', color: '#3182ce',
+    badge: '領導發展期', badgeEn: 'Developer', color: '#3182ce',
     desc: '您已具備一定的領導行為基礎，並在多個構面展現出穩定的表現。但在高壓情境、跨部門協作或人才發展等進階領域，仍有提升空間。',
     advice: '此階段最重要的是刻意練習「領導影響力」與「人才發展」，學習依據情境靈活調整領導風格，並主動建立回饋文化，幫助團隊持續成長。',
   },
   {
     id: 'proficient', min: 316, max: 405,
-    badge: '🚀 領導精熟期', badgeEn: 'Proficient', color: '#805ad5',
+    badge: '領導精熟期', badgeEn: 'Proficient', color: '#805ad5',
     desc: '您在大多數領導構面都有優秀的行為表現，能夠有效帶領團隊面對挑戰、激發潛能。您的決策品質與溝通能力已受到認可，也展現出培育他人的意願與能力。',
     advice: '下一步是精煉「接班成熟度」與「思辨決策」能力，培養更宏觀的組織視野，並主動承擔更複雜的跨部門任務，以準備進入更高階的領導角色。',
   },
   {
     id: 'leader', min: 406, max: 450,
-    badge: '👑 卓越領導者', badgeEn: 'Exceptional Leader', color: '#d69e2e',
+    badge: '卓越領導者', badgeEn: 'Exceptional Leader', color: '#d69e2e',
     desc: '您展現出卓越的全方位領導力！九大構面均有高度成熟的行為表現，不僅能帶動團隊、培育人才，更具備高度的自我覺察與組織承擔精神，是組織中不可多得的領導典範。',
     advice: '以您的領導高度，建議聚焦於組織文化塑造與接班人培育，並將自身的領導智慧系統化，透過教練、輔導等方式影響更多人，持續擴大正向影響力。',
   },

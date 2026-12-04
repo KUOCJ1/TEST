@@ -84,7 +84,7 @@ test('課後問卷：附加到班級、學員填寫、教練看完成率與彙�
   }
   await page.getByLabel('這堂工作坊對我最有價值的一個收穫是什麼？').fill('OAR 拆解很有用');
   await page.getByRole('button', { name: '送出問卷' }).click();
-  await expect(page.getByText('感謝您的填答')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('感謝你的填答')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('情境檢核 6 / 6')).toBeVisible();
 
   // 學員 2、3 用 API 交；學員 1 不能重複交。

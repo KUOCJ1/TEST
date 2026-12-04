@@ -36,18 +36,18 @@ function buildMail(user, sub, stage) {
   const link = `${appBaseUrl()}/?followup=${stage}`;
   const when = formatTaipeiDate(sub.createdAt);
   const intro = stage === 30
-    ? `距離您參加 AI 深度整合工作坊並填寫課後問卷（${when}）已經 30 天了。想請您花約 5 分鐘，回顧這個月把課堂上學到的東西用出來的情形。`
-    : `距離您參加 AI 深度整合工作坊（${when}）已經 60 天了。想請您花約 5 分鐘，回顧這兩個月 AI 在工作上的持續使用與影響；也歡迎回平台重做一次課前的 AI 職能評測，看看自己的變化。`;
+    ? `距離你參加 AI 深度整合工作坊並填寫課後問卷（${when}）已經 30 天了。想請你花約 5 分鐘，回顧這個月把課堂上學到的東西用出來的情形。`
+    : `距離你參加 AI 深度整合工作坊（${when}）已經 60 天了。想請你花約 5 分鐘，回顧這兩個月 AI 在工作上的持續使用與影響；也歡迎回平台重做一次課前的 AI 職能評測，看看自己的變化。`;
   return {
-    subject: `【${stage} 天追蹤】AI 深度整合工作坊：您的 AI 應用進行得如何？`,
+    subject: `【${stage} 天追蹤】AI 深度整合工作坊：你的 AI 應用進行得如何？`,
     text: [
-      `${user.name || '您'} 您好：`,
+      `${user.name || '你'} 你好：`,
       '',
       intro,
       '',
       `填寫連結（需登入）：${link}`,
       '',
-      '承辦單位只會看到完成人數與比例，看不到您的個別答案。',
+      '承辦單位只會看到完成人數與比例，看不到你的個別答案。',
       '',
       '（不想再收到追蹤信？登入後到「課後問卷」結果頁，取消勾選「同意收追蹤信」即可，之後就不會再寄。）',
     ].join('\n'),
@@ -101,7 +101,7 @@ export function followUpStatus(db, userId, now = Date.now()) {
 export function submitFollowUp(db, userId, stage, rawAnswers, now = Date.now()) {
   if (!FOLLOW_UP_STAGES.includes(stage)) return { ok: false, code: 'BAD_STAGE', error: '不認得的追蹤階段' };
   const sub = latestCourseSubmissions(db).get(userId);
-  if (!sub) return { ok: false, code: 'NO_COURSE_SURVEY', error: '找不到您的課後問卷紀錄' };
+  if (!sub) return { ok: false, code: 'NO_COURSE_SURVEY', error: '找不到你的課後問卷紀錄' };
   const rec = hasRecord(db, userId, stage);
   if (rec?.completedAt) return { ok: false, code: 'ALREADY_DONE', error: '這份追蹤問卷已經填過了' };
   if (now < stageDueAt(sub, stage)) return { ok: false, code: 'NOT_DUE', error: `還沒到 ${stage} 天追蹤的時間` };

@@ -73,7 +73,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
         <div className="rounded-2xl bg-white px-6 py-12 shadow-lg shadow-slate-200/60">
           <UserPlus className="mx-auto h-12 w-12 text-brass-300" />
           <h2 className="mt-4 text-xl font-bold text-slate-800">目前沒有支援 360° 的評量</h2>
-          <p className="mt-2 text-slate-500">此功能需搭配支援 360° 多元評測的題庫（如經贏®領導力九大構面行為評量），請洽詢您的教練或平台管理者。</p>
+          <p className="mt-2 text-slate-500">此功能需搭配支援 360° 多元評測的題庫（如經贏®領導力九大構面行為評量），請洽詢你的教練或平台管理者。</p>
         </div>
       </div>
     );
@@ -84,10 +84,10 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
       <header className="mb-6">
         <h2 className="font-serif text-2xl font-bold text-slate-900">360° 評測</h2>
         <p className="mt-1 text-sm text-slate-500">
-          除了自己填答，也可以評測您的主管、同儕或部屬，並在下方查看整合多方回饋的分析報告。
+          除了自己填答，也可以評測你的主管、同儕或部屬，並在下方查看整合多方回饋的分析報告。
         </p>
         <p className="mt-2 text-sm text-slate-500">
-          360° 是請別人也回答同一份評量，讓您看見「自己眼中的自己」和「別人眼中的您」有什麼落差。
+          360° 是請別人也回答同一份評量，讓你看見「自己眼中的自己」和「別人眼中的你」有什麼落差。
           評分對象限定為<strong className="text-slate-700">同一個班級</strong>的成員。
         </p>
       </header>
@@ -135,17 +135,17 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
       {!getAssessment(activeId)?.STRICT_RATER_PRIVACY && (
       <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
         <h3 className="mb-1 text-base font-bold text-slate-700">評測他人</h3>
-        <p className="mb-4 text-xs text-slate-400">選擇一位同班成員與您的角色關係，開始為對方評測</p>
+        <p className="mb-4 text-xs text-slate-400">選擇一位同班成員與你的角色關係，開始為對方評測</p>
 
         {members.length === 0 ? (
           <div className="rounded-lg bg-slate-50 px-4 py-4 text-sm text-slate-600">
-            <p className="font-semibold text-slate-700">您目前還沒有可以評測的對象</p>
-            <p className="mt-1">因為您尚未加入任何班級（或班上還沒有其他成員）。加入班級的方式：</p>
+            <p className="font-semibold text-slate-700">你目前還沒有可以評測的對象</p>
+            <p className="mt-1">因為你尚未加入任何班級（或班上還沒有其他成員）。加入班級的方式：</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>向您的教練索取班級的<strong>報到 QR Code 或連結</strong>，掃描後登入即自動加入；</li>
-              <li>或請教練／平台管理者直接把您的 Email 加入班級。</li>
+              <li>向你的教練索取班級的<strong>報到 QR Code 或連結</strong>，掃描後登入即自動加入；</li>
+              <li>或請教練／平台管理者直接把你的 Email 加入班級。</li>
             </ol>
-            <p className="mt-2 text-slate-500">在那之前，您仍然可以自己作答並查看分析。</p>
+            <p className="mt-2 text-slate-500">在那之前，你仍然可以自己作答並查看分析。</p>
           </div>
         ) : (
           <div className="space-y-3">

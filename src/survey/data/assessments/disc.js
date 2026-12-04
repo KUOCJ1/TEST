@@ -97,37 +97,37 @@ export const MAX_SCORE = TOTAL_QUESTIONS * SCALE_MAX;
  */
 export const PROFILES = {
   'dominance+influence': {
-    id: 'di', badge: '🔥 魅力領導者', badgeEn: 'Driving Influencer', color: '#e53e3e',
+    id: 'di', badge: '魅力領導者', badgeEn: 'Driving Influencer', color: '#e53e3e',
     desc: '您同時展現果斷行動與感染他人的特質——敢於做決定，也擅長帶動團隊士氣。遇到挑戰時，您傾向直接出擊並用熱情說服身邊的人一起投入，是天生的破局者與帶頭衝的角色。',
     advice: '與您合作的人通常會被您的行動力和熱情帶動；面對重視細節與流程的 C 型夥伴時，記得放慢步調、多留一些討論空間，避免對方覺得被推著走。',
   },
   'dominance+steadiness': {
-    id: 'ds', badge: '⚙️ 穩健執行者', badgeEn: 'Steady Achiever', color: '#dd6b20',
+    id: 'ds', badge: '穩健執行者', badgeEn: 'Steady Achiever', color: '#dd6b20',
     desc: '您目標導向、行動果決，同時也重視穩定與可靠——不是衝了就算，而是說到做到。您傾向設定明確目標後，用穩紮穩打的方式一步步達成，是團隊中「講了就會做到」的角色。',
     advice: '這個組合讓您兼具推進力與可靠度，適合帶領需要長期投入的專案；與步調較快、重靈感的 I 型夥伴合作時，可以多給彼此一些彈性空間，避免節奏感落差造成摩擦。',
   },
   'conscientiousness+dominance': {
-    id: 'dc', badge: '🎯 策略決斷者', badgeEn: 'Strategic Driver', color: '#c53030',
+    id: 'dc', badge: '策略決斷者', badgeEn: 'Strategic Driver', color: '#c53030',
     desc: '您做決定果斷，但不是憑衝動——而是有邏輯、有依據的果斷。您重視效率也重視品質，習慣先把問題想清楚再快速執行，是能在壓力下做出精準判斷的角色。',
     advice: '您的組合在需要快速且正確決策的場合特別有價值；與重視關係經營、步調較慢的 S 型或 I 型夥伴合作時，記得多花一點時間說明「為什麼」，而不只是「做什麼」。',
   },
   'influence+steadiness': {
-    id: 'is', badge: '🤝 溫暖凝聚者', badgeEn: 'Warm Connector', color: '#38a169',
+    id: 'is', badge: '溫暖凝聚者', badgeEn: 'Warm Connector', color: '#38a169',
     desc: '您善於營造正向氣氛，同時也重視關係的穩定與和諧。您很自然地成為團隊裡的潤滑劑，既能炒熱氣氛，也懂得照顧每個人的情緒，讓團隊保持凝聚力。',
     advice: '這個組合讓您很適合擔任團隊的橋樑角色；面對重目標、步調快的 D 型夥伴時，可以練習更直接地表達自己的立場，避免因為顧全和諧而讓想法被忽略。',
   },
   'conscientiousness+influence': {
-    id: 'ic', badge: '💬 精準表達者', badgeEn: 'Articulate Analyst', color: '#805ad5',
+    id: 'ic', badge: '精準表達者', badgeEn: 'Articulate Analyst', color: '#805ad5',
     desc: '您善於溝通，也重視邏輯與細節——能把複雜的想法講得清楚易懂，是「既會講、又講得準」的組合。您習慣把想法整理成有條理的架構，再用生動的方式傳達出去。',
     advice: '這個組合很適合擔任需要對外溝通專業內容的角色；與重視直覺行動、不喜歡等待的 D 型夥伴合作時，記得掌握好說明的長度，抓重點先講、細節後補。',
   },
   'conscientiousness+steadiness': {
-    id: 'sc', badge: '🛡️ 可靠守護者', badgeEn: 'Reliable Guardian', color: '#2c5282',
+    id: 'sc', badge: '可靠守護者', badgeEn: 'Reliable Guardian', color: '#2c5282',
     desc: '您耐心細膩、重視流程與品質，是團隊裡最讓人放心託付事情的角色。您不追求快，但求穩、求對，習慣把每個細節都確認清楚才放行。',
     advice: '這個組合是團隊穩定運作的重要基石；與步調快、重結果的 D 型或善於臨場應變的 I 型夥伴合作時，可以練習在確保品質的前提下，適度加快回應與決策的速度。',
   },
   default: {
-    id: 'balanced', badge: '⚖️ 均衡風格', badgeEn: 'Balanced Profile', color: '#718096',
+    id: 'balanced', badge: '均衡風格', badgeEn: 'Balanced Profile', color: '#718096',
     desc: '您在四種行為風格上的表現相當平均，沒有特別突出的單一傾向——這代表您能視情境彈性切換風格，適應力很強。',
     advice: '善用您的彈性，觀察不同情境下哪種風格最合適，並留意在團隊中主動說明自己當下採取的是哪種應對方式，讓其他人更容易理解你的節奏。',
   },

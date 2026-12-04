@@ -48,9 +48,9 @@ export async function sendDueRetestReminders(db, { now = Date.now(), send = send
       to: user.email,
       subject: `是時候回來複測了：${truncate(goal.text, 30)}`,
       text: [
-        `${user.name || '您'} 您好：`,
+        `${user.name || '你'} 你好：`,
         '',
-        `您在 ${formatTaipeiDate(goal.createdAt)} 設定的發展目標「${goal.text}」` +
+        `你在 ${formatTaipeiDate(goal.createdAt)} 設定的發展目標「${goal.text}」` +
           `${goal.dimensionName ? `（${goal.dimensionName}）` : ''}，預計檢視日是 ${formatTaipeiDate(goal.reviewDate)}。`,
         `現在回來再做一次「${assessmentName}」，就能看到這段時間的變化。`,
         '',
@@ -103,9 +103,9 @@ export async function sendGoalNudges(db, { now = Date.now(), send = sendMail, co
       to: user.email,
       subject: `${day} 天了，進度如何？${truncate(goal.text, 24)}`,
       text: [
-        `${user.name || '您'} 您好：`,
+        `${user.name || '你'} 你好：`,
         '',
-        `您 ${formatTaipeiDate(goal.createdAt)} 設定的目標「${goal.text}」已經過了 ${day} 天。`,
+        `你 ${formatTaipeiDate(goal.createdAt)} 設定的目標「${goal.text}」已經過了 ${day} 天。`,
         goal.actions?.[0]?.text ? `當時選的第一步是：${goal.actions[0].text}` : '',
         '做了、做了一部分、還沒開始都沒關係，花十秒回報一下，下一步會更清楚。',
         '',
@@ -144,11 +144,11 @@ export async function notifyNewComment(db, submission, coachName, { now = Date.n
   submission.commentNotifiedAt = new Date(now).toISOString();
   const result = await send({
     to: user.email,
-    subject: `${coachName || '教練'}給了您新的評語`,
+    subject: `${coachName || '教練'}給了你新的評語`,
     text: [
-      `${user.name || '您'} 您好：`,
+      `${user.name || '你'} 你好：`,
       '',
-      `${coachName || '您的教練'}針對您 ${formatTaipeiDate(submission.createdAt)} 完成的「${assessmentName}」留下了評語。`,
+      `${coachName || '你的教練'}針對你 ${formatTaipeiDate(submission.createdAt)} 完成的「${assessmentName}」留下了評語。`,
       '登入平台後，到「我的分析」就能看到完整內容。',
       '',
       `前往平台：${appBaseUrl()}/`,
@@ -189,7 +189,7 @@ export async function sendPracticeNudges(db, { now = Date.now(), send = sendMail
       to: user.email,
       subject: `第 ${week} 週微練習（共 ${PRACTICE_WEEKS} 週）：${truncate(task, 24)}`,
       text: [
-        `${user.name || '您'} 您好：`,
+        `${user.name || '你'} 你好：`,
         '',
         `這是你在 ${formatTaipeiDate(p.startedAt)} 開始的四週微練習${p.dimensionName ? `（${p.dimensionName}）` : ''}，本週是第 ${week} 週。`,
         `本週的小練習：${task}`,
@@ -224,7 +224,7 @@ export async function sendReflectionReminders(db, { now = Date.now(), send = sen
       to: user.email,
       subject: `會後反思還沒填：${truncate(s.title, 24)}（期限 ${formatTaipeiDate(s.dueAt)}）`,
       text: [
-        `${user.name || '您'} 您好：`,
+        `${user.name || '你'} 你好：`,
         '',
         `「${s.title}」的會後反思還沒繳交，期限是 ${formatTaipeiDate(s.dueAt)}。`,
         '四個問題，大約 5 分鐘。趁印象還清楚的時候寫下來，下一次會談會更有焦點。',

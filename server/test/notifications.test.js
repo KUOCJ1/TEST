@@ -92,7 +92,7 @@ describe('notifyNewComment()', () => {
     const s = sub(learner.id, { comments: [{ text: '你在會議中常打斷同事，要注意' }] });
     assert.equal(await notifyNewComment(db, s, '王教練', { now: NOW, send, configured: true }), 'sent');
     assert.equal(sent[0].to, 'ming@b.co');
-    assert.match(sent[0].subject, /王教練給了您新的評語/);
+    assert.match(sent[0].subject, /王教練給了你新的評語/);
     assert.doesNotMatch(sent[0].text, /打斷同事/);
     assert.match(sent[0].text, /我的分析/);
   });

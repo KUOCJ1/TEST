@@ -103,6 +103,8 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 - 狀態色（UX-3）：`tailwind.config.js` 的 emerald／amber／red 對映榕耀 success／warning／danger。**紅色只給錯誤**，分數下降與待辦數字不用紅（用中性色加符號／新芽綠）；src/survey 內不要寫死冷色 slate 色碼（`src/test/ux-status-colors.test.js` 會擋），要用 token 或暖色值（#26332F 正文、#56635E 輔助、#D3DAD4 線）。
 
+- 語氣與符號（UX-5）：稱呼——**您**＝結果頁與報告敘事、A4／客戶版報告、給客戶的邀請信、教練與管理後台；**你**＝操作介面、通知信、目標／練習／反思、問卷等學員端。新增文字照這條選。**畫面與報告不用 emoji**（落點徽章 `badge` 不帶 emoji，顯示前仍經 `badgeText()` 處理舊快照）；`src/test/ux-tone.test.js` 會擋。
+
 ## 手機 App 化（PWA）
 
 - 方向：不上架、不重寫，走 PWA 並把手機介面打磨到位。**計畫、問題清單、各 Sprint 的驗收條件在 `docs/MOBILE_APP_PLAN.md`**（M0–M6 已完成：含手機版報告閱讀版；之後的字級加大、圖表、後台卡片化見 CHANGELOG）。改手機介面的規範見 `docs/PLATFORM_MANUAL.md`「手機與安裝」：手機樣式只加在 `sm` 以下、手機／桌機不同元件用 `useIsMobile()`、頁首下方的元素用 `--app-header-h`。`e2e/mobile-layout.spec.js` 會擋 CI。

@@ -107,7 +107,7 @@ test('推廣連結 /start：直接到註冊畫面；註冊後是試用帳號（�
     const page = await ctx.newPage();
     await page.goto('/start');
     await expect(page.getByText('免費試用')).toBeVisible({ timeout: 20000 });
-    await page.getByPlaceholder('您的姓名').fill('試用者');
+    await page.getByPlaceholder('你的姓名').fill('試用者');
     await page.getByPlaceholder('you@example.com').fill(`e2e-trial-${Date.now()}-${viewport.width}@example.com`);
     await page.getByPlaceholder('至少 8 碼').fill('abcdef12');
     await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
@@ -149,7 +149,7 @@ test('同事風格對照連結 ?compare=：無效代碼顯示說明並仍可註�
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/?compare=NOTACODE00');
     await expect(page.getByText('對照連結無法使用')).toBeVisible({ timeout: 20000 });
-    await expect(page.getByPlaceholder('您的姓名')).toBeVisible();
+    await expect(page.getByPlaceholder('你的姓名')).toBeVisible();
     expect(errors, errors.join('\n')).toHaveLength(0);
     await ctx.close();
   }

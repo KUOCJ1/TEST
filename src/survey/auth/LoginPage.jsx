@@ -82,7 +82,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
             榕光評測
           </h1>
           <p className="mt-2 font-serif text-base tracking-[0.08em] text-brass-500">看清落點，走好下一步。</p>
-          <p className="mt-1 text-sm text-ink-100">登入後即可作答並查看您的專屬能力分析</p>
+          <p className="mt-1 text-sm text-ink-100">登入後即可作答並查看你的專屬能力分析</p>
         </header>
 
         {inviteCode ? (
@@ -148,7 +148,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
                   onChange={update('name')}
                   autoComplete="name"
                   className="input"
-                  placeholder="您的姓名"
+                  placeholder="你的姓名"
                 />
               </Field>
             )}
@@ -211,7 +211,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
                 : `邀請有效至 ${formatDate(inviteInfo.expiresAt)}。設定密碼並同意條款後，會自動加入班級。`)
               : '第一次使用請先「註冊」建立帳號。'}
             <br />
-            忘記密碼？請聯絡您的教練或管理員協助重設。
+            忘記密碼？請聯絡你的教練或管理員協助重設。
           </p>
           {!inviteCode && <InviteCodeEntry />}
         </div>

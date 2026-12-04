@@ -292,14 +292,14 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
         {rater === 'other' && baseConfig.RATER_NOTICE && (
           <div role="note" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600">
-            <p className="font-semibold text-slate-700">關於您的匿名</p>
+            <p className="font-semibold text-slate-700">關於你的匿名</p>
             <p className="mt-1">{baseConfig.RATER_NOTICE[raterType] ?? baseConfig.RATER_NOTICE.default}</p>
           </div>
         )}
 
         {raterType && raterType !== 'self' && rateeName && (
           <div className="mt-4 rounded-xl border border-brass-200 bg-brass-50 px-4 py-3 text-sm">
-            <span className="font-semibold text-brass-600">您正在評估「{rateeName}」</span>
+            <span className="font-semibold text-brass-600">你正在評估「{rateeName}」</span>
             <span className="ml-1 text-brass-600">{config.RATER_PROMPT ?? '的日常行為表現'}</span>
           </div>
         )}
@@ -424,7 +424,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
           {invalidIds.length > 0 && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-              還有 {invalidIds.length} 題尚未作答，已為您標示並捲動至第一題，請補齊後再送出。
+              還有 {invalidIds.length} 題尚未作答，已為你標示並捲動至第一題，請補齊後再送出。
             </p>
           )}
           {showOpenComments && (!paginated || isLastPage) && (
@@ -526,7 +526,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
           {invalidIds.length > 0 && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-              還有 {invalidIds.length} 題尚未作答，已為您標示並捲動至第一題，請補齊後再送出。
+              還有 {invalidIds.length} 題尚未作答，已為你標示並捲動至第一題，請補齊後再送出。
             </p>
           )}
           {showOpenComments && (!paginated || isLastPage) && (

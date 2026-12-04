@@ -52,7 +52,7 @@ describe('FollowUpBanner', () => {
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
     expect(submit.mock.calls[0][0]).toBe(30);
     expect(submit.mock.calls[0][1].f1).toBe('done');
-    expect(await screen.findByText('謝謝您的回覆')).toBeInTheDocument();
+    expect(await screen.findByText('謝謝你的回覆')).toBeInTheDocument();
     expect(screen.getByText(/60 天後我們會再邀請/)).toBeInTheDocument();
   });
   it('信裡的連結 ?followup=60：登入後自動展開 60 天那份，關閉後不再自動展開', async () => {

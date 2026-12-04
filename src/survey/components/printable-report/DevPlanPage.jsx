@@ -3,9 +3,9 @@ import { buildDevelopmentPlan } from '../../utils/narrative';
 import { PageMeta, PageFooter, SectionTitle } from './primitives.jsx';
 
 const HORIZON_STYLE = {
-  '近期（0–3 個月）': { bg: '#fef2f2', border: '#fecaca', color: '#b91c1c', icon: '🎯' },
-  '中期（3–6 個月）': { bg: '#fffbeb', border: '#fde68a', color: '#b45309', icon: '📈' },
-  '長期（6–12 個月）': { bg: '#f0fdf4', border: '#bbf7d0', color: '#15803d', icon: '🚀' },
+  '近期（0–3 個月）': { bg: '#fef2f2', border: '#fecaca', color: '#b91c1c' },
+  '中期（3–6 個月）': { bg: '#fffbeb', border: '#fde68a', color: '#b45309' },
+  '長期（6–12 個月）': { bg: '#f0fdf4', border: '#bbf7d0', color: '#15803d' },
 };
 
 export default function DevPlanPage({ result, config, user, date, startsPage = true }) {
@@ -18,7 +18,7 @@ export default function DevPlanPage({ result, config, user, date, startsPage = t
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 24 }}>
         {plan.map((phase) => {
-          const style = HORIZON_STYLE[phase.horizon] ?? { bg: '#f7f5ef', border: '#d3dad4', color: '#414e48', icon: '📌' };
+          const style = HORIZON_STYLE[phase.horizon] ?? { bg: '#f7f5ef', border: '#d3dad4', color: '#414e48' };
           return (
             <div key={phase.id} style={{
               breakInside: 'avoid', pageBreakInside: 'avoid',
@@ -26,7 +26,6 @@ export default function DevPlanPage({ result, config, user, date, startsPage = t
               borderRadius: 12, padding: '16px 20px',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span style={{ fontSize: 16 }}>{style.icon}</span>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 700, color: style.color, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{phase.horizon}</div>
                   <div style={{ fontSize: 13, fontWeight: 800, color: '#1c2824', marginTop: 1 }}>{phase.title}</div>

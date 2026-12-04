@@ -1,5 +1,6 @@
 // ─── Page 1: Cover ─────────────────────────────────────────────
 import { formatDate } from '../../utils/format';
+import { badgeText } from '../../utils/levelBadge';
 import { TONE_COLOR, TONE_BG, TONE_BORDER } from './tokens.js';
 import { toneOf, gapInfo } from './helpers.js';
 import { HBar, RatingPill, PageFooter } from './primitives.jsx';
@@ -51,7 +52,7 @@ export default function CoverPage({ result, user, submittedAt, benchmark, percen
             { label: '總得分', value: total, suffix: ` / ${maxScore}`, sub: null },
             { label: '能力達成率', value: `${percent}%`, sub: null },
             { label: '百分位排名', value: percentile != null ? `Top ${100 - percentile}%` : '—', sub: percentile != null ? `超越 ${percentile}% 填答者` : '資料不足' },
-            { label: '整體落點', value: level.badge, bg: level.color, white: true },
+            { label: '整體落點', value: badgeText(level.badge), bg: level.color, white: true },
           ].map(({ label, value, suffix, sub, bg, white }) => (
             <div key={label} style={{
               background: bg ?? '#f7f5ef', borderRadius: 10, padding: '13px 16px',

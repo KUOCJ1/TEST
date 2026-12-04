@@ -36,7 +36,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
         {/* Strengths */}
         <div>
           <div style={{ fontSize: 10, fontWeight: 700, color: '#276b42', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>✨</span> 突出優勢 Top Strengths
+            突出優勢 Top Strengths
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {top3.map((d, i) => {
@@ -73,7 +73,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
         {/* Development priorities */}
         <div>
           <div style={{ fontSize: 10, fontWeight: 700, color: '#9a5b00', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>🎯</span> 優先發展 Development Focus
+            優先發展 Development Focus
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {bottom2.map((d, i) => {
@@ -113,7 +113,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
                         <div style={{ fontSize: 9.5, color: '#414e48', lineHeight: 1.65 }}>{devInfo.impact}</div>
                       </div>
                       <div style={{ background: 'rgba(5,150,105,0.07)', borderRadius: 6, padding: '7px 9px' }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: '#065f46', letterSpacing: '0.05em', marginBottom: 4 }}>💡 建議行動</div>
+                        <div style={{ fontSize: 9, fontWeight: 700, color: '#065f46', letterSpacing: '0.05em', marginBottom: 4 }}>建議行動</div>
                         <div style={{ fontSize: 9.5, color: '#414e48', lineHeight: 1.65 }}>{devInfo.action}</div>
                       </div>
                     </div>
@@ -158,7 +158,7 @@ export default function ExecutiveSummaryPage({ result, benchmark, config, user, 
       {/* Consultant insight */}
       {consultant && (
         <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '13px 16px', fontSize: 11, color: '#1e3a8a', lineHeight: 1.75 }}>
-          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#1d4ed8', marginBottom: 6 }}>🏛 顧問視角摘要</div>
+          <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#1d4ed8', marginBottom: 6 }}>顧問視角摘要</div>
           {consultant}
         </div>
       )}

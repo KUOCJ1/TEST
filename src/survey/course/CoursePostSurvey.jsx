@@ -116,7 +116,7 @@ export default function CoursePostSurvey({ user = { id: 'guest', name: '訪客' 
     const missing = keys.filter((k) => !isAnswered(answers[k]));
     if (missing.length > 0) {
       setInvalid(missing);
-      setError(`還有 ${missing.length} 題沒有作答，已為您標示。`);
+      setError(`還有 ${missing.length} 題沒有作答，已為你標示。`);
       requestAnimationFrame(() => document.querySelector(`[data-key="${missing[0]}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }));
       return;
     }
@@ -283,7 +283,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
       <div className="mb-5 flex items-start gap-3">
         <span className="rounded-full bg-emerald-50 p-2 text-emerald-600"><Check className="h-5 w-5" /></span>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-800">{fresh ? '感謝您的填答' : '您已完成這份問卷'}</h1>
+          <h1 className="text-xl font-extrabold text-slate-800">{fresh ? '感謝你的填答' : '你已完成這份問卷'}</h1>
           <p className="text-sm text-slate-500">{result?.level?.desc}</p>
         </div>
       </div>
@@ -313,7 +313,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
           </tbody>
         </table>
       </div>
-      {hasPre && <p className="mt-2 text-sm text-slate-400">「課前評測」是您先前做的 48 題習慣評測；「課前（回溯）」是您今天回頭評估當時的自己。兩者的差距也是一種資訊：上完課才知道原本不知道自己不會什麼。</p>}
+      {hasPre && <p className="mt-2 text-sm text-slate-400">「課前評測」是你先前做的 48 題習慣評測；「課前（回溯）」是你今天回頭評估當時的自己。兩者的差距也是一種資訊：上完課才知道原本不知道自己不會什麼。</p>}
 
       <h2 className="mb-2 mt-6 font-extrabold text-slate-800">情境檢核 {result?.total ?? 0} / {result?.maxScore ?? 6}</h2>
       <ul className="space-y-3">
@@ -327,7 +327,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
                 {r?.correct ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-label="答對" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label="再想想" />}
                 C{idx + 1} {c.text}
               </p>
-              {!r?.correct && <p className="mt-1 text-slate-500">您選的：{mine?.text}</p>}
+              {!r?.correct && <p className="mt-1 text-slate-500">你選的：{mine?.text}</p>}
               <p className="mt-1 text-slate-600">建議做法：{right?.text}</p>
               <p className="mt-1 text-xs text-slate-500">{c.explain}</p>
             </li>
@@ -337,7 +337,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
 
       {fresh && commitment?.trim() && (
         <div className="mt-6 rounded-xl bg-brass-50/60 p-4">
-          <p className="mb-1 text-sm font-semibold text-slate-700">您承諾的第一個一週衝刺</p>
+          <p className="mb-1 text-sm font-semibold text-slate-700">你承諾的第一個一週衝刺</p>
           <p className="mb-2 text-sm text-slate-600">{commitment}</p>
           <QuickGoalButton assessmentId="ai-competency" text={commitment} label="訂成我的發展目標（只有我看得到）" />
         </div>

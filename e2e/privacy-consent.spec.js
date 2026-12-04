@@ -42,7 +42,7 @@ test('註冊要先勾選同意：沒勾選會說明原因；勾選後才能建�
   await page.goto('/');
   await page.getByRole('button', { name: '登入平台' }).first().click({ timeout: 20000 });
   await page.getByRole('tab', { name: '註冊' }).click();
-  await page.getByPlaceholder('您的姓名').fill('E2E 同意測試');
+  await page.getByPlaceholder('你的姓名').fill('E2E 同意測試');
   await page.getByPlaceholder('you@example.com').fill(`e2e-consent-${Date.now()}@example.com`);
   await page.getByPlaceholder('至少 8 碼').fill('abcdef12');
 

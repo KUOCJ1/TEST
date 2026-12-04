@@ -149,22 +149,22 @@ export const MAX_SCORE = TOTAL_QUESTIONS * SCALE_MAX;
 // 16 型代碼（依 AXES 順序：能量＋資訊＋決策＋生活型態）各自的原創命名——
 // 不沿用任何既有人格測驗的型態名稱／代碼字母。
 const TYPE_NAMES = {
-  內實情隨: { badge: '🌱 守心園丁', badgeEn: 'Quiet Gardener', color: '#38a169' },
-  內實情序: { badge: '🏡 溫暖管家', badgeEn: 'Steady Caretaker', color: '#2f855a' },
-  內實理隨: { badge: '🔧 獨立工匠', badgeEn: 'Independent Craftsman', color: '#4a5568' },
-  內實理序: { badge: '📋 精算監督', badgeEn: 'Precision Overseer', color: '#2c5282' },
-  內念情隨: { badge: '🖋️ 靜謐詩人', badgeEn: 'Quiet Idealist', color: '#6b46c1' },
-  內念情序: { badge: '🧭 理想舵手', badgeEn: 'Purposeful Navigator', color: '#553c9a' },
-  內念理隨: { badge: '🏛️ 思維建築師', badgeEn: 'Conceptual Architect', color: '#2b6cb0' },
-  內念理序: { badge: '♟️ 戰略規劃者', badgeEn: 'Strategic Planner', color: '#1a365d' },
-  外實情隨: { badge: '🤗 熱情夥伴', badgeEn: 'Warm Companion', color: '#dd6b20' },
-  外實情序: { badge: '📣 團隊召集人', badgeEn: 'Team Convener', color: '#c05621' },
-  外實理隨: { badge: '⚡ 行動先鋒', badgeEn: 'Action Pioneer', color: '#c53030' },
-  外實理序: { badge: '🎯 執行指揮官', badgeEn: 'Execution Commander', color: '#9b2c2c' },
-  外念情隨: { badge: '✨ 靈感催化者', badgeEn: 'Inspiring Catalyst', color: '#d53f8c' },
-  外念情序: { badge: '📢 願景倡議者', badgeEn: 'Vision Advocate', color: '#b83280' },
-  外念理隨: { badge: '🧪 創新實驗家', badgeEn: 'Bold Experimenter', color: '#3182ce' },
-  外念理序: { badge: '🚀 系統開創者', badgeEn: 'Systems Pioneer', color: '#2a4365' },
+  內實情隨: { badge: '守心園丁', badgeEn: 'Quiet Gardener', color: '#38a169' },
+  內實情序: { badge: '溫暖管家', badgeEn: 'Steady Caretaker', color: '#2f855a' },
+  內實理隨: { badge: '獨立工匠', badgeEn: 'Independent Craftsman', color: '#4a5568' },
+  內實理序: { badge: '精算監督', badgeEn: 'Precision Overseer', color: '#2c5282' },
+  內念情隨: { badge: '靜謐詩人', badgeEn: 'Quiet Idealist', color: '#6b46c1' },
+  內念情序: { badge: '理想舵手', badgeEn: 'Purposeful Navigator', color: '#553c9a' },
+  內念理隨: { badge: '思維建築師', badgeEn: 'Conceptual Architect', color: '#2b6cb0' },
+  內念理序: { badge: '戰略規劃者', badgeEn: 'Strategic Planner', color: '#1a365d' },
+  外實情隨: { badge: '熱情夥伴', badgeEn: 'Warm Companion', color: '#dd6b20' },
+  外實情序: { badge: '團隊召集人', badgeEn: 'Team Convener', color: '#c05621' },
+  外實理隨: { badge: '行動先鋒', badgeEn: 'Action Pioneer', color: '#c53030' },
+  外實理序: { badge: '執行指揮官', badgeEn: 'Execution Commander', color: '#9b2c2c' },
+  外念情隨: { badge: '靈感催化者', badgeEn: 'Inspiring Catalyst', color: '#d53f8c' },
+  外念情序: { badge: '願景倡議者', badgeEn: 'Vision Advocate', color: '#b83280' },
+  外念理隨: { badge: '創新實驗家', badgeEn: 'Bold Experimenter', color: '#3182ce' },
+  外念理序: { badge: '系統開創者', badgeEn: 'Systems Pioneer', color: '#2a4365' },
 };
 
 function composeDesc(poles) {
@@ -193,7 +193,7 @@ function buildProfiles() {
     const named = TYPE_NAMES[key];
     profiles[key] = {
       id: key,
-      badge: named?.badge ?? `🔹 ${key}型`,
+      badge: named?.badge ?? `${key}型`,
       badgeEn: named?.badgeEn,
       color: named?.color ?? '#718096',
       desc: composeDesc(poles),
@@ -206,7 +206,7 @@ function buildProfiles() {
 export const PROFILES = {
   ...buildProfiles(),
   default: {
-    id: 'balanced', badge: '⚖️ 均衡探索者', badgeEn: 'Balanced Explorer', color: '#718096',
+    id: 'balanced', badge: '均衡探索者', badgeEn: 'Balanced Explorer', color: '#718096',
     desc: '您在四組性格光譜上的表現相當均衡，沒有特別靠向單一端點——這代表您能視情境彈性展現不同的一面。',
     advice: '善用您的彈性，觀察不同情境下哪一種傾向最合適，並留意在團隊中主動說明自己當下採取的是哪種節奏，讓其他人更容易理解你。',
   },

@@ -36,7 +36,7 @@ function DimensionCard({ dim, config, seedBase, focus }) {
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left print:cursor-default"
       >
         <span className="font-semibold text-slate-700">
-          {focus && <span title="重點構面" className="mr-1">⭐</span>}
+          {focus && <span title="重點構面" className="mr-1.5 rounded-full bg-brass-50 px-1.5 py-0.5 text-xs font-semibold text-brass-600">重點</span>}
           <span className="dim-text" style={dimTextStyle(dim.color)}>{dim.name}</span>
           <span className="ml-2 text-xs font-normal text-slate-400">平均 {dim.average.toFixed(1)} / 5</span>
         </span>
@@ -56,7 +56,7 @@ function DimensionCard({ dim, config, seedBase, focus }) {
  * 綜合能力評語：整體總評 + 三種視角分頁（教練 / 顧問 / 發展建議）。
  * 僅在題庫設有 COMMENTARY 且結果帶有子能力分數（result.dimensions[].subs）時顯示。
  * 列印時三個分頁內容會全部展開（各自帶標題）。
- * @param {string[]} focusDimensionIds 班級設定的重點構面，會在報告中以 ⭐ 標記並優先排入發展建議。
+ * @param {string[]} focusDimensionIds 班級設定的重點構面，會在報告中以「重點」標記並優先排入發展建議。
  */
 export default function NarrativeReport({ result, focusDimensionIds = [] }) {
   const [tab, setTab] = useState('coach');

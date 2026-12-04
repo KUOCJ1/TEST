@@ -44,11 +44,11 @@ export default function FollowUpSurvey({ stage, onClose, onDone }) {
     return shell(
       <div className="text-center">
         <Check className="mx-auto mb-2 h-8 w-8 text-emerald-600" aria-hidden="true" />
-        <h2 className="text-lg font-extrabold text-slate-800">謝謝您的回覆</h2>
+        <h2 className="text-lg font-extrabold text-slate-800">謝謝你的回覆</h2>
         <p className="mt-1 text-sm text-slate-500">
           {stage === 60
             ? '想看看自己的變化，可以回到平台首頁重做一次課前的 AI 職能評測。'
-            : '60 天後我們會再邀請您回顧一次。'}
+            : '60 天後我們會再邀請你回顧一次。'}
         </p>
         <button type="button" onClick={onClose} className="btn-primary mt-4">完成</button>
       </div>,
@@ -62,7 +62,7 @@ export default function FollowUpSurvey({ stage, onClose, onDone }) {
         <button type="button" onClick={onClose} aria-label="關閉" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
       </div>
       <p className="mb-1 text-sm text-slate-500">{spec.intro}約 {spec.minutes} 分鐘。</p>
-      <p className="mb-4 text-sm text-slate-400">承辦單位只會看到完成人數與比例，看不到您的個別答案。</p>
+      <p className="mb-4 text-sm text-slate-400">承辦單位只會看到完成人數與比例，看不到你的個別答案。</p>
 
       <div className="space-y-4">
         {spec.questions.map((q) => (

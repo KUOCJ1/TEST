@@ -105,7 +105,7 @@ describe('B 說明系統', () => {
   it('360° 頁：先說明什麼是 360° 與限同班；沒有班級時給具體的加入步驟', async () => {
     render(<MemoryRouter><MultiRaterHome user={{ id: 'u', name: 'x' }} onRateOthers={() => {}} /></MemoryRouter>);
     expect(await screen.findByText(/限定為/)).toBeInTheDocument();
-    expect(screen.getByText('您目前還沒有可以評測的對象')).toBeInTheDocument();
+    expect(screen.getByText('你目前還沒有可以評測的對象')).toBeInTheDocument();
     expect(screen.getByText(/報到 QR Code 或連結/)).toBeInTheDocument();
     expect(screen.getByText(/仍然可以自己作答並查看分析/)).toBeInTheDocument();
   });
