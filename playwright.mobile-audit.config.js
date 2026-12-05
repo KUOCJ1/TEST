@@ -6,7 +6,7 @@ import base from './playwright.config.js';
 export default defineConfig({
   ...base,
   testDir: './scripts',
-  testMatch: /mobile-audit\.spec\.js$/,
+  testMatch: /(mobile|extra)-audit\.spec\.js$/,
   timeout: 420000,
   retries: 0,
   use: { ...base.use, screenshot: 'off', trace: 'off' },
