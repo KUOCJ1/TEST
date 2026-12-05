@@ -67,7 +67,7 @@ const ResultPanel = forwardRef(function ResultPanel(
     >
       {/* 結果主視覺（榕光）：榕綠底、暖陽金環形圖。用行內顏色而不是 bg-ink-700，
           深色模式不會被全域反轉規則改成淺色——這是品牌色塊，兩種模式都維持深綠。 */}
-      <div className="relative overflow-hidden px-6 pb-7 pt-7 text-center" style={{ background: '#153f36', color: '#ffffff' }}>
+      <div className="brand-block relative overflow-hidden px-6 pb-7 pt-7 text-center" style={{ color: '#ffffff' }}>
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full border-2" style={{ borderColor: 'rgba(242,181,68,.45)', boxShadow: '0 0 0 22px rgba(242,181,68,.10), 0 0 0 48px rgba(242,181,68,.06)' }} />
         <p className="relative text-sm font-medium" style={{ color: '#cfe5d6' }}>
           {assessmentName ?? '評測'} · {profileMode ? '您的風格輪廓' : '您的總得分'}

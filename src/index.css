@@ -74,10 +74,14 @@
   .card {
     @apply p-6;
   }
-  /* 品牌色塊用行內顏色（不是 bg-ink-700）：深色模式的全域規則會反轉 bg-ink-700，色塊要兩種模式都維持深綠。 */
+  /* 品牌色塊用 .brand-block／.surface-hero（不是 bg-ink-700）：深色模式的全域規則會反轉 bg-ink-700；
+     這兩個 class 在深色模式另有深一階的覆寫（styles/dark.css）。A4 報告不用，列印不受深色影響。 */
+  .surface-hero,
+  .brand-block {
+    background: #153f36;
+  }
   .surface-hero {
     @apply rounded-xl p-5 shadow-card;
-    background: #153f36;
     color: #ffffff;
   }
   /* 帶重點的面板：左側暖陽金色邊。 */

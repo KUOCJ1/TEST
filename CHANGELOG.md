@@ -4,6 +4,9 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-12：深色品牌色塊改用 class
+- UX-9 的深色修正是比對行內顏色字串，會連 A4 報告的行內 `#153F36` 一起改（列印時 html 仍帶 `.dark`），深色模式的人列印封面會變成深一階的綠。改成 `.brand-block`／`.surface-hero` class（結果頁主視覺、首頁「下一步」卡、左側導覽、班級總覽重點格），深色覆寫只作用在這兩個 class，A4 報告不受影響，也不再需要 `!important`。
+
 ## UX-11：羅盤與接班評測走查
 - 新增 `scripts/extra-audit.spec.js`（預設停用的羅盤、接班準備度走查，手機 390 寬，截圖 80–83）。
 - 羅盤結果頁「您的領導輪廓」標題與下面的構面說明（「你多快看清情勢」）稱呼不一致：構面說明、敘事與落差說明統一為「您」，與結果頁、報告規則相同；`ux-tone.test.js` 納入檢查。

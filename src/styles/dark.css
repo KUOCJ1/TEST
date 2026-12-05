@@ -8,7 +8,7 @@
  *     所以本檔必須在 index.css 之後匯入（main.jsx）。
  *  3. 為什麼獨立成一個檔案、不放 index.css：Tailwind 處理 index.css 時會改寫「選擇器裡提到、同檔又被 @apply 的 utility class」
  *     （見 dark-status.css 的說明），放同一檔會壞。
- *  4. 品牌色塊（結果頁主視覺、首頁「下一步」卡、.surface-hero、左側導覽）用行內顏色，不吃這裡的反轉規則。
+ *  4. 品牌色塊（結果頁主視覺、首頁「下一步」卡、.surface-hero、左側導覽）用 .brand-block／.surface-hero，不吃這裡的反轉規則（檔尾另有深一階的覆寫）。
  *  新增顏色時：先在 tailwind.config.js 加 token，再回來看深色版是否要補一條；補完請跑 axe（e2e 的深色掃描）。
  */
 .dark {
@@ -173,11 +173,11 @@
 .dark .read-card-blind { background-color: #3a2228; border-color: #7a3a30; }
 .dark .read-card-hidden { background-color: #1a3248; border-color: #2f5f78; }
 
-/* UX-8：深色模式卡片就是榕森綠（--d-surface），行內寫死 #153f36 的品牌色塊（結果頁主視覺、首頁「下一步」卡、
-   .surface-hero）會和卡片糊在一起。把它們壓深一階並加細邊，維持「重點區塊」的層次。
-   行內樣式只能用 !important 蓋過（這是本檔唯一的例外）；React 會把 #153f36 序列化成 rgb(21, 63, 54)。 */
+/* 深色模式卡片就是榕森綠（--d-surface），品牌色塊（.brand-block／.surface-hero：結果頁主視覺、首頁「下一步」卡、
+   左側導覽）會和卡片糊在一起，所以壓深一階並加細邊，維持「重點區塊」的層次。
+   刻意用 class 而不是比對行內顏色：A4 報告的行內 #153f36 不該被深色模式影響（列印時 html 仍帶 .dark）。 */
 .dark .surface-hero,
-.dark [style*="background: rgb(21, 63, 54)"] {
-  background-color: #0b2a24 !important;
+.dark .brand-block {
+  background-color: #0b2a24;
   box-shadow: inset 0 0 0 1px #2c4150;
 }
