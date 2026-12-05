@@ -4,6 +4,10 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## UX-7：深色模式與標題字體（對照榕耀管顧設計系統 v1.0）
+- **深色模式**：頁面底色改榕耀午夜藍 `#101F2D`、卡片改榕森綠 `#153F36`，文字 `#F7F5EF`／`#C5CEC9`，分隔線 `#2C4150`；主要按鈕在深色改新芽綠底、午夜藍字；成功、警告、資訊、錯誤文字色換成榕耀深色版（`#8FD3A6`／`#F0B35E`／`#9CC3E4`／`#F2A39B`）；提示框底色對應各自的 surface。深色版的墨色實心區塊（CTA、選取中）用米白而不是亮綠，亮綠只留給主要按鈕。axe 深色掃描通過。
+- **標題字體**：襯線標題只留給官網與行銷頁、登入與政策頁、報告與敘事；學員端、教練與管理後台的 26 個檔案改回無襯線（榕耀：同頁不混用，App 是工具介面）。新增 `src/test/ux-serif.test.js` 擋回頭路。
+
 ## UX-6：標誌與入口（榕耀「決策榕樹」）
 - 頁首、登入頁、同意畫面、側邊導覽與 A4 報告封面的標誌換成決策榕樹（`public/logo-mark.svg`、`logo-mark-reverse.svg`、`logo-mark-small.svg`，取自榕耀設計系統的資產）。`favicon.svg` 是小尺寸圖示放在 64×64 圓角底塊上，16px 仍可辨識。
 - PWA 圖示（192、512、maskable）與 iPhone 主畫面圖示（`apple-touch-icon.png`）重做：米白底、榕樹置中，maskable 留足安全邊距。

@@ -110,7 +110,7 @@ function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTota
       {tiles.map((t) => (
         <div key={t.label} className={`${t.wide ? 'col-span-2 ' : ''}rounded-xl px-4 py-3 ring-1 ${t.strong ? 'ring-transparent' : 'bg-white ring-slate-100'}`} style={t.strong ? { background: '#153f36', color: '#ffffff' } : undefined}>
           <dt className={`text-xs ${t.strong ? '' : 'text-slate-500'}`} style={t.strong ? { color: '#cfe5d6' } : undefined}>{t.label}</dt>
-          <dd className={`font-serif mt-0.5 text-2xl font-bold tabular-nums ${t.strong ? '' : t.warn ? 'text-amber-600' : 'text-slate-900'}`}>{t.value}</dd>
+          <dd className={` mt-0.5 text-2xl font-bold tabular-nums ${t.strong ? '' : t.warn ? 'text-amber-600' : 'text-slate-900'}`}>{t.value}</dd>
         </div>
       ))}
     </dl>
@@ -315,7 +315,7 @@ export default function GroupOverviewSection({
           <div role="group" aria-label="班級統計" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div className="surface-hero col-span-2 lg:col-span-1">
               <p className="text-xs font-medium" style={{ color: '#cfe5d6' }}>已填答</p>
-              <p className="font-serif mt-1 text-4xl font-bold leading-none tabular-nums">
+              <p className="mt-1 text-4xl font-bold leading-none tabular-nums">
                 {groupStats.respondents}
                 <span className="ml-1 text-base font-semibold" style={{ color: '#cfe5d6' }}>/{group.memberIds.length} 人</span>
               </p>
@@ -325,18 +325,18 @@ export default function GroupOverviewSection({
             </div>
             <div className="surface">
               <p className="text-xs font-medium text-slate-500">已寫評語</p>
-              <p className="font-serif mt-1 text-3xl font-bold tabular-nums text-brass-500">
+              <p className="mt-1 text-3xl font-bold tabular-nums text-brass-500">
                 {commentedCount}
                 <span className="ml-1 text-sm font-semibold text-slate-500">/{memberRows.length} 人</span>
               </p>
             </div>
             <div className="surface">
               <p className="text-xs font-medium text-slate-500">平均總分</p>
-              <p className="font-serif mt-1 text-3xl font-bold tabular-nums text-slate-900">{groupStats.avgTotal}</p>
+              <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{groupStats.avgTotal}</p>
             </div>
             <div className="surface">
               <p className="text-xs font-medium text-slate-500">平均達成率</p>
-              <p className="font-serif mt-1 text-3xl font-bold tabular-nums text-slate-900">{groupStats.avgPercent}%</p>
+              <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{groupStats.avgPercent}%</p>
             </div>
             {strongestWeakest && (
               <div className="surface col-span-2 lg:col-span-1">

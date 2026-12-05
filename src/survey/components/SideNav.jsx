@@ -18,7 +18,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
       className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col px-3 py-5 lg:flex print:hidden"
       style={{ background: '#1f2924', color: '#dde6df' }}
     >
-      <Link to="/home" aria-label="回到我的評量" title="回到我的評量" className="mb-5 flex items-center gap-2.5 rounded-md px-2 py-1 font-serif text-lg font-bold text-white">
+      <Link to="/home" aria-label="回到我的評量" title="回到我的評量" className="mb-5 flex items-center gap-2.5 rounded-md px-2 py-1 text-lg font-bold text-white">
         <img src={logoSrc} alt="" className="h-8 w-8" />
         榕光評測
       </Link>

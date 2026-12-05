@@ -104,7 +104,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-serif text-lg font-bold text-ink-700">教練會談與會後反思</h3>
+          <h3 className="text-lg font-bold text-ink-700">教練會談與會後反思</h3>
           <p className="text-sm text-slate-500">一對一或團隊教練之後，讓學員留下收穫、行動與回饋；你的評語會出現在學員的反思頁，作為這次會談的起點。</p>
         </div>
         {!creating && <button type="button" className="btn-primary btn-sm" onClick={() => setCreating(true)}><CalendarPlus className="h-4 w-4" aria-hidden="true" /> 建立會談</button>}
@@ -134,7 +134,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-brass-600">{s.typeLabel}・{formatDay(s.sessionDate)}・期限 {formatDay(s.dueAt)}</p>
-                    <h4 className="font-serif font-bold text-slate-900">{s.title}</h4>
+                    <h4 className="font-bold text-slate-900">{s.title}</h4>
                     {s.focus && <p className="mt-0.5 text-sm text-slate-500">焦點：{s.focus}</p>}
                   </div>
                   <div className="flex items-center gap-2">

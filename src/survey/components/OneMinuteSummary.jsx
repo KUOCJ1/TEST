@@ -7,7 +7,7 @@ export default function OneMinuteSummary({ result, config, nextHint = true }) {
   if (!s) return null;
   return (
     <section aria-label="一分鐘看懂" className="mx-5 mt-5 rounded-xl border border-ink-700/15 bg-white px-5 py-4 print:hidden sm:mx-7">
-      <h3 className="flex items-center gap-1.5 font-serif text-lg font-bold text-ink-700"><Timer className="h-5 w-5" aria-hidden="true" /> 一分鐘看懂</h3>
+      <h3 className="flex items-center gap-1.5 text-lg font-bold text-ink-700"><Timer className="h-5 w-5" aria-hidden="true" /> 一分鐘看懂</h3>
       <dl className="mt-2 space-y-2.5">
         {s.lines.map((l) => (
           <div key={l.label} className="grid gap-0.5 sm:grid-cols-[6.5rem_1fr] sm:gap-3">

@@ -77,7 +77,7 @@ export default function NextStepCard({ nextStep, onStartSurvey, onGoTo360, onVie
                 （見該檔案「墨色實心區塊」段落的說明），/70 沒被涵蓋到會變成淺色字配
                 反轉後的淺色底、實質看不見——這裡刻意用 /75 而不是隨手挑一個透明度。 */}
             <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#cfe5d6' }}>接下來</p>
-            <h3 className="font-serif mt-0.5 text-xl font-semibold leading-snug">{cfg.title(nextStep)}</h3>
+            <h3 className="mt-0.5 text-xl font-semibold leading-snug">{cfg.title(nextStep)}</h3>
             <p className="mt-1 text-sm" style={{ color: '#dcefe3' }}>{cfg.desc(nextStep)}</p>
           </div>
         </div>

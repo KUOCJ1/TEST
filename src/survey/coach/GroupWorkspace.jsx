@@ -46,7 +46,7 @@ function GroupHeader({ group, memberCount }) {
   return (
     <div className="mb-4 border-b border-slate-100 pb-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-serif text-xl font-bold text-slate-900">{group.name}</h3>
+        <h3 className="text-xl font-bold text-slate-900">{group.name}</h3>
         <PhaseBadge phase={group.phase} />
         {group.templateId && <span className="chip bg-ink-700 text-white" title="這個班使用專案範本，評量已鎖定">專案範本・評量已鎖定</span>}
       </div>

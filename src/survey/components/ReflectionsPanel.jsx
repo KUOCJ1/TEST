@@ -79,7 +79,7 @@ export default function ReflectionsPanel() {
           return (
             <li key={s.id} className={`rounded-xl px-4 py-4 ring-1 ${s.reflection ? 'bg-slate-50 ring-slate-100' : 'bg-brass-50 ring-brass-200'}`}>
               <p className="text-xs font-semibold text-brass-600">{s.typeLabel}・{formatDay(s.sessionDate)}・{s.coachName}{s.reflection ? '' : `・請在 ${formatDay(s.dueAt)} 前填寫`}{s.overdue ? '（已逾期，仍可繳交）' : ''}</p>
-              <h4 className="font-serif text-lg font-bold text-slate-900">{s.title}</h4>
+              <h4 className="text-lg font-bold text-slate-900">{s.title}</h4>
               {s.focus && <p className="mt-1 text-sm text-slate-600">本次焦點：{s.focus}</p>}
               {s.coachComment && (
                 <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-100">

@@ -41,7 +41,7 @@ export default function AssessmentCard({
     <div className={`card flex flex-col transition-shadow hover:shadow-card-hover ${inGroup ? 'ring-2 ring-brass-300' : ''}`}>
       <div className="flex-1">
         <div className="mb-2 flex items-start justify-between gap-2">
-          <h3 className="font-serif text-lg font-semibold leading-snug text-slate-900">{assessment.name}</h3>
+          <h3 className="text-lg font-semibold leading-snug text-slate-900">{assessment.name}</h3>
           {inGroup && <span className="shrink-0"><PhaseBadge phase={groupPhase} /></span>}
         </div>
         {englishNameOf(assessment.id) && <p lang="en" className="text-xs text-slate-400">{englishNameOf(assessment.id)}</p>}
@@ -72,7 +72,7 @@ export default function AssessmentCard({
           <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
             <p className="text-xs font-medium text-slate-400">最近作答 · {formatDate(latestSubmission.createdAt)}</p>
             <div className="mt-1 flex items-center gap-3">
-              <span className="font-serif text-2xl font-bold text-ink-700">
+              <span className="text-2xl font-bold text-ink-700">
                 {latestSubmission.result.total}
                 <span className="ml-1 text-sm font-normal text-slate-400">
                   / {latestSubmission.result.maxScore}

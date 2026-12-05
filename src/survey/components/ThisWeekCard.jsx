@@ -33,7 +33,7 @@ export default function ThisWeekCard({ goals, onGoLearning, footnote = null, emp
 
   return (
     <section aria-label="這週你的小步" className="mb-6 rounded-2xl bg-white px-4 py-4 shadow-sm ring-1 ring-brass-200 sm:px-5">
-      <h3 className="flex items-center gap-1.5 font-serif text-lg font-bold text-ink-700"><Footprints className="h-5 w-5 text-brass-500" aria-hidden="true" /> 這週你的小步</h3>
+      <h3 className="flex items-center gap-1.5 text-lg font-bold text-ink-700"><Footprints className="h-5 w-5 text-brass-500" aria-hidden="true" /> 這週你的小步</h3>
       {justDone && items.every((i) => i.id !== 'practice') && (
         <p role="status" className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" aria-hidden="true" /> 本週的小步完成了，做得好。</p>
       )}

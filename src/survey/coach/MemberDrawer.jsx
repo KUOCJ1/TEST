@@ -89,7 +89,7 @@ export default function MemberDrawer({
         {/* 抽屜頭：姓名／上一位下一位／關閉 */}
         <div className="flex items-center gap-3 border-b border-paper-300 bg-paper-50 px-5 py-3.5 sm:px-7">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-serif text-lg font-bold text-ink-700">{member.name}</h3>
+            <h3 className="truncate text-lg font-bold text-ink-700">{member.name}</h3>
             <p className="truncate text-xs text-slate-400">{member.email}</p>
           </div>
           <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">
@@ -141,7 +141,7 @@ export default function MemberDrawer({
             <div className="min-w-0">
               {hasJourney && (
                 <div className="mb-5 rounded-md bg-paper-50 p-4 ring-1 ring-paper-300">
-                  <h4 className="mb-1 font-serif text-sm font-bold text-ink-700">
+                  <h4 className="mb-1 text-sm font-bold text-ink-700">
                     學員歷程
                     <span className="ml-2 font-sans text-xs font-normal text-slate-400">
                       本班共 {history.length} 次作答
@@ -185,7 +185,7 @@ export default function MemberDrawer({
               ) : (
                 <div className="rounded-md bg-paper-50 p-4 ring-1 ring-paper-300">
                   <div className="mb-3 flex items-center justify-between">
-                    <h4 className="font-serif text-sm font-bold text-ink-700">我的評語</h4>
+                    <h4 className="text-sm font-bold text-ink-700">我的評語</h4>
                     <button type="button" onClick={() => setEditing(true)} className="btn-ghost btn-sm">
                       <Pencil className="h-3.5 w-3.5" /> 編輯
                     </button>

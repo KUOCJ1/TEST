@@ -43,7 +43,7 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
       {/* legend 預設會「坐在」fieldset 的上邊框線上、文字被邊框切過；float + w-full 讓它
           回到卡片內容區（下方選項用 clear-both 接在它後面）。 */}
       <legend className="float-left mb-4 w-full p-0 text-base font-medium leading-relaxed text-slate-900">
-        <span className="font-serif mr-1.5 font-bold text-ink-700">{number}.</span>
+        <span className="mr-1.5 font-bold text-ink-700">{number}.</span>
         {text ?? question.text}
         {invalid && <span className="ml-2 text-sm font-medium text-red-600">（尚未作答）</span>}
       </legend>

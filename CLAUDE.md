@@ -103,6 +103,8 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 - 狀態色（UX-3）：`tailwind.config.js` 的 emerald／amber／red 對映榕耀 success／warning／danger。**紅色只給錯誤**，分數下降與待辦數字不用紅（用中性色加符號／新芽綠）；src/survey 內不要寫死冷色 slate 色碼（`src/test/ux-status-colors.test.js` 會擋），要用 token 或暖色值（#26332F 正文、#56635E 輔助、#D3DAD4 線）。
 
+- 深色與標題字體（UX-7）：深色色值是 `styles/dark.css` 開頭的 `--d-*` 變數（午夜藍／榕森綠），改色只動那一段；`.bg-ink-700` 在深色反轉成 `--d-block`（米白），亮綠 `--d-mint` 只給 `.btn-primary`。襯線標題（`font-serif`／`font-display`）只在官網、登入與政策頁、報告敘事，操作介面不用（`src/test/ux-serif.test.js` 擋）。
+
 - 標誌（UX-6）：`public/` 的 `logo-mark*.svg`、`favicon.svg`、`icons/*.png` 來自榕耀設計系統的「決策榕樹」；UI 只引用 `favicon.svg`（小圖示）與 `logo-mark-reverse.svg`（深底），要換標誌就換這幾個檔，不要在元件裡內嵌 SVG。PNG 圖示用 Playwright 把 `logo-mark-small.svg` 置中到米白底後截圖產生。
 
 - 語氣與符號（UX-5）：稱呼——**您**＝結果頁與報告敘事、A4／客戶版報告、給客戶的邀請信、教練與管理後台；**你**＝操作介面、通知信、目標／練習／反思、問卷等學員端。新增文字照這條選。**畫面與報告不用 emoji**（落點徽章 `badge` 不帶 emoji，顯示前仍經 `badgeText()` 處理舊快照）；`src/test/ux-tone.test.js` 會擋。

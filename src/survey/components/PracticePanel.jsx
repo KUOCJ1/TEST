@@ -30,7 +30,7 @@ function PracticePanelInner({ offerFrom = null, compact = false }) {
 
   const shell = (children) => (
     <section aria-label="四週微練習" className={`rounded-2xl border border-ink-700/15 bg-white px-5 py-4 ${offerFrom ? 'mx-5 mt-5 print:hidden sm:mx-7' : 'mb-6'}`}>
-      <h3 className="flex items-center gap-1.5 font-serif text-lg font-bold text-ink-700"><CalendarCheck className="h-5 w-5" aria-hidden="true" /> 四週微練習</h3>
+      <h3 className="flex items-center gap-1.5 text-lg font-bold text-ink-700"><CalendarCheck className="h-5 w-5" aria-hidden="true" /> 四週微練習</h3>
       {children}
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
     </section>

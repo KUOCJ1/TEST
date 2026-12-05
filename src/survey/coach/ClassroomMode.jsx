@@ -33,7 +33,7 @@ export default function ClassroomMode({ group, groupStats, onClose }) {
         <header className="mb-6 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold tracking-wide text-brass-200">課堂模式・只顯示班級彙總</p>
-            <h2 className="mt-1 font-serif text-3xl font-bold sm:text-5xl">{group.name}</h2>
+            <h2 className="mt-1 text-3xl font-bold sm:text-5xl">{group.name}</h2>
             {summary.available && <p className="mt-2 text-lg text-paper-200 sm:text-2xl">{summary.respondents} 位同學完成&emsp;平均 {summary.avgPercent}%</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">

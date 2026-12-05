@@ -239,7 +239,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <div className="rounded-2xl bg-white px-5 py-7 shadow-lg shadow-slate-200/60 sm:px-8">
         <header className="text-center">
-          <h1 className="font-serif text-2xl font-bold text-slate-900 sm:text-3xl">{config.NAME}</h1>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{config.NAME}</h1>
           {!result && <p className="mt-2 text-sm text-slate-400">{config.DESCRIPTION}</p>}
         </header>
 
@@ -389,12 +389,12 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           {dimensionsToRender.map(({ dim, di }) => (
             <section key={dim.id} className="mt-7 first:mt-2">
               <h2 className="flex items-center gap-3 border-b border-slate-200 pb-3">
-                <span className="font-serif flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass-200 text-base font-bold text-slate-900" aria-hidden="true">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass-200 text-base font-bold text-slate-900" aria-hidden="true">
                   {ORDINALS[di] || di + 1}
                 </span>
                 <span className="min-w-0">
                   <span className="sr-only">{ORDINALS[di] || di + 1}、</span>
-                  <span className="font-serif block text-lg font-semibold leading-snug text-slate-900">{dim.name}</span>
+                  <span className="block text-lg font-semibold leading-snug text-slate-900">{dim.name}</span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-sm font-normal text-slate-500">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dim.color }} aria-hidden="true" />
                     {dim.subtitle}・{dim.questions.length} 題

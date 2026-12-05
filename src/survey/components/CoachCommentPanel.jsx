@@ -11,7 +11,7 @@ export function CoachCommentPanel({ comments, assessmentId = null }) {
           <circle cx="12" cy="12" r="3.2" />
           <path strokeLinecap="round" d="M6 20c0-3 2.7-5.4 6-5.4s6 2.4 6 5.4" />
         </svg>
-        <h3 className="font-serif text-base font-bold text-ink-700">教練評語</h3>
+        <h3 className="text-base font-bold text-ink-700">教練評語</h3>
       </div>
       <div className="space-y-5">
         {comments.map((c) => (
@@ -58,7 +58,7 @@ export function GroupCommentPanel({ group }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M14 9h5v11h-5M8 8h.01M11 8h.01M8 12h.01M11 12h.01M8 16h.01M11 16h.01" />
         </svg>
         <div>
-          <h3 className="font-serif text-base font-bold text-ink-700">{group.name}</h3>
+          <h3 className="text-base font-bold text-ink-700">{group.name}</h3>
           {group.companyName && (
             <p className="text-xs text-slate-500">{group.companyName}</p>
           )}
