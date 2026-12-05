@@ -32,12 +32,26 @@ curl -s localhost:3101/api/health
 
 Nginx 要讓 `/api/line/webhook` 走到後端（本站既有的 `/api` 反向代理已涵蓋，不用另外設定）。
 
+### 先確認 webhook 能被 LINE 打到（最常卡關的一步）
+
+- 在 LINE 後台按 Webhook 旁的 **Verify**，要顯示 Success。
+- 如果你的網域經過 **Cloudflare 代理（橘色雲朵）**，WAF／Bot Fight Mode 可能擋掉 LINE 的請求：
+  到 Cloudflare 的 Security → WAF，針對路徑 `/api/line/webhook` 建一條 Skip（或 Allow）規則，再按一次 Verify。
+- Verify 失敗時先在 VPS 看 `sudo journalctl -u ai-assessment-api -n 30`：完全沒有紀錄＝請求在 Cloudflare／Traefik 就被擋了；
+  有紀錄但 401＝Channel secret 填錯。
+
 ## 3. 驗收
 
 1. 用自己的帳號登入 → 個人設定 → 出現「LINE 提醒」卡片 → 按「產生綁定碼」。
 2. 用手機 LINE 把 8 碼綁定碼傳給官方帳號 → 收到「綁定完成」回覆；網頁按「我已傳送」，卡片變成「已綁定」。
 3. 之後的自動提醒會傳到 LINE；每位學員每週最多 1 則。解除綁定在同一張卡片。
 4. 封鎖官方帳號 → 下一次提醒時系統會改寄 Email 並自動解除綁定。
+
+## 上線後（建議）
+
+- `bash deploy/verify.sh` 會檢查 LINE 兩個設定值是否齊全（不會印出值）。
+- 把官方帳號的加好友連結放進課堂簡報與開班通知：學員要先加好友，才能傳綁定碼。
+- 監控與事故處理見 `docs/MONITORING.md`。
 
 ## 維運備註
 

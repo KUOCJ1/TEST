@@ -118,8 +118,16 @@ if $SUDO test -r "$ENV_FILE" 2>/dev/null; then
   else
     warn "TRUST_PROXY 未設定或為 0：註冊／登入限流會全站共用一份額度（本站應為 2）"
   fi
+  # 兩步驟驗證的加密金鑰：啟用 2FA 前先設，否則之後輪替 JWT_SECRET 會讓所有人的 2FA 密鑰解不開。
+  if [ -n "$(env_value TOTP_ENC_KEY)" ]; then pass "TOTP_ENC_KEY 已設定（2FA 密鑰加密金鑰）"
+  else warn "TOTP_ENC_KEY 未設定：啟用兩步驟驗證前建議先設（見 docs/PRIVACY_COMPLIANCE.md §5）"; fi
+  # LINE 提醒（選用）：兩個值齊全才啟用；只設一個＝設定不完整，功能不會開。
+  LT="$(env_value LINE_CHANNEL_ACCESS_TOKEN)"; LS="$(env_value LINE_CHANNEL_SECRET)"
+  if [ -n "$LT" ] && [ -n "$LS" ]; then pass "LINE 提醒已設定（請用自己的帳號綁定測一次，見 docs/LINE_SETUP.md）"
+  elif [ -n "$LT$LS" ]; then warn "LINE 只設定了一個值（需要 LINE_CHANNEL_ACCESS_TOKEN 與 LINE_CHANNEL_SECRET 兩個）：LINE 提醒不會啟用"
+  fi
 else
-  warn "讀不到 $ENV_FILE，略過 SMTP／TRUST_PROXY 檢查"
+  warn "讀不到 $ENV_FILE，略過 SMTP／TRUST_PROXY／TOTP_ENC_KEY／LINE 檢查"
 fi
 
 # 7. 備份
