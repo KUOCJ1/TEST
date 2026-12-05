@@ -78,6 +78,18 @@ else
   warn "前端沒有版本資訊（$WEB_ROOT/build-info.json 不存在）"
 fi
 
+# 3b. Nginx 入口（本站架構：Traefik → Nginx 127.0.0.1:8090 → 後端）。2026-12-05 曾因另一個站台的設定
+#     綁 0.0.0.0:80 搶 Traefik 的埠，Nginx 重啟失敗、整站 502 一天多——所以單獨檢查 Nginx 是否 active、8090 是否在聽，
+#     失敗時直接點名原因，不只說「對外網址 502」。
+if command -v systemctl >/dev/null 2>&1 && systemctl cat nginx >/dev/null 2>&1; then
+  if systemctl is-active --quiet nginx; then pass "Nginx 執行中"
+  else fail "Nginx 沒有在執行（sudo journalctl -u nginx -n 30；常見原因：有站台設定 listen 80/443，和 Traefik 搶埠）"; fi
+  if command -v ss >/dev/null 2>&1; then
+    if ss -ltn 2>/dev/null | grep -q '127.0.0.1:8090'; then pass "Nginx 內部入口 127.0.0.1:8090 有在監聽"
+    else warn "127.0.0.1:8090 沒有在監聽（Nginx 沒起來，或本站不是 Traefik 後方架構）"; fi
+  fi
+fi
+
 # 4. 對外網址
 # 連不上時 curl 本身就會印 000（再 || echo 會變成 000000），只需吞掉結束代碼。
 CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE_URL" 2>/dev/null || true)"

@@ -335,6 +335,12 @@ GitHub Actions `deploy.yml`：在功能分支 push 時 `npm ci` → `npm run bui
 - 整班掃 QR 註冊時出現「請求過於頻繁」：檢查 `.env` 的 `TRUST_PROXY` 是否已設定
   （見上方「後端環境變數」），未設定時所有使用者的請求都會被 rate limiter 當成同一
   個 IP。
+- **整站 502、`verify.sh` 說 Nginx 沒在執行**（2026-12-05 事故）：`sudo journalctl -u nginx -n 30`。若是
+  `bind() to 0.0.0.0:80 failed (98: Address already in use)`，代表有某個 Nginx 站台設定在聽 80／443，和 Traefik
+  搶埠（本機同時有其他專案，例如 stock-watch 的舊 `listen 80`）。處理：用 `grep -rnE "^\s*listen" /etc/nginx/sites-available/`
+  找出來（注意 `grep -r` 不跟 symlink，要查 `sites-available` 或用 `-R`），移除該站台在 `sites-enabled` 的捷徑（原檔保留）、
+  `nginx -t` 通過才啟動。**本機所有站台只能聽 127.0.0.1 的高埠，80／443 只給 Traefik**；也不要啟動別專案宣告發布 80／443 的
+  容器（如 calendar-caddy）。教訓：Nginx「reload 成功」不代表設定生效，改完要看 `systemctl is-active nginx`，並建議加外部監控。
 - 備份：`bash deploy/backup.sh`（線上備份 + 完整性驗證 + 自動清舊檔，可排 cron；
   **不要**直接 `cp` 資料庫檔案——WAL 模式下服務執行中直接複製主檔案可能漏掉尚未
   checkpoint 的內容，細節見 `DEPLOYMENT.md`「備份與還原」）
