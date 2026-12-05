@@ -129,7 +129,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 題庫設定由 `scripts/build-compass-config.mjs` 從 `docs/leadership-new/items-candidates-*.json` 產生 `compass-items.generated.js`（勿手改）；計分是各自獨立的純函式（`utils/compassScoring.js`、`utils/successionScoring.js`），**不走共用的 `scoring.js`**，題庫以 `SCORING`／`selectForm`／`REPORT` 讓 `SurveyApp`、`ResultPanel`、`PrintableReport` 分派到專屬元件。
 - 沒有總分與排名；切分點（`THRESHOLDS`、`NARRATIVE_BANDS`、`STANCE_BANDS`）都是暫定值，試測後校準。
 - 360° 隱私由伺服器強制（`server/src/lib/compassPrivacy.js`）：同類 ≥3 位才單獨顯示（「他評合計」不得被相減還原）、上級評分須受評者同意、教練看不到評分者身分、管理員還原須填理由並留稽核（admin 總覽也去識別化）。**他評須先有邀請**（`routes/invites.js`：受評者或班級教練邀請同班成員，`raterInvites`）；教練對已有帳號的人只能發班級邀請（`groupInvites`），本人接受才入班。改動這些規則要同步改政策文字與測試。稽核紀錄用 `auditLog(req, action, extra)`（`lib/helpers.js`）：同時寫日誌與資料庫 `auditLog` 集合，管理後台可查；新增敏感操作時記得呼叫。
-- 後端 `KNOWN_ASSESSMENTS` 預設 `enabled: false`；啟用前要先部署新版隱私權政策（`POLICY_VERSION` `2026-12-02.1`；政策目前為「暫定版」`POLICY_META.provisional`，法務審閱後移除旗標）。
+- 後端 `KNOWN_ASSESSMENTS` 預設 `enabled: false`；啟用前要先部署新版隱私權政策（`POLICY_VERSION` `2026-12-05.1`；政策目前為「暫定版」`POLICY_META.provisional`，法務審閱後移除旗標）。
 - 備份還原演練：`bash deploy/restore-drill.sh`（不動正式資料庫）。
 
 ## 隱私權政策與註冊同意（Sprint 12）
@@ -161,7 +161,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - `server/src/lib/reminders.js`：所有自動提醒的共同出口。**新增任何自動提醒都要用 `createSender(kind)`（`senderFactory`）寄，不要直接 `sendMail`**，才會吃到「每人每 7 天 1 則」與 LINE／Email 通道選擇；在 `server.js` 的 `steps` 陣列裡排位置（順序＝優先順序）。交易型通知（教練新評語、會後反思、教練手動催交）刻意不走這裡。
 - 新提醒在 `lib/autoReminders.js`（班級作答期限、選目標、360° 評分者）與 `lib/courseFollowUp.js`（`sendFollowUpNudges`）。班級開關 `group.autoRemind`（新班級預設 true、舊班級 undefined＝關閉）；教練只拿 `groupReminderSummary` 的次數。**360° 提醒只能寄給評分者本人，不可寄給受評者**（會洩漏誰完成了）。
 - `reminderLog` 與 `lineLinkCodes` 是屬於使用者的集合：已加進帳號刪除（purge）與下載資料；`user.line = { userId, linkedAt }` 同理。
-- LINE（`lib/line.js`、`routes/line.js`）預設停用，env 兩個值齊全才啟用；webhook 用 `req.rawBody` 驗簽（`app.js` 的 `express.json verify` 只對 `/api/line/webhook` 保留）。**啟用前先改隱私權政策並升 `POLICY_VERSION`（前後端各一份）**。
+- LINE（`lib/line.js`、`routes/line.js`）預設停用，env 兩個值齊全才啟用；webhook 用 `req.rawBody` 驗簽（`app.js` 的 `express.json verify` 只對 `/api/line/webhook` 保留）。政策已在 `2026-12-05.1` 加入 LINE；啟用步驟見 `docs/LINE_SETUP.md`。
 
 ## 邀請制入班（Sprint 19）
 

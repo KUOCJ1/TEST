@@ -56,7 +56,12 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-02.1');
+    expect(POLICY_VERSION).toBe('2026-12-05.1');
+  });
+
+  it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
+    const t = textOf(PRIVACY_SECTIONS);
+    for (const k of ['LINE 使用者識別碼', 'Messaging API', '主動綁定', '不傳送你的作答、分數或評語內容', '每位學員每週最多 1 則', '自動提醒紀錄', '最近 90 天', '封鎖官方帳號']) expect(t).toContain(k);
   });
 
   it('隱私權政策揭露第三方（OpenRouter、第二大腦、SMTP）與傳送內容，且不送姓名與 Email', () => {
