@@ -4,6 +4,7 @@
 // 撤回走 PATCH /course-survey/follow-up，排程每次都重新檢查，所以撤回後不會再寄）。
 // 到期日是「這個人交課後問卷那天」加 30／60 天。每人每個階段最多寄一封（courseFollowUps 的 sentAt）。
 // 承辦單位（教練）只看得到完成率，看不到個別答案（routes/coach.js 的 course-survey 彙總）。
+import { isReminderChannelConfigured } from './reminders.js';
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mailer.js';
 import { COURSE_SURVEY_ID, MIN_N } from './courseSurvey.js';
 import { FOLLOW_UP_STAGES, sanitizeFollowUpAnswers } from './courseFollowUpQuestions.js';
@@ -58,7 +59,7 @@ function buildMail(user, sub, stage) {
  * 寄出到期的追蹤信。每人每階段最多一封；寄失敗不留紀錄，下次排程再試。
  * @returns {Promise<{sent:number, failed:number}>}
  */
-export async function sendDueCourseFollowUps(db, { now = Date.now(), send = sendMail, configured = isMailConfigured() } = {}) {
+export async function sendDueCourseFollowUps(db, { now = Date.now(), send = sendMail, configured = isReminderChannelConfigured() } = {}) {
   if (!configured) return { sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;
@@ -81,6 +82,27 @@ export async function sendDueCourseFollowUps(db, { now = Date.now(), send = send
   }
   if (sent > 0) db.persist();
   return { sent, failed };
+}
+
+// 追蹤信寄出後 7 天還沒填 → 再提醒一次（只一次，record.nudgedAt）。同樣算進「每人每週 1 則」。
+export const FOLLOW_UP_NUDGE_DAYS = 7;
+export async function sendFollowUpNudges(db, { now = Date.now(), send = sendMail, configured = isReminderChannelConfigured() } = {}) {
+  if (!configured) return { sent: 0, failed: 0, deferred: 0 };
+  let sent = 0; let failed = 0; let deferred = 0;
+  for (const rec of records(db)) {
+    if (rec.completedAt || rec.nudgedAt || !rec.sentAt) continue;
+    const since = now - Date.parse(rec.sentAt);
+    if (!(since >= FOLLOW_UP_NUDGE_DAYS * DAY && since <= (FOLLOW_UP_NUDGE_DAYS + MAX_LATE_DAYS) * DAY)) continue;
+    const user = db.data.users.find((u) => u.id === rec.userId);
+    if (!mailable(user)) continue;
+    const sub = db.data.submissions.find((s) => s.id === rec.courseSubmissionId);
+    if (!sub || !sub.result?.course?.followUpConsent) continue; // 已撤回同意就不再提醒
+    const mail = buildMail(user, sub, rec.stage);
+    const res = await send({ to: user.email, subject: `【提醒】${mail.subject}`, text: `${mail.text}` });
+    if (res.ok) { rec.nudgedAt = new Date(now).toISOString(); sent += 1; } else if (res.deferred) deferred += 1; else failed += 1;
+  }
+  if (sent > 0) db.persist();
+  return { sent, failed, deferred };
 }
 
 /** 這位學員的追蹤狀態：沒有同意或沒填過課後問卷時回空陣列。 */

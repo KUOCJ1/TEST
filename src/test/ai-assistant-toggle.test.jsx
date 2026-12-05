@@ -5,7 +5,7 @@ import ProfilePage from '../survey/profile/ProfilePage.jsx';
 // 學員可在個人設定關閉 AI 小幫手（preferences.aiAssistant === false 即關閉）。
 const auth = vi.hoisted(() => ({ value: {} }));
 vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => auth.value }));
-vi.mock('../survey/api/client', () => ({ api: { assessments: async () => [], exportMyData: vi.fn() } }));
+vi.mock('../survey/api/client', () => ({ api: { assessments: async () => [], exportMyData: vi.fn(), lineStatus: async () => ({ enabled: false, linked: false }) } }));
 vi.mock('../survey/pwa/InstallPrompt.jsx', () => ({ default: () => null }));
 
 describe('個人設定：AI 小幫手開關', () => {

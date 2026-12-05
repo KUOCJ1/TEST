@@ -38,6 +38,44 @@ function Toggle({ checked, onChange, label, hint }) {
   );
 }
 
+// LINE 提醒（預設停用：伺服器沒設定 LINE 官方帳號時整張卡片不出現）。
+// 綁定方式：按「產生綁定碼」→ 把 8 碼傳給官方帳號；提醒改走 LINE，每週最多 1 則。
+function LineCard() {
+  const [status, setStatus] = useState(null);
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { Promise.resolve().then(() => api.lineStatus()).then(setStatus).catch(() => setStatus(null)); }, []);
+  if (!status?.enabled) return null;
+  const createCode = async () => {
+    setMsg('');
+    try { const d = await api.lineCreateCode(); setCode(d.code); } catch (e) { setMsg(e.message || '產生失敗'); }
+  };
+  const refresh = async () => { try { setStatus(await api.lineStatus()); setCode(''); } catch { /* 維持現狀 */ } };
+  const unlink = async () => {
+    setMsg('');
+    try { await api.lineUnlink(); setStatus({ ...status, linked: false }); setCode(''); } catch (e) { setMsg(e.message || '解除失敗'); }
+  };
+  return (
+    <Card title="LINE 提醒" desc="把學習提醒改成傳到 LINE（和 Email 擇一，每週最多 1 則）。你的 LINE 帳號識別碼只用來傳提醒，解除綁定就會刪除。">
+      {status.linked ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-slate-600">已綁定 LINE，提醒會傳到那裡。</span>
+          <button type="button" className="btn-secondary btn-sm" onClick={unlink}>解除綁定</button>
+        </div>
+      ) : code ? (
+        <div className="space-y-2 text-sm text-slate-600">
+          <p>請在 10 分鐘內，把這組綁定碼傳給榕光評測的 LINE 官方帳號：</p>
+          <p className="text-2xl font-bold tracking-widest text-ink-700" aria-label={`綁定碼 ${code.split('').join(' ')}`}>{code}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={refresh}>我已傳送</button>
+        </div>
+      ) : (
+        <button type="button" className="btn-secondary btn-sm" onClick={createCode}>產生綁定碼</button>
+      )}
+      {msg && <p role="alert" className="mt-2 text-sm text-red-600">{msg}</p>}
+    </Card>
+  );
+}
+
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
   const prefs = user.preferences ?? {};
@@ -172,7 +210,7 @@ export default function ProfilePage() {
           以為關掉就收不到任何信、或關了還收到催交信覺得設定壞了。 */}
       <Card
         title="通知偏好"
-        desc={`以 Email 寄到你的註冊信箱（${user.email}）。教練寄給全班的課前／課後作答提醒屬課程通知，不受這裡的設定影響。`}
+        desc={`以 Email 寄到你的註冊信箱（${user.email}）。平台的自動提醒每週最多寄 1 則（多項提醒同時到期會依序延後）。教練寄給全班的課前／課後作答提醒屬課程通知，不受這裡的設定影響。`}
       >
         <Toggle
           label="評測提醒"
@@ -187,6 +225,8 @@ export default function ProfilePage() {
           onChange={(v) => savePref({ notifyComment: v })}
         />
       </Card>
+
+      <LineCard />
 
       {/* AI 小幫手會把你正在看的評測結果摘要（分數、構面）傳給第三方 AI 服務（OpenRouter）。關掉後前端不顯示、伺服器也拒絕。 */}
       <Card

@@ -12,6 +12,7 @@ import MemberInvitesPanel from './MemberInvitesPanel';
 import MemberScreeningPanel from './MemberScreeningPanel';
 import { parseRoster } from '../utils/roster';
 import { CourseSurveyToggle } from './CourseSurveyPanel';
+import AutoRemindToggle from './AutoRemindToggle';
 
 /**
  * 掃碼報到的保護（客戶專案）：人數上限與限定 Email 網域。額滿或網域不符的人，註冊時就會被擋下並說明原因，
@@ -191,6 +192,8 @@ export default function GroupSettingsSection({
       <JoinSafeguards group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} />
 
       <CourseSurveyToggle group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} />
+
+      <AutoRemindToggle group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} />
 
       <div className="rounded-xl border border-brass-200 bg-brass-50/50 p-4">
         <h3 className="mb-3 flex items-center gap-1.5 font-semibold text-brass-600">

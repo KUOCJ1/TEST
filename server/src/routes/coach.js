@@ -24,6 +24,7 @@ import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench } from '../lib/coachWorkbench.js';
+import { groupReminderSummary } from '../lib/reminders.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
 
@@ -207,6 +208,8 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       coachName: req.user.name,
       memberIds: [],
       exclusive: exclusive === true,
+      // 自動提醒（作答期限、lib/autoReminders.js）：新班級預設開啟；既有班級沒有這個欄位＝關閉，教練自己決定。
+      autoRemind: true,
       ...(template && { templateId: template.id, extraAssessmentIds: sanitizeExtraAssessmentIds(template.extraAssessmentIds) }),
       focusDimensionIds: sanitizeFocusDimensionIds(focusDimensionIds),
       targetHeadcount: sanitizeTargetHeadcount(targetHeadcount),
@@ -265,7 +268,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       })
       .filter(Boolean);
     res.json({
-      group: { ...group, phase: getGroupPhase(group) },
+      group: { ...group, phase: getGroupPhase(group), reminderSummary: groupReminderSummary(db, group) },
       submissions: stripRaterDetails(memberSubs),
       // 班級與資料的一致性警告（例如成員有批次匯入的作答屬於別份評量）。
       warnings: groupWarnings(db.data, group),
@@ -370,7 +373,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (groups[idx].coachId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: '無權限' });
     }
-    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds } = req.body ?? {};
+    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, autoRemind, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds } = req.body ?? {};
     if ((name !== undefined && typeof name !== 'string') || (companyName !== undefined && typeof companyName !== 'string')) {
       return res.status(400).json({ error: '名稱格式不正確' });
     }
@@ -403,6 +406,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ...(companyName !== undefined && { companyName: companyName.trim() }),
       ...(assessmentId !== undefined && { assessmentId }),
       ...(exclusive !== undefined && { exclusive: exclusive === true }),
+      ...(autoRemind !== undefined && { autoRemind: autoRemind === true }),
       ...(extraAssessmentIds !== undefined && { extraAssessmentIds: sanitizeExtraAssessmentIds(extraAssessmentIds) }),
       // 邀請信的自訂主旨與內文（見 lib/inviteMail.js）：空字串＝改回預設的信。
       // 報到限制（掃碼報到的保護，見 lib/joinCode.js）：人數上限（null＝不限）與限定 Email 網域（空陣列＝不限）。
@@ -424,6 +428,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ...(endDate !== undefined && isISODate(endDate) && { endDate: endDate ?? null }),
       updatedAt: new Date().toISOString(),
     };
+    if (autoRemind !== undefined) auditLog(req, 'set_group_auto_remind', { groupId: groups[idx].id, groupName: groups[idx].name, autoRemind: groups[idx].autoRemind });
     if (extraAssessmentIds !== undefined) auditLog(req, 'set_group_extra_assessments', { groupId: groups[idx].id, groupName: groups[idx].name, extraAssessmentIds: groups[idx].extraAssessmentIds });
     db.persist();
     res.json({ group: { ...groups[idx], phase: getGroupPhase(groups[idx]) }, invitedIds });

@@ -90,6 +90,9 @@ export function purgeUser(db, user) {
     if ((g.excludedUserIds ?? []).includes(id)) g.excludedUserIds = g.excludedUserIds.filter((m) => m !== id);
   }
   db.data.learningResourceClicks = (db.data.learningResourceClicks ?? []).filter((c) => c.userId !== id);
+  // 提醒紀錄與 LINE 綁定碼（lib/reminders.js、routes/line.js）：只屬於本人，一併刪除。
+  db.data.reminderLog = (db.data.reminderLog ?? []).filter((r) => r.userId !== id);
+  db.data.lineLinkCodes = (db.data.lineLinkCodes ?? []).filter((c) => c.userId !== id);
   for (const s of db.data.coachingSessions ?? []) {
     if ((s.participantIds ?? []).includes(id)) s.participantIds = s.participantIds.filter((m) => m !== id);
     if ((s.remindedIds ?? []).includes(id)) s.remindedIds = s.remindedIds.filter((m) => m !== id);
@@ -129,6 +132,7 @@ export function exportUserData(db, user) {
       activeDays: user.activeDays ?? [],
       emailVerifiedAt: user.emailVerifiedAt ?? null,
       trial: Boolean(user.trial), trialEndedAt: user.trialEndedAt ?? null,
+      lineLinked: Boolean(user.line?.userId), lineLinkedAt: user.line?.linkedAt ?? null,
       deletionScheduledFor: user.deletionScheduledFor ?? null,
     },
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]
@@ -147,6 +151,8 @@ export function exportUserData(db, user) {
     }),
     goals: all('goals').filter((g) => g.userId === id).map(({ userId, ...g }) => g),
     practice: user.practice ?? null,
+    // 平台自動寄給你的提醒：只有類型、管道與時間，沒有內容。
+    reminders: (db.data.reminderLog ?? []).filter((r) => r.userId === id).map(({ kind, channel, at }) => ({ kind, channel, at })),
     readingList: all('readingList').filter((r) => r.userId === id).map(({ userId, ...r }) => r),
     courseFollowUps: all('courseFollowUps').filter((r) => r.userId === id).map(({ userId, ...r }) => r),
     // DISC 風格對照：和誰對照（對方姓名與建立時間）；對方的風格屬於對方的資料，不含在這裡。

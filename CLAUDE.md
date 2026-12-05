@@ -156,6 +156,13 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
 - 教練帶人指南（Sprint 47）：`coach/CoachingGuide.jsx`（在 `MemberDrawer`），文字在 `data/coaching-guide.js`（每個構面帶人重點＋3 個提問，**新增構面要補**，有測試）；盲點只用 `build360Report` 的 `blind`（他評不足時自然為空），不得顯示個別評分者。
 
+## 自動提醒中樞與 LINE（Sprint 49，2026-12）
+
+- `server/src/lib/reminders.js`：所有自動提醒的共同出口。**新增任何自動提醒都要用 `createSender(kind)`（`senderFactory`）寄，不要直接 `sendMail`**，才會吃到「每人每 7 天 1 則」與 LINE／Email 通道選擇；在 `server.js` 的 `steps` 陣列裡排位置（順序＝優先順序）。交易型通知（教練新評語、會後反思、教練手動催交）刻意不走這裡。
+- 新提醒在 `lib/autoReminders.js`（班級作答期限、選目標、360° 評分者）與 `lib/courseFollowUp.js`（`sendFollowUpNudges`）。班級開關 `group.autoRemind`（新班級預設 true、舊班級 undefined＝關閉）；教練只拿 `groupReminderSummary` 的次數。**360° 提醒只能寄給評分者本人，不可寄給受評者**（會洩漏誰完成了）。
+- `reminderLog` 與 `lineLinkCodes` 是屬於使用者的集合：已加進帳號刪除（purge）與下載資料；`user.line = { userId, linkedAt }` 同理。
+- LINE（`lib/line.js`、`routes/line.js`）預設停用，env 兩個值齊全才啟用；webhook 用 `req.rawBody` 驗簽（`app.js` 的 `express.json verify` 只對 `/api/line/webhook` 保留）。**啟用前先改隱私權政策並升 `POLICY_VERSION`（前後端各一份）**。
+
 ## 邀請制入班（Sprint 19）
 
 - 後台匯入 Email → 每位未註冊者一筆 `memberInvites`（`server/src/lib/memberInvites.js`；10 碼碼、14 天、單次、綁定 Email）。連結 `?invite=碼`；註冊／登入帶 `inviteCode`，或登入後 `POST /api/invites/redeem`。規格：`docs/onboarding-invitations-spec.md`。

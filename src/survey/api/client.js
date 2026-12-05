@@ -195,6 +195,9 @@ export const api = {
   // 課後四週微練習（Sprint 38，僅本人）
   // 本人的資料權利（Sprint 39）：下載我的資料（JSON）、申請刪除帳號（7 天內可取消）
   exportMyData: () => request('/me/export'),
+  lineStatus: () => request('/me/line'),
+  lineCreateCode: () => request('/me/line/code', { method: 'POST' }),
+  lineUnlink: () => request('/me/line', { method: 'DELETE' }),
   requestDeletion: (password) => request('/me/deletion', { method: 'POST', body: { password } }).then((d) => d.user),
   cancelDeletion: () => request('/me/deletion/cancel', { method: 'POST' }).then((d) => d.user),
   // 教練會談與會後反思（Sprint 40）

@@ -9,6 +9,7 @@
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mailer.js';
 import { practiceWeek, isPracticeActive, PRACTICE_WEEKS } from '../routes/practice.js';
 import { dueReflectionReminders } from './coaching.js';
+import { isReminderChannelConfigured } from './reminders.js';
 
 // 同一份作答的評語在這段時間內反覆修改只通知一次：教練常常存了又改。
 export const COMMENT_NOTIFY_COOLDOWN_MS = 60 * 60 * 1000;
@@ -26,7 +27,7 @@ const footer = (toggleName) =>
  *
  * @returns {Promise<{sent:number, failed:number}>}
  */
-export async function sendDueRetestReminders(db, { now = Date.now(), send = sendMail, configured = isMailConfigured() } = {}) {
+export async function sendDueRetestReminders(db, { now = Date.now(), send = sendMail, configured = isReminderChannelConfigured() } = {}) {
   if (!configured) return { sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;
@@ -77,7 +78,7 @@ export async function sendDueRetestReminders(db, { now = Date.now(), send = send
 export const GOAL_NUDGE_DAYS = [3, 10, 24];
 const DAY_MS = 86400000;
 
-export async function sendGoalNudges(db, { now = Date.now(), send = sendMail, configured = isMailConfigured() } = {}) {
+export async function sendGoalNudges(db, { now = Date.now(), send = sendMail, configured = isReminderChannelConfigured() } = {}) {
   if (!configured) return { sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;
@@ -171,7 +172,7 @@ export async function notifyNewComment(db, submission, coachName, { now = Date.n
  * 學員自己開啟才會有（user.practice）；結束（stoppedAt）或關閉「評測提醒」就不寄。每週只寄一次（nudgesSent）。
  * 第 1 週不寄：開啟的當下畫面上就看得到。
  */
-export async function sendPracticeNudges(db, { now = Date.now(), send = sendMail, configured = isMailConfigured() } = {}) {
+export async function sendPracticeNudges(db, { now = Date.now(), send = sendMail, configured = isReminderChannelConfigured() } = {}) {
   if (!configured) return { sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;

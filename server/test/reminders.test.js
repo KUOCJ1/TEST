@@ -1,201 +1,190 @@
-import { test, describe, beforeEach, afterEach } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import request from 'supertest';
-import { randomUUID } from 'node:crypto';
-import nodemailer from 'nodemailer';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
-import { REMINDER_COOLDOWN_MS } from '../src/routes/coach.js';
+import { createReminderSender, senderFactory, groupReminderSummary, REMINDER_CAP_MS } from '../src/lib/reminders.js';
+import { sendGroupDeadlineReminders, sendNoGoalNudges, sendRaterNudges, groupMoments } from '../src/lib/autoReminders.js';
+import { sendFollowUpNudges } from '../src/lib/courseFollowUp.js';
+import { verifyLineSignature } from '../src/lib/line.js';
 
-// 教練「寄送提醒信」（Sprint 6 驗收條件 6.5、6.6）。
+const DAY = 86400000;
+const NOW = Date.parse('2026-12-10T04:00:00Z');
+const iso = (t) => new Date(t).toISOString();
 
-const JWT_SECRET = 'test-secret-please-change';
-const SMTP_KEYS = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'APP_URL'];
-let saved;
-beforeEach(() => {
-  saved = Object.fromEntries(SMTP_KEYS.map((k) => [k, process.env[k]]));
-  process.env.SMTP_HOST = 'smtp.example.com';
-  process.env.SMTP_USER = 'bot@example.com';
-  process.env.SMTP_PASS = 'secret';
-  process.env.APP_URL = 'https://assess.test';
-});
-afterEach(() => {
-  for (const k of SMTP_KEYS) {
-    if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
-  }
-});
-
-function user(name, email, role = 'user') {
-  return { id: randomUUID(), name, email, role, createdAt: new Date().toISOString() };
-}
-
-function submission(userId, groupId, phase) {
-  return {
-    id: randomUUID(), userId, rateeId: userId, raterType: 'self', assessmentId: 'ai-competency',
-    groupId, phase, createdAt: new Date().toISOString(), answers: {}, result: { total: 100 },
-  };
-}
-
-/**
- * 一個進行中的班：三位成員（done 已做課前、todo1/todo2 還沒做）＋可選的受邀者。
- */
-async function setupClass({ startDate = new Date(Date.now() - 86400000).toISOString(), invitees = [] } = {}) {
+function setup() {
   const db = createDb(':memory:');
-  const coach = { ...user('王教練', 'coach@b.co', 'coach'), passwordHash: await hashPassword('abcdef12') };
-  const other = { ...user('李教練', 'other@b.co', 'coach'), passwordHash: await hashPassword('abcdef12') };
-  const done = user('已完成', 'done@b.co');
-  const todo1 = user('小明', 'ming@b.co');
-  const todo2 = user('小華', 'hua@b.co');
-  db.data.users.push(coach, other, done, todo1, todo2);
-  const group = {
-    id: randomUUID(), name: 'AI 實戰班', companyName: '榕耀', assessmentId: 'ai-competency',
-    coachId: coach.id, coachName: coach.name, memberIds: [done.id, todo1.id, todo2.id],
-    pendingMembers: [], startDate, endDate: null, publishedAt: null, joinCode: 'ABC123',
-  };
-  db.data.groups.push(group);
-  // 還沒註冊的受邀者（邀請制，Sprint 19）：各有專屬邀請碼。
-  invitees.forEach((p, i) => db.data.memberInvites.push({
-    id: randomUUID(), groupId: group.id, email: p.email, name: p.name, code: `INVITECODE${i}`, status: 'invited',
-    expiresAt: new Date(Date.now() + 864e5).toISOString(), createdBy: coach.id, createdAt: new Date().toISOString(), sendCount: 0,
-  }));
-  db.data.submissions.push(submission(done.id, group.id, 'pre'));
-
-  const app = createApp({ db, jwtSecret: JWT_SECRET });
-  const login = async (email) => {
-    const agent = request.agent(app);
-    await agent.post('/api/auth/login').send({ email, password: 'abcdef12' });
-    return agent;
-  };
-  return { db, app, group, users: { done, todo1, todo2 }, coachAgent: await login('coach@b.co'), otherAgent: await login('other@b.co') };
+  const mk = (id, extra = {}) => { const u = { id, name: id, email: `${id}@example.com`, role: 'user', ...extra }; db.data.users.push(u); return u; };
+  return { db, mk };
 }
+const fakeMail = () => { const sent = []; const fn = async (m) => { sent.push(m); return { ok: true }; }; fn.sent = sent; return fn; };
 
-function mockSmtp(t, { failFor = [] } = {}) {
-  const sent = [];
-  t.mock.method(console, 'log', () => {}); // auditLog
-  t.mock.method(console, 'error', () => {});
-  t.mock.method(nodemailer, 'createTransport', () => ({
-    sendMail: async (msg) => {
-      if (failFor.includes(msg.to)) throw new Error('550 mailbox unavailable');
-      sent.push(msg);
-    },
-  }));
-  return sent;
-}
-
-describe('POST /api/coach/groups/:id/remind', () => {
-  test('只寄給課前還沒完成的成員（含尚未加入的受邀者），一人一封、內容個人化；受邀者附專屬邀請連結', async (t) => {
-    const { group, coachAgent } = await setupClass({ invitees: [{ name: '新同學', email: 'new@b.co' }] });
-    const sent = mockSmtp(t);
-
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 200);
-    assert.equal(res.body.phase, 'pre');
-    assert.equal(res.body.sent, 3);
-    assert.deepEqual(res.body.failed, []);
-    assert.ok(res.body.group.lastReminderSentAt);
-
-    assert.deepEqual(sent.map((m) => m.to).sort(), ['hua@b.co', 'ming@b.co', 'new@b.co']);
-    const ming = sent.find((m) => m.to === 'ming@b.co');
-    assert.match(ming.subject, /AI 實戰班.*課前/);
-    assert.match(ming.text, /小明 您好/);
-    assert.match(ming.text, /https:\/\/assess\.test\/\?join=ABC123/);
-    assert.match(ming.text, /王教練/);
-    // 還沒加入的人收到的是他自己的邀請連結（不是班級報到連結）。
-    const invitee = sent.find((m) => m.to === 'new@b.co');
-    assert.match(invitee.text, /https:\/\/assess\.test\/\?invite=INVITECODE0/);
-    assert.doesNotMatch(invitee.text, /\?join=/);
+describe('提醒中樞：每人每週最多 1 則', () => {
+  test('同一人 7 天內第二則延後；7 天後可再寄；紀錄只有類型與時間', async () => {
+    const { db, mk } = setup(); mk('a');
+    const mail = fakeMail();
+    const send = createReminderSender(db, { kind: 'x', now: NOW, send: mail, mailConfigured: true, lineConfigured: false });
+    assert.equal((await send({ to: 'a@example.com', subject: 's', text: 't' })).ok, true);
+    const second = await send({ to: 'a@example.com', subject: 's2', text: 't' });
+    assert.equal(second.ok, false); assert.equal(second.deferred, true);
+    assert.equal(mail.sent.length, 1);
+    const later = createReminderSender(db, { kind: 'x', now: NOW + REMINDER_CAP_MS + 1, send: mail, mailConfigured: true, lineConfigured: false });
+    assert.equal((await later({ to: 'a@example.com', subject: 's3', text: 't' })).ok, true);
+    assert.deepEqual(Object.keys(db.data.reminderLog[0]).sort(), ['at', 'channel', 'id', 'kind', 'ref', 'userId']);
   });
 
-  test('全員課前都完成後改催課後，只寄給課前已完成、課後還沒做的人', async (t) => {
-    const { db, group, users, coachAgent } = await setupClass();
-    db.data.submissions.push(
-      submission(users.todo1.id, group.id, 'pre'),
-      submission(users.todo2.id, group.id, 'pre'),
-      submission(users.done.id, group.id, 'post'),
-    );
-    const sent = mockSmtp(t);
-
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.body.phase, 'post');
-    assert.deepEqual(sent.map((m) => m.to).sort(), ['hua@b.co', 'ming@b.co']);
-    assert.match(sent[0].subject, /課後/);
+  test('已綁定 LINE 且已設定 → 走 LINE，不寄信；對方封鎖（UNREACHABLE）→ 解除綁定並改寄 Email', async () => {
+    const { db, mk } = setup(); const u = mk('a', { line: { userId: 'Uline1' } });
+    const mail = fakeMail(); const pushed = [];
+    const ok = createReminderSender(db, { kind: 'x', now: NOW, send: mail, pushImpl: async (to, text) => { pushed.push({ to, text }); return { ok: true }; }, mailConfigured: true, lineConfigured: true });
+    assert.equal((await ok({ to: 'a@example.com', subject: '標題', text: '內文\n（不想再收到這類提醒？…）' })).channel, 'line');
+    assert.equal(mail.sent.length, 0); assert.equal(pushed[0].to, 'Uline1'); assert.ok(!pushed[0].text.includes('不想再收到'));
+    db.data.reminderLog = [];
+    const blocked = createReminderSender(db, { kind: 'x', now: NOW, send: mail, pushImpl: async () => ({ ok: false, code: 'UNREACHABLE' }), mailConfigured: true, lineConfigured: true });
+    assert.equal((await blocked({ to: 'a@example.com', subject: 's', text: 't' })).ok, true);
+    assert.equal(mail.sent.length, 1); assert.equal(u.line, undefined);
   });
 
-  test('1 小時內再按一次回 429 並附剩餘秒數，不會重複寄', async (t) => {
-    const { group, coachAgent } = await setupClass();
-    const sent = mockSmtp(t);
-    await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    const again = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(again.status, 429);
-    assert.equal(again.body.code, 'REMINDER_COOLDOWN');
-    assert.ok(again.body.retryAfterSeconds > 0 && again.body.retryAfterSeconds <= REMINDER_COOLDOWN_MS / 1000);
-    assert.equal(sent.length, 2, '第二次不該再寄');
+  test('申請刪除帳號的等待期間不寄', async () => {
+    const { db, mk } = setup(); mk('a', { deletionScheduledFor: iso(NOW + DAY) });
+    const res = await createReminderSender(db, { kind: 'x', now: NOW, send: fakeMail(), mailConfigured: true })({ to: 'a@example.com', subject: 's', text: 't' });
+    assert.equal(res.ok, false); assert.equal(db.data.reminderLog?.length ?? 0, 0);
+  });
+});
+
+describe('班級作答期限提醒', () => {
+  const group = (extra = {}) => ({ id: 'g1', name: '示範班', assessmentId: 'ai-competency', memberIds: ['a', 'b', 'c', 'd'], startDate: iso(NOW - 3 * DAY), endDate: iso(NOW + 10 * DAY), autoRemind: true, ...extra });
+
+  test('只提醒還沒作答的成員；已作答、關閉通知偏好、被排除的不寄；同節點不重複', async () => {
+    const { db, mk } = setup();
+    mk('a'); mk('b'); mk('c', { preferences: { notifyAssessment: false } }); mk('d');
+    db.data.groups.push(group({ excludedUserIds: ['d'] }));
+    db.data.submissions.push({ id: 's1', userId: 'b', groupId: 'g1', assessmentId: 'ai-competency', raterType: 'self', createdAt: iso(NOW - DAY) });
+    const mail = fakeMail();
+    const factory = senderFactory(db, { now: NOW, send: mail, mailConfigured: true, lineConfigured: false });
+    const r1 = await sendGroupDeadlineReminders(db, { now: NOW, createSender: factory, configured: true });
+    assert.equal(r1.sent, 1); assert.deepEqual(mail.sent.map((m) => m.to), ['a@example.com']);
+    const r2 = await sendGroupDeadlineReminders(db, { now: NOW + 5 * DAY, createSender: senderFactory(db, { now: NOW + 5 * DAY, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(r2.sent, 0, '下一個節點（截止前 3 天）還沒到，且 a 已在本節點提醒過');
   });
 
-  test('冷卻時間過了可以再寄', async (t) => {
-    const { db, group, coachAgent } = await setupClass();
-    mockSmtp(t);
-    db.data.groups[0].lastReminderSentAt = new Date(Date.now() - REMINDER_COOLDOWN_MS - 1000).toISOString();
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 200);
+  test('沒有 autoRemind（既有班級）或已過截止日就不寄', async () => {
+    const { db, mk } = setup(); mk('a');
+    db.data.groups.push(group({ autoRemind: undefined }), group({ id: 'g2', endDate: iso(NOW - DAY), autoRemind: true }));
+    const mail = fakeMail();
+    const r = await sendGroupDeadlineReminders(db, { now: NOW, createSender: senderFactory(db, { now: NOW, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(r.sent, 0); assert.equal(mail.sent.length, 0);
   });
 
-  test('全部寄送失敗（通常是 SMTP 設定錯）時不進冷卻，修好後可以馬上重試', async (t) => {
-    const { db, group, coachAgent } = await setupClass();
-    mockSmtp(t, { failFor: ['ming@b.co', 'hua@b.co'] });
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 200);
-    assert.equal(res.body.sent, 0);
-    assert.deepEqual(res.body.failed.sort(), ['hua@b.co', 'ming@b.co']);
-    assert.equal(db.data.groups[0].lastReminderSentAt, undefined);
+  test('節點：開班第 2 天、截止前 3 天、截止前 1 天；教練只看到次數', async () => {
+    const g = group();
+    assert.deepEqual(groupMoments(g).map((m) => m.key), ['start+2', 'end-3', 'end-1']);
+    const { db, mk } = setup(); mk('a'); db.data.groups.push(g);
+    await sendGroupDeadlineReminders(db, { now: NOW, createSender: senderFactory(db, { now: NOW, send: fakeMail(), mailConfigured: true }), configured: true });
+    const sum = groupReminderSummary(db, g);
+    assert.deepEqual(sum, { enabled: true, sent: 1, lastAt: iso(NOW) });
+  });
+});
+
+describe('做完沒設目標、360° 評分者、追蹤再提醒', () => {
+  test('做完滿 3 天沒目標 → 提醒一次；有目標、試用帳號、太新的不寄', async () => {
+    const { db, mk } = setup(); mk('a'); mk('b'); mk('t', { trial: true }); mk('n');
+    for (const id of ['a', 'b', 't']) db.data.submissions.push({ id: `s-${id}`, userId: id, assessmentId: 'ai-competency', raterType: 'self', createdAt: iso(NOW - 4 * DAY) });
+    db.data.submissions.push({ id: 's-n', userId: 'n', assessmentId: 'ai-competency', raterType: 'self', createdAt: iso(NOW - DAY) });
+    db.data.goals.push({ id: 'g', userId: 'b', assessmentId: 'ai-competency', text: 'x', createdAt: iso(NOW) });
+    const mail = fakeMail();
+    const r = await sendNoGoalNudges(db, { now: NOW, createSender: senderFactory(db, { now: NOW, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(r.sent, 1); assert.equal(mail.sent[0].to, 'a@example.com');
   });
 
-  test('部分失敗時回報失敗名單，成功的仍進冷卻', async (t) => {
-    const { db, group, coachAgent } = await setupClass();
-    mockSmtp(t, { failFor: ['hua@b.co'] });
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.body.sent, 1);
-    assert.deepEqual(res.body.failed, ['hua@b.co']);
-    assert.ok(db.data.groups[0].lastReminderSentAt);
+  test('360° 評分者：第 3 天提醒還沒評的人；已評、已撤回不寄；受評者不會收到任何提醒', async () => {
+    const { db, mk } = setup(); mk('ratee'); mk('r1'); mk('r2'); mk('r3');
+    db.data.groups.push({ id: 'g1', name: '班', memberIds: ['ratee', 'r1', 'r2', 'r3'], endDate: iso(NOW + 5 * DAY) });
+    const inv = (id, raterUserId, extra = {}) => ({ id, groupId: 'g1', rateeId: 'ratee', raterUserId, raterType: 'peer', createdAt: iso(NOW - 4 * DAY), status: 'active', usedPhases: [], ...extra });
+    db.data.raterInvites = [inv('i1', 'r1'), inv('i2', 'r2', { usedPhases: ['pre'] }), inv('i3', 'r3', { status: 'revoked' })];
+    const mail = fakeMail();
+    const r = await sendRaterNudges(db, { now: NOW, createSender: senderFactory(db, { now: NOW, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(r.sent, 1); assert.deepEqual(mail.sent.map((m) => m.to), ['r1@example.com']);
+    assert.ok(!mail.sent.some((m) => m.to === 'ratee@example.com'));
   });
 
-  test('沒有人需要提醒時回 sent:0，不進冷卻', async (t) => {
-    const { db, group, users, coachAgent } = await setupClass();
-    for (const u of [users.todo1, users.todo2]) db.data.submissions.push(submission(u.id, group.id, 'pre'));
-    for (const u of Object.values(users)) db.data.submissions.push(submission(u.id, group.id, 'post'));
-    const sent = mockSmtp(t);
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 200);
-    assert.equal(res.body.sent, 0);
-    assert.equal(sent.length, 0);
-    assert.equal(db.data.groups[0].lastReminderSentAt, undefined);
+  test('課後追蹤信寄出滿 7 天還沒填 → 再提醒一次；已填、已撤回同意不寄', async () => {
+    const { db, mk } = setup(); mk('a'); mk('b'); mk('c');
+    const sub = (id, consent) => ({ id: `cs-${id}`, userId: id, createdAt: iso(NOW - 40 * DAY), result: { course: { followUpConsent: consent } } });
+    db.data.submissions.push(sub('a', true), sub('b', true), sub('c', false));
+    const rec = (id, extra = {}) => ({ id: `r-${id}`, userId: id, courseSubmissionId: `cs-${id}`, stage: 30, sentAt: iso(NOW - 8 * DAY), completedAt: null, ...extra });
+    db.data.courseFollowUps = [rec('a'), rec('b', { completedAt: iso(NOW - DAY) }), rec('c')];
+    const mail = fakeMail();
+    const r = await sendFollowUpNudges(db, { now: NOW, send: createReminderSender(db, { kind: 'f', now: NOW, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(r.sent, 1); assert.equal(mail.sent[0].to, 'a@example.com');
+    const again = await sendFollowUpNudges(db, { now: NOW + 2 * DAY, send: createReminderSender(db, { kind: 'f', now: NOW + 2 * DAY, send: mail, mailConfigured: true }), configured: true });
+    assert.equal(again.sent, 0, '只提醒一次');
+  });
+});
+
+describe('LINE 綁定', () => {
+  const SECRET = 'line-secret'; 
+  const sign = (body) => crypto.createHmac('sha256', SECRET).update(body).digest('base64');
+
+  async function boot() {
+    process.env.LINE_CHANNEL_ACCESS_TOKEN = 'tok'; process.env.LINE_CHANNEL_SECRET = SECRET;
+    const db = createDb(':memory:');
+    db.data.users.push({ id: 'u1', name: '學員', email: 'u@b.co', role: 'user', passwordHash: await hashPassword('abcdef12') });
+    const agent = request.agent(createApp({ db, jwtSecret: 'test-secret-please-change' }));
+    await agent.post('/api/auth/login').send({ email: 'u@b.co', password: 'abcdef12' });
+    return { db, agent };
+  }
+  const cleanup = () => { delete process.env.LINE_CHANNEL_ACCESS_TOKEN; delete process.env.LINE_CHANNEL_SECRET; };
+
+  test('簽章驗證：正確通過、錯誤或缺少都拒絕', () => {
+    const body = Buffer.from('{"events":[]}');
+    assert.equal(verifyLineSignature(body, sign(body), SECRET), true);
+    assert.equal(verifyLineSignature(body, sign(Buffer.from('x')), SECRET), false);
+    assert.equal(verifyLineSignature(body, '', SECRET), false);
+    assert.equal(verifyLineSignature(null, 'x', SECRET), false);
   });
 
-  test('未設定 SMTP 時回 503 CONFIG_ERROR，完全不嘗試寄信', async (t) => {
-    const { group, coachAgent } = await setupClass();
-    delete process.env.SMTP_HOST;
-    const create = t.mock.method(nodemailer, 'createTransport', () => { throw new Error('不該被呼叫'); });
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 503);
-    assert.equal(res.body.code, 'CONFIG_ERROR');
-    assert.equal(create.mock.callCount(), 0);
+  test('未設定 LINE：狀態為停用、不能產生綁定碼、webhook 404', async () => {
+    cleanup();
+    const db = createDb(':memory:');
+    db.data.users.push({ id: 'u1', name: '學員', email: 'u@b.co', role: 'user', passwordHash: await hashPassword('abcdef12') });
+    const agent = request.agent(createApp({ db, jwtSecret: 'test-secret-please-change' }));
+    await agent.post('/api/auth/login').send({ email: 'u@b.co', password: 'abcdef12' });
+    assert.equal((await agent.get('/api/me/line')).body.enabled, false);
+    assert.equal((await agent.post('/api/me/line/code')).status, 503);
+    assert.equal((await request(createApp({ db, jwtSecret: 'x' })).post('/api/line/webhook').send({ events: [] })).status, 404);
   });
 
-  test('不在施測期間（尚未開始）時回 409，不寄信', async (t) => {
-    const { group, coachAgent } = await setupClass({ startDate: null });
-    const sent = mockSmtp(t);
-    const res = await coachAgent.post(`/api/coach/groups/${group.id}/remind`);
-    assert.equal(res.status, 409);
-    assert.equal(res.body.code, 'NOT_IN_PROGRESS');
-    assert.equal(sent.length, 0);
+  test('產生綁定碼 → 傳給官方帳號（驗簽）→ 綁定；碼只能用一次；解除會刪除 userId', async () => {
+    const { db, agent } = await boot();
+    try {
+      const { code } = (await agent.post('/api/me/line/code')).body;
+      assert.match(code, /^[A-Z2-9]{8}$/);
+      const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
+      const body = JSON.stringify({ events: [{ type: 'message', replyToken: 'rt', source: { userId: 'Uabc' }, message: { type: 'text', text: ` ${code.toLowerCase()} ` } }] });
+      const bad = await request(app).post('/api/line/webhook').set('Content-Type', 'application/json').set('x-line-signature', 'nope').send(body);
+      assert.equal(bad.status, 401);
+      assert.equal(db.data.users[0].line, undefined);
+      const good = await request(app).post('/api/line/webhook').set('Content-Type', 'application/json').set('x-line-signature', sign(body)).send(body);
+      assert.equal(good.status, 200);
+      assert.equal(db.data.users[0].line.userId, 'Uabc');
+      assert.equal(db.data.lineLinkCodes.length, 0, '一次性');
+      assert.equal((await agent.get('/api/me/line')).body.linked, true);
+      assert.equal((await agent.delete('/api/me/line')).status, 200);
+      assert.equal(db.data.users[0].line, undefined);
+    } finally { cleanup(); }
   });
 
-  test('非本班教練回 403；班級不存在回 404', async (t) => {
-    const { group, otherAgent, coachAgent } = await setupClass();
-    const sent = mockSmtp(t);
-    assert.equal((await otherAgent.post(`/api/coach/groups/${group.id}/remind`)).status, 403);
-    assert.equal((await coachAgent.post('/api/coach/groups/nope/remind')).status, 404);
-    assert.equal(sent.length, 0);
+  test('對方封鎖官方帳號（unfollow）→ 自動解除綁定', async () => {
+    const { db } = await boot();
+    try {
+      db.data.users[0].line = { userId: 'Ugone' };
+      const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
+      const body = JSON.stringify({ events: [{ type: 'unfollow', source: { userId: 'Ugone' } }] });
+      await request(app).post('/api/line/webhook').set('Content-Type', 'application/json').set('x-line-signature', sign(body)).send(body);
+      assert.equal(db.data.users[0].line, undefined);
+    } finally { cleanup(); }
   });
 });

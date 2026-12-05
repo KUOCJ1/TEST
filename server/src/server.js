@@ -6,7 +6,9 @@ import { checkAndAlert } from './lib/health.js';
 import { isMailConfigured } from './lib/mailer.js';
 import { sendDueRetestReminders, sendGoalNudges, sendPracticeNudges, sendReflectionReminders } from './lib/notifications.js';
 import { purgeDueDeletions } from './lib/accountDeletion.js';
-import { sendDueCourseFollowUps } from './lib/courseFollowUp.js';
+import { sendDueCourseFollowUps, sendFollowUpNudges } from './lib/courseFollowUp.js';
+import { senderFactory, pruneReminderLog } from './lib/reminders.js';
+import { sendGroupDeadlineReminders, sendNoGoalNudges, sendRaterNudges } from './lib/autoReminders.js';
 
 const PORT = Number(process.env.PORT) || 3001;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -95,56 +97,41 @@ if (HEALTH_CHECK_INTERVAL_MINUTES > 0) {
   runHealthWatch(); // 開機先跑一次，不必等第一個間隔
   setInterval(runHealthWatch, HEALTH_CHECK_INTERVAL_MINUTES * 60 * 1000).unref();
 }
-// ── 複測提醒信（Sprint 7 驗收條件 7.5）─────────────────────────
-// 每個目標只寄一次（goal.reviewReminderSentAt），所以排程頻率只影響「到期後多快
-// 寄出」，不會重複寄。預設每小時檢查一次，設成 0 可以關閉。
+// ── 自動提醒（Sprint 7、25、37、2026-12「學員互動機制」）────────────────
+// 全部依「優先順序」依序執行，並共用 lib/reminders.js 的規則：每位學員每 7 天最多 1 則（Email 或 LINE），
+// 超過就延後到下次排程（不記已寄）；順序越前面的越先用掉本週額度。預設每小時檢查一次，設成 0 可以關閉。
+// 會後反思提醒（教練會談的交件期限）屬交易型通知，不受每週上限影響。
 const NOTIFY_INTERVAL_MINUTES = Number(process.env.NOTIFY_INTERVAL_MINUTES ?? 60);
 if (NOTIFY_INTERVAL_MINUTES > 0) {
-  const runRetestReminders = () => {
-    sendDueRetestReminders(db)
-      .then(({ sent, failed }) => {
-        if (sent || failed) console.log(`[notify] 複測提醒：寄出 ${sent} 封、失敗 ${failed} 封`);
-      })
-      .catch((err) => console.error('[notify] 複測提醒失敗', err?.message ?? err));
+  let running = false;
+  const runAllReminders = async () => {
+    if (running) return; // 上一輪還沒跑完（寄信很慢）就跳過，避免重疊
+    running = true;
+    const createSender = senderFactory(db);
+    const steps = [
+      ['班級作答期限提醒', () => sendGroupDeadlineReminders(db, { createSender })],
+      ['複測提醒', () => sendDueRetestReminders(db, { send: createSender('retest') })],
+      ['課後追蹤信', () => sendDueCourseFollowUps(db, { send: createSender('course-follow-up') })],
+      ['課後追蹤再提醒', () => sendFollowUpNudges(db, { send: createSender('course-follow-up-nudge') })],
+      ['360° 評分者提醒', () => sendRaterNudges(db, { createSender })],
+      ['選目標提醒', () => sendNoGoalNudges(db, { createSender })],
+      ['目標回報提醒', () => sendGoalNudges(db, { send: createSender('goal-nudge') })],
+      ['微練習提醒', () => sendPracticeNudges(db, { send: createSender('practice-nudge') })],
+      ['會後反思提醒', () => sendReflectionReminders(db)],
+    ];
+    for (const [label, run] of steps) {
+      try {
+        const { sent = 0, failed = 0, deferred = 0 } = await run();
+        if (sent || failed || deferred) console.log(`[notify] ${label}：寄出 ${sent}、失敗 ${failed}、因每週上限延後 ${deferred}`);
+      } catch (err) {
+        console.error(`[notify] ${label}失敗`, err?.message ?? err);
+      }
+    }
+    try { pruneReminderLog(db); } catch (err) { console.error('[notify] 清理提醒紀錄失敗', err?.message ?? err); }
+    running = false;
   };
-  // 課後問卷的 30／60 天追蹤信（每人每階段只寄一次，見 lib/courseFollowUp.js）。
-  const runCourseFollowUps = () => {
-    sendDueCourseFollowUps(db)
-      .then(({ sent, failed }) => {
-        if (sent || failed) console.log(`[notify] 課後追蹤信：寄出 ${sent} 封、失敗 ${failed} 封`);
-      })
-      .catch((err) => console.error('[notify] 課後追蹤信失敗', err?.message ?? err));
-  };
-  // 設定目標後第 3、10、24 天的回報提醒（見 lib/notifications.js sendGoalNudges）。
-  const runGoalNudges = () => {
-    sendGoalNudges(db)
-      .then(({ sent, failed }) => {
-        if (sent || failed) console.log(`[notify] 目標回報提醒：寄出 ${sent} 封、失敗 ${failed} 封`);
-      })
-      .catch((err) => console.error('[notify] 目標回報提醒失敗', err?.message ?? err));
-  };
-  // 課後四週微練習：第 2、3、4 週各一封（見 lib/notifications.js sendPracticeNudges）。
-  const runPracticeNudges = () => {
-    sendPracticeNudges(db)
-      .then(({ sent, failed }) => {
-        if (sent || failed) console.log(`[notify] 微練習提醒：寄出 ${sent} 封、失敗 ${failed} 封`);
-      })
-      .catch((err) => console.error('[notify] 微練習提醒失敗', err?.message ?? err));
-  };
-  // 會後反思：會談後第 2 天還沒繳的提醒（見 lib/notifications.js sendReflectionReminders）。
-  const runReflectionReminders = () => {
-    sendReflectionReminders(db)
-      .then(({ sent, failed }) => {
-        if (sent || failed) console.log(`[notify] 會後反思提醒：寄出 ${sent} 封、失敗 ${failed} 封`);
-      })
-      .catch((err) => console.error('[notify] 會後反思提醒失敗', err?.message ?? err));
-  };
-  runRetestReminders();
-  runCourseFollowUps();
-  runGoalNudges();
-  runPracticeNudges();
-  runReflectionReminders();
-  setInterval(() => { runRetestReminders(); runCourseFollowUps(); runGoalNudges(); runPracticeNudges(); runReflectionReminders(); }, NOTIFY_INTERVAL_MINUTES * 60 * 1000).unref();
+  runAllReminders();
+  setInterval(runAllReminders, NOTIFY_INTERVAL_MINUTES * 60 * 1000).unref();
 }
 
 if (!isMailConfigured()) {

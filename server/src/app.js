@@ -14,6 +14,7 @@ import { createGoalsRouter } from './routes/goals.js';
 import { createPracticeRouter } from './routes/practice.js';
 import { createStyleCompareRouter } from './routes/styleCompare.js';
 import { createMeRouter } from './routes/me.js';
+import { createLineRouter } from './routes/line.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
@@ -59,7 +60,8 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // 見 deploy/nginx/*.conf——這裡不重複加，免得同一個標頭出現兩次。
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
-  app.use(express.json({ limit: '512kb' }));
+  // LINE webhook 要用「原始 body」驗簽，所以順手保留一份（只有這條路徑，其他請求不多存）。
+  app.use(express.json({ limit: '512kb', verify: (req, _res, buf) => { if (req.originalUrl.startsWith('/api/line/webhook')) req.rawBody = buf; } }));
   app.use(cookieParser());
   // 稽核紀錄要寫進資料庫（見 lib/helpers.js 的 auditLog）：讓各路由只拿 req 就能寫，不必每個都傳 db。
   app.use((req, _res, next) => { req.auditDb = db; next(); });
@@ -101,6 +103,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createPracticeRouter({ db, requireAuth }));
   app.use('/api', createStyleCompareRouter({ db, requireAuth }));
   app.use('/api', createMeRouter({ db, requireAuth }));
+  app.use('/api', createLineRouter({ db, requireAuth }));
   app.use('/api', createChatRouter({ requireAuth }));
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
   app.use('/api', createReadingListRouter({ db, requireAuth }));
