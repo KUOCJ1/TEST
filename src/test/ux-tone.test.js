@@ -24,4 +24,9 @@ describe('UX-5 語氣與符號', () => {
     }
     expect(readFileSync(join(process.cwd(), 'server/src/lib/notifications.js'), 'utf8')).not.toContain('您');
   });
+  it('結果頁文字（一分鐘版、落點說明、等級標語）一律用「您」', () => {
+    for (const f of ['utils/oneMinute.js', 'utils/levelBadge.js', 'components/ResultPanel.jsx', 'data/assessments/ai-competency.js', 'data/assessments/archetype.js', 'data/assessments/disc.js']) {
+      expect(readFileSync(join(process.cwd(), 'src/survey', f), 'utf8'), f).not.toContain('你');
+    }
+  });
 });

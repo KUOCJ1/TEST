@@ -262,23 +262,23 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 ))}
               </div>
               {section === 'overview' && groupStats && groupStats.respondents > 0 && getAssessment(groupDetail.group.assessmentId)?.REPORT !== 'compass' && (
-                <div className="flex shrink-0 gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <button type="button" onClick={() => setShowClassroom(true)} className="btn-secondary btn-sm">
-                    <Presentation className="h-3.5 w-3.5" /> <span className="sr-only sm:not-sr-only">課堂模式</span>
+                    <Presentation className="h-3.5 w-3.5" /> <span aria-hidden="true" className="sm:hidden">課堂</span><span className="sr-only sm:not-sr-only">課堂模式</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowBatchReport(true)}
                     className="btn-secondary btn-sm"
                   >
-                    <Copy className="h-3.5 w-3.5" /> <span className="sr-only sm:not-sr-only">批次匯出個人報告</span>
+                    <Copy className="h-3.5 w-3.5" /> <span aria-hidden="true" className="sm:hidden">批次</span><span className="sr-only sm:not-sr-only">批次匯出個人報告</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowGroupReport(true)}
                     className="btn-primary btn-sm"
                   >
-                    <FileText className="h-3.5 w-3.5" /> <span className="sr-only sm:not-sr-only">產出班級專業分析報告</span>
+                    <FileText className="h-3.5 w-3.5" /> <span aria-hidden="true" className="sm:hidden">班級報告</span><span className="sr-only sm:not-sr-only">產出班級專業分析報告</span>
                   </button>
                 </div>
               )}

@@ -146,7 +146,14 @@ export default function AdminDashboard() {
         </p>
       )}
 
-      {!mobile && togglePanel}
+      {!mobile && (tab === 'analytics' ? togglePanel : adminAssessments.length > 0 && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+          <span>題庫啟用狀態：{enabledCount}／{adminAssessments.length} 啟用中</span>
+          <button type="button" className="font-semibold text-ink-700 underline underline-offset-2" onClick={() => setTab('analytics')}>
+            前往調整
+          </button>
+        </p>
+      ))}
 
       {mobile ? (
         /* 手機：10 個分頁橫向捲動看不出後面還有，改成下拉選單，任何分頁一步就能切到。 */

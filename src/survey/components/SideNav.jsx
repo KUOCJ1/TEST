@@ -16,7 +16,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
   return (
     <aside
       className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col px-3 py-5 lg:flex print:hidden"
-      style={{ background: '#1f2924', color: '#dde6df' }}
+      style={{ background: '#153f36', color: '#f7f5ef' }}
     >
       <Link to="/home" aria-label="回到我的評量" title="回到我的評量" className="mb-5 flex items-center gap-2.5 rounded-md px-2 py-1 text-lg font-bold text-white">
         <img src={logoSrc} alt="" className="h-8 w-8" />
@@ -28,7 +28,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
           if (items.length === 0) return null;
           return (
             <div key={g.label} className="mb-3">
-              <p className="px-3 pb-1 pt-2 text-xs font-semibold tracking-wide" style={{ color: '#9db2a6' }}>{g.label}</p>
+              <p className="px-3 pb-1 pt-2 text-xs font-semibold tracking-wide" style={{ color: '#c5cec9' }}>{g.label}</p>
               {items.map((t) => {
                 const active = isTabActive(t.path);
                 return (
@@ -39,9 +39,9 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
                     title={t.hint}
                     onClick={() => onNavigate(t.path)}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors"
-                    style={active ? { background: 'rgba(242,181,68,.16)', color: '#ffffff' } : undefined}
+                    style={active ? { background: 'rgba(212,162,76,.22)', color: '#ffffff' } : undefined}
                   >
-                    <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#f2b544' : undefined }} aria-hidden="true" />
+                    <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#d4a24c' : undefined }} aria-hidden="true" />
                     <span className="flex-1">{t.label}</span>
                     {badges[t.id] > 0 && (
                       <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: '#c3da61', color: '#101f2d' }}>

@@ -320,7 +320,7 @@ export default function GroupOverviewSection({
                 <span className="ml-1 text-base font-semibold" style={{ color: '#cfe5d6' }}>/{group.memberIds.length} 人</span>
               </p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'rgba(255,255,255,.2)' }} aria-hidden="true">
-                <div className="h-full rounded-full" style={{ width: `${group.memberIds.length ? Math.min(100, Math.round((groupStats.respondents / group.memberIds.length) * 100)) : 0}%`, background: '#f2b544' }} />
+                <div className="h-full rounded-full" style={{ width: `${group.memberIds.length ? Math.min(100, Math.round((groupStats.respondents / group.memberIds.length) * 100)) : 0}%`, background: '#d4a24c' }} />
               </div>
             </div>
             <div className="surface">

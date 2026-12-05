@@ -79,7 +79,7 @@ const ResultPanel = forwardRef(function ResultPanel(
             <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
               <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="10" />
               <circle
-                cx="60" cy="60" r="50" fill="none" stroke="#f2b544" strokeWidth="10" strokeLinecap="round"
+                cx="60" cy="60" r="50" fill="none" stroke="#d4a24c" strokeWidth="10" strokeLinecap="round"
                 strokeDasharray={`${(Math.max(0, Math.min(100, percent)) / 100) * 314} 314`}
                 className="transition-[stroke-dasharray] duration-700 motion-reduce:transition-none"
               />
@@ -104,7 +104,7 @@ const ResultPanel = forwardRef(function ResultPanel(
         {!profileMode && percentile !== null && (
           <p className="relative mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold" style={{ background: 'rgba(255,255,255,.16)' }}>
             您的總分超越了 {percentile}% 的填答者
-            <InfoTip text="百分位表示你的分數在所有填答者中的相對位置。70% 代表超越了 70% 的填答者。母體隨填答人數增加而更新。" className="text-white" />
+            <InfoTip text="百分位表示您的分數在所有填答者中的相對位置。70% 代表超越了 70% 的填答者。母體隨填答人數增加而更新。" className="text-white" />
           </p>
         )}
         {!profileMode && stage != null && (
@@ -224,7 +224,7 @@ const ResultPanel = forwardRef(function ResultPanel(
 
         {!profileMode && <DevelopmentActivities result={result} readOnly={readOnly} />}
 
-        <Collapsible id="section-suggestions" title={profileMode ? '風格說明與建議' : '落點說明與行動建議'} summary={profileMode ? '你的風格怎麼發揮、與不同風格合作' : '為什麼落在這裡、接下來怎麼練'}>
+        <Collapsible id="section-suggestions" title={profileMode ? '風格說明與建議' : '落點說明與行動建議'} summary={profileMode ? '您的風格怎麼發揮、與不同風格合作' : '為什麼落在這裡、接下來怎麼練'}>
           <div className="rounded-xl bg-paper-50 p-4 ring-1 ring-paper-300">
             <p className="leading-relaxed text-slate-700">{level.desc}</p>
           </div>

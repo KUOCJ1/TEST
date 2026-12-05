@@ -4,7 +4,7 @@ export const ITEM_VERSION = '2026-06';
 export const NAME = 'DISC 行為風格評測';
 export const NAME_EN = 'DISC Behavioral Style Assessment';
 export const ABBR = 'DISC';
-export const DESCRIPTION = '4 大構面、32 題李克特量表（含反向題），呈現行為風格輪廓而非能力高低——沒有哪一型比較好，只有比較像你。';
+export const DESCRIPTION = '4 大構面、32 題李克特量表（含反向題），呈現行為風格輪廓而非能力高低——沒有哪一型比較好，只有比較像您。';
 export const SUPPORTS_360 = true;
 // 360° 他評頁「您正在評估「王小明」＿＿」的語尾。DISC 評的是風格而非「行為
 // 表現」（沒有優劣），沿用 L9D 那套「行為表現」用語會暗示有高下之分，故客製。
@@ -92,7 +92,7 @@ export const MAX_SCORE = TOTAL_QUESTIONS * SCALE_MAX;
  * utils/scoring.js 的 getProfileLevel()）。四個構面兩兩組合共 6 種，涵蓋所有
  * 可能結果；default 僅在極端平手情境（理論上不會發生，保留作為防呆）使用。
  *
- * 每則內容刻意不寫「你哪裡不夠好、要加強」，而是寫「這個組合的行為特徵」＋
+ * 每則內容刻意不寫「您哪裡不夠好、要加強」，而是寫「這個組合的行為特徵」＋
  * 「跟其他風格合作時的提醒」——風格沒有優劣，只有怎麼互補。
  */
 export const PROFILES = {
@@ -129,7 +129,7 @@ export const PROFILES = {
   default: {
     id: 'balanced', badge: '均衡風格', badgeEn: 'Balanced Profile', color: '#718096',
     desc: '您在四種行為風格上的表現相當平均，沒有特別突出的單一傾向——這代表您能視情境彈性切換風格，適應力很強。',
-    advice: '善用您的彈性，觀察不同情境下哪種風格最合適，並留意在團隊中主動說明自己當下採取的是哪種應對方式，讓其他人更容易理解你的節奏。',
+    advice: '善用您的彈性，觀察不同情境下哪種風格最合適，並留意在團隊中主動說明自己當下採取的是哪種應對方式，讓其他人更容易理解您的節奏。',
   },
 };
 

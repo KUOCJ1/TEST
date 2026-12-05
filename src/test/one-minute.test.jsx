@@ -14,7 +14,7 @@ describe('報告一分鐘版', () => {
   it('L9D：三句話——落點、最穩、最值得先練（含構面說明第一句與起手行動）', () => {
     const { cfg, result } = resultOf('leadership-9d', (id) => (id === 'communication' ? 5 : id === 'execution' ? 2 : 4));
     const s = buildOneMinute(result, cfg);
-    expect(s.lines.map((l) => l.label)).toEqual(['你在哪', '你最穩的', '最值得先練']);
+    expect(s.lines.map((l) => l.label)).toEqual(['您在哪', '您最穩的', '最值得先練']);
     // 不重複主視覺的落點名稱，用落點說明的第一句
     expect(s.lines[0].text).toBe(result.level.desc.match(/^[^。！？]*[。！？]/)[0]);
     expect(s.lines[0].text).not.toContain(result.level.badge);
@@ -43,7 +43,7 @@ describe('報告一分鐘版', () => {
     function cfgFirst() { return getAssessment('disc').DIMENSIONS[0].id; }
     const s = buildOneMinute(result, cfg);
     expect(s.focus).toBeNull();
-    expect(s.lines.map((l) => l.label)).toEqual(['你的風格', '怎麼看', '可以試試']);
+    expect(s.lines.map((l) => l.label)).toEqual(['您的風格', '怎麼看', '可以試試']);
     expect(s.lines.map((l) => l.text).join('')).not.toMatch(/最值得先練|弱/);
   });
 

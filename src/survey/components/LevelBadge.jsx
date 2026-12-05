@@ -28,7 +28,7 @@ export default function LevelBadge({ level, config, size = 'sm', onDark = false,
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${pad} ${onDark ? '' : cls} ${className}`}
-      style={onDark ? { background: '#f2b544', color: '#1f2924' } : undefined}
+      style={onDark ? { background: '#d4a24c', color: '#101f2d' } : undefined}
     >
       <Icon className={iconCls} aria-hidden="true" />
       {text}
