@@ -15,6 +15,8 @@ const OUT = process.env.AUDIT_OUT || 'mobile-audit-out';
 fs.mkdirSync(`${OUT}/shots`, { recursive: true });
 // AUDIT_DESKTOP=1：改用桌機尺寸（1280×800、非觸控）跑同一套畫面（輸出目錄請另外指定 AUDIT_OUT）。
 const DESKTOP = process.env.AUDIT_DESKTOP === '1';
+// AUDIT_DARK=1：所有畫面以深色模式走查（輸出目錄請另外指定 AUDIT_OUT）。
+const DARK = process.env.AUDIT_DARK === '1';
 const MOBILE = DESKTOP ? { width: 1280, height: 800 } : { width: 390, height: 844 };
 const TOUCH = DESKTOP ? { hasTouch: false, isMobile: false } : { hasTouch: true, isMobile: true };
 const ai = getAssessment('ai-competency');
@@ -72,6 +74,10 @@ async function portalShots(page, name, n = 8) {
 const step = async (label, fn) => { try { await fn(); } catch (e) { findings.push({ name: label, error: String(e.message).split('\n')[0].slice(0, 200) }); fs.writeFileSync(`${OUT}/findings.json`, JSON.stringify(findings, null, 1)); } };
 
 test('手機介面走查', async ({ browser }) => {
+  if (DARK) {
+    const nc0 = browser.newContext.bind(browser);
+    browser.newContext = async (o) => { const c = await nc0(o); await c.addInitScript(() => { try { localStorage.setItem('aiassess_dark', '1'); } catch { /* ignore */ } }); return c; };
+  }
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   await ok(await admin.post('/api/auth/consent', { data: { accept: true } }), 'admin consent');

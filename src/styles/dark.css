@@ -172,3 +172,12 @@
 .dark .read-card-dev { background-color: var(--d-gold-bg); border-color: var(--d-gold-bg-3); }
 .dark .read-card-blind { background-color: #3a2228; border-color: #7a3a30; }
 .dark .read-card-hidden { background-color: #1a3248; border-color: #2f5f78; }
+
+/* UX-8：深色模式卡片就是榕森綠（--d-surface），行內寫死 #153f36 的品牌色塊（結果頁主視覺、首頁「下一步」卡、
+   .surface-hero）會和卡片糊在一起。把它們壓深一階並加細邊，維持「重點區塊」的層次。
+   行內樣式只能用 !important 蓋過（這是本檔唯一的例外）；React 會把 #153f36 序列化成 rgb(21, 63, 54)。 */
+.dark .surface-hero,
+.dark [style*="background: rgb(21, 63, 54)"] {
+  background-color: #0b2a24 !important;
+  box-shadow: inset 0 0 0 1px #2c4150;
+}
