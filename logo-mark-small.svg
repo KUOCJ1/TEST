@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 110" width="108" height="110" role="img"><title>榕耀管顧</title><g transform="translate(-6 -2)"><defs><mask id="tcut-t" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+<rect width="120" height="120" fill="#fff"></rect><circle cx="95" cy="13" r="15.0" fill="#000"></circle></mask></defs>
+<path d="M20 54V103 M100 54V103" fill="none" stroke="#B5802F" stroke-width="8" stroke-linecap="round"></path>
+<path d="M10 107Q60 99 110 107" fill="none" stroke="#B5802F" stroke-width="8" stroke-linecap="round"></path>
+<g fill="#153F36" mask="url(#tcut-t)"><circle cx="27" cy="41" r="19"></circle><circle cx="60" cy="28" r="23"></circle><circle cx="93" cy="41" r="19"></circle><path d="M8 41H112V54C94 58 78 56 60 58C42 56 26 58 8 54Z"></path></g>
+<path d="M51 55C51 76 49 90 40 104H80C71 90 69 76 69 55Z" fill="#153F36"></path>
+<circle cx="95" cy="13" r="10.5" fill="#C3DA61"></circle></g></svg>
