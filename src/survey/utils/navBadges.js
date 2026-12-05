@@ -13,7 +13,7 @@ export const BADGE_CAP = 9; // 顯示成「9+」
  */
 export function computeNavBadges({
   assessments = [], mySubmissions = [], myGroups = [], groupMembers = [], goals = [],
-  groupInvites = [], practice = null, reflectionsPending = 0, now = Date.now(),
+  groupInvites = [], practice = null, reflectionsPending = 0, pulsesToRate = 0, now = Date.now(),
 } = {}) {
   // 評量：待接受的班級邀請＋進行中的班級還沒做的課前評測、已到期的課後複測。
   let home = groupInvites.length;
@@ -31,6 +31,9 @@ export function computeNavBadges({
     const rated = new Set(mySubmissions.filter((s) => (s.raterType ?? 'self') !== 'self').map((s) => s.rateeId));
     threeSixty = groupMembers.filter((m) => !rated.has(m.id)).length;
   }
+
+  // 追蹤 360° 的評分請求：每一份都是要處理的事。
+  threeSixty += pulsesToRate;
 
   // 學習：本週微練習還沒做、待填的會後反思、檢視日已到的目標。
   const overdueGoals = goals.filter((g) => !g.achievedAt && g.reviewDate && new Date(g.reviewDate).getTime() <= now).length;

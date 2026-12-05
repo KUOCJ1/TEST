@@ -4,6 +4,7 @@ import { createDb } from './db.js';
 import { hashPassword } from './auth.js';
 import { checkAndAlert } from './lib/health.js';
 import { isMailConfigured } from './lib/mailer.js';
+import { sendPulseRaterReminders, sendPulseNudges } from './lib/pulse360.js';
 import { sendDueRetestReminders, sendGoalNudges, sendPracticeNudges, sendReflectionReminders } from './lib/notifications.js';
 import { purgeDueDeletions } from './lib/accountDeletion.js';
 import { sweepStaleRecords, runInactiveAccounts, DEFAULT_AUDIT_RETENTION_DAYS } from './lib/retention.js';
@@ -128,9 +129,11 @@ if (NOTIFY_INTERVAL_MINUTES > 0) {
       ['課後追蹤信', () => sendDueCourseFollowUps(db, { send: createSender('course-follow-up') })],
       ['課後追蹤再提醒', () => sendFollowUpNudges(db, { send: createSender('course-follow-up-nudge') })],
       ['360° 評分者提醒', () => sendRaterNudges(db, { createSender })],
+      ['追蹤 360° 評分者提醒', () => sendPulseRaterReminders(db, { createSender })],
       ['選目標提醒', () => sendNoGoalNudges(db, { createSender })],
       ['目標回報提醒', () => sendGoalNudges(db, { send: createSender('goal-nudge') })],
       ['微練習提醒', () => sendPracticeNudges(db, { send: createSender('practice-nudge') })],
+      ['追蹤 360° 可以發起的提醒', () => sendPulseNudges(db, { createSender })],
       ['會後反思提醒', () => sendReflectionReminders(db)],
     ];
     for (const [label, run] of steps) {

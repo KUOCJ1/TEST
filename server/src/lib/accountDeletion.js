@@ -41,6 +41,9 @@ export function requestDeletion(db, user, now = Date.now()) {
     styleComparePairs: take('styleComparePairs', (p) => (p.userIds ?? []).includes(id)),
     // 別人對本人的 360° 開放題：屬於本人的報告，一起搬走。本人寫給別人的留在原處，到期去識別化（同他評）。
     raterComments: take('raterComments', (c) => c.rateeId === id),
+    // 追蹤 360°：本人發起的追蹤與別人對本人的回覆搬走；本人替別人填的回覆留在原處，到期去識別化。
+    pulseChecks: take('pulseChecks', (p) => p.rateeId === id),
+    pulseResponses: take('pulseResponses', (r) => r.rateeId === id),
   };
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
@@ -51,7 +54,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -81,6 +84,16 @@ export function purgeUser(db, user) {
     if (c.raterUserId === id) { c.raterUserId = `deleted-${randomUUID()}`; c.deidentifiedAt = new Date().toISOString(); }
   }
   db.data.raterComments = (db.data.raterComments ?? []).filter((c) => c.rateeId !== id);
+  // 追蹤 360°：替別人填的回覆去識別化（拿掉帳號與逐題作答，保留平均）；本人的追蹤與別人的回覆刪除；
+  // 別人追蹤名單上的本人改成匿名代號。
+  for (const r of db.data.pulseResponses ?? []) {
+    if (r.raterUserId === id) { r.raterUserId = `deleted-${randomUUID()}`; delete r.answers; r.deidentifiedAt = new Date().toISOString(); }
+  }
+  db.data.pulseResponses = (db.data.pulseResponses ?? []).filter((r) => r.rateeId !== id);
+  db.data.pulseChecks = (db.data.pulseChecks ?? []).filter((p) => p.rateeId !== id);
+  for (const p of db.data.pulseChecks ?? []) {
+    for (const r of p.raters ?? []) if (r.userId === id) r.userId = `deleted-${randomUUID()}`;
+  }
   // 邀請、班級排除名單裡的參照
   db.data.raterInvites = (db.data.raterInvites ?? []).filter((i) => i.rateeId !== id && i.raterUserId !== id);
   db.data.groupInvites = (db.data.groupInvites ?? []).filter((i) => i.userId !== id);
@@ -161,6 +174,13 @@ export function exportUserData(db, user) {
       const otherId = p.userIds.find((x) => x !== id);
       return { partnerName: db.data.users.find((u) => u.id === otherId)?.name ?? null, createdAt: p.createdAt };
     }),
+    // 追蹤 360°：本人發起的（構面、時間、評分者人數）與本人替別人填的回覆。別人對本人的個別回覆不含在內。
+    pulseChecks: all('pulseChecks').filter((p) => p.rateeId === id).map((p) => ({
+      assessmentId: p.assessmentId, dimensionName: p.dimensionName, createdAt: p.createdAt, closesAt: p.closesAt, status: p.status, raterCount: (p.raters ?? []).length,
+    })),
+    pulseRatingsGivenToOthers: all('pulseResponses').filter((r) => r.raterUserId === id).map((r) => ({
+      assessmentId: r.assessmentId, raterType: r.raterType, answers: r.answers ?? null, change: r.change ?? null, createdAt: r.createdAt,
+    })),
     coachingReflections: all('sessionReflections').filter((r) => r.userId === id).map(({ userId, ...r }) => {
       const s = (db.data.coachingSessions ?? []).find((x) => x.id === r.sessionId);
       return { ...r, session: s ? { title: s.title, type: s.type, sessionDate: s.sessionDate } : null };

@@ -20,11 +20,13 @@ export function useNavBadges(section) {
     Promise.all([
       opt(api.assessments(), []), opt(api.mySubmissions(), []), opt(api.myGroups(), []), opt(api.groupMembers(), []),
       opt(api.myGoals(), []), opt(api.groupInvites(), []), opt(api.myPractice(), null), opt(api.myReflections(), []),
-    ]).then(([assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice, reflections]) => {
+      opt(api.pulsesToRate?.(), []),
+    ]).then(([assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice, reflections, pulses]) => {
       if (!alive) return;
       setBadges(computeNavBadges({
         assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice,
         reflectionsPending: (reflections ?? []).filter((x) => !x.reflection).length,
+        pulsesToRate: (pulses ?? []).length,
       }));
     });
     return () => { alive = false; };

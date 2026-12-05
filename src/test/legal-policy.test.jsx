@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-05.2');
+    expect(POLICY_VERSION).toBe('2026-12-05.3');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -67,6 +67,11 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
   it('隱私升級（2026-12-05.2）：揭露兩步驟驗證、定期清理與保存天數、閒置帳號（未啟用）、帳號安全措施', () => {
     const t = textOf(PRIVACY_SECTIONS);
     for (const k of ['兩步驟驗證', '備用碼的雜湊值', '稽核紀錄保留 365 天', '定期清理', '延伸閱讀的點擊紀錄（365 天）', '未啟用', '登出所有其他裝置', '常見的弱密碼']) expect(t).toContain(k);
+  });
+
+  it('追蹤 360°（2026-12-05.3）：揭露蒐集內容、匿名呈現與教練可見範圍', () => {
+    const t = textOf(PRIVACY_SECTIONS);
+    for (const k of ['追蹤 360°', '你挑選的評分者', '全部回覆或截止後才顯示', '追蹤 360°** 的彙總結果']) expect(t).toContain(k);
   });
 
   it('隱私權政策揭露第三方（OpenRouter、第二大腦、SMTP）與傳送內容，且不送姓名與 Email', () => {

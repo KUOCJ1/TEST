@@ -154,6 +154,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 計畫：`docs/IMPROVEMENT_PLAN_2026-12.md`。
 - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
 - 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
+- 追蹤 360°（Sprint 51）：`server/src/lib/pulse360.js`（規則與寄信）、`routes/pulse360.js`；集合 `pulseChecks`、`pulseResponses`（已列入刪除與下載資料）。30 天一次、學員挑評分者（預設上一輪的人）、匿名門檻同 `planVisibility` 且**全部回覆或截止後才給結果**；教練看彙總。題目由前端依題庫送題號（`utils/pulse.js`），伺服器不帶前端題庫。前端 `analysis/PulseSection.jsx`、`components/PulseResultCard.jsx`、`coach/CoachPulseSummary.jsx`；入口 `?pulse=id`。`PULSE_INTERVAL_DAYS` 環境變數只給 E2E 用。
 - 教練帶人指南（Sprint 47）：`coach/CoachingGuide.jsx`（在 `MemberDrawer`），文字在 `data/coaching-guide.js`（每個構面帶人重點＋3 個提問，**新增構面要補**，有測試）；盲點只用 `build360Report` 的 `blind`（他評不足時自然為空），不得顯示個別評分者。
 
 ## 自動提醒中樞與 LINE（Sprint 49，2026-12）
@@ -165,7 +166,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 隱私升級：保存期限與帳號安全（Sprint 50，2026-12）
 
-- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-05.2`）**。
+- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-05.3`）**。
 - `lib/retention.js`：過期紀錄清理（天數常數寫在檔頭）＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。**新增「屬於使用者且會累積」的集合時，要決定它的保存期限並加進 `sweepStaleRecords`**。
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見合規手冊 §5）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。**`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。

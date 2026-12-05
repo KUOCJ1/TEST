@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, PenLine, CalendarClock, UserPlus, CheckCircle2, ChartColumn } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
@@ -9,11 +9,14 @@ import { resolveActiveAssessmentId } from '../utils/multiRaterHome';
 import LoadingState from '../components/LoadingState';
 import ManagerShareToggle from '../components/compass/ManagerShareToggle.jsx';
 import RaterInvitePanel, { InvitationsToRate } from '../components/compass/RaterInvitePanel.jsx';
+import PulseSection, { PulsesToRate } from './PulseSection';
 
 const OTHER_RATER_TYPES = ['manager', 'peer', 'subordinate'];
 
 export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers }) {
   const navigate = useNavigate();
+  // 追蹤評分信的連結（?pulse=…）由 App 導到這裡，帶著要打開的那一份。
+  const openPulseId = useLocation().state?.pulseId ?? null;
   const [assessments, setAssessments] = useState([]);
   const [members, setMembers] = useState([]);
   const [mySubs, setMySubs] = useState([]);
@@ -91,6 +94,8 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
           評分對象限定為<strong className="text-slate-700">同一個班級</strong>的成員。
         </p>
       </header>
+
+      <PulsesToRate openId={openPulseId} />
 
       {supported.length > 1 && (
         <div role="tablist" aria-label="選擇評量" className="mb-5 flex flex-wrap gap-2">
@@ -179,6 +184,8 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
         )}
       </section>
       )}
+
+      {!getAssessment(activeId)?.STRICT_RATER_PRIVACY && <PulseSection assessmentId={activeId} mySubs={mySubs} />}
 
       {/* 360° 多元視角分析 */}
       <section>

@@ -154,3 +154,16 @@ test('同事風格對照連結 ?compare=：無效代碼顯示說明並仍可註�
     await ctx.close();
   }
 });
+
+test('追蹤 360° 評分連結 ?pulse=：未登入先到登入畫面，不白屏（完整流程見 pulse360.spec.js）', async ({ browser }) => {
+  for (const viewport of [MOBILE, DESKTOP]) {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/?pulse=00000000-0000-0000-0000-000000000000');
+    await expect(page.getByRole('button', { name: /登入/ }).first()).toBeVisible({ timeout: 20000 });
+    expect(errors, errors.join('\n')).toHaveLength(0);
+    await ctx.close();
+  }
+});

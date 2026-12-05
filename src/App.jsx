@@ -69,6 +69,12 @@ function readCompareCode() {
   return params.get('compare');
 }
 
+// 追蹤 360° 評分邀請信的連結：?pulse=id（見 server/src/lib/pulse360.js）。
+function readPulseId() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('pulse');
+}
+
 // 推廣用的專用連結：/start 直接打開註冊畫面（試用帳號）。
 const TRIAL_START_PATH = '/start';
 
@@ -129,6 +135,15 @@ function AppRoutes() {
       .finally(() => { if (active) setCompareResolved(true); });
     return () => { active = false; };
   }, [user, compareCode, compareResolved, navigate]);
+
+  // 追蹤評分連結：登入後導到 360° 頁並打開那一份（未登入時先顯示登入畫面）。
+  const [pulseId] = useState(readPulseId);
+  const pulseHandled = useRef(false);
+  useEffect(() => {
+    if (!user || !pulseId || pulseHandled.current) return;
+    pulseHandled.current = true;
+    navigate('/360', { replace: true, state: { pulseId } });
+  }, [user, pulseId, navigate]);
 
   // 驗證信連結：不論有沒有登入都先驗證，結果用提示說明；已登入時順便更新帳號狀態（可能已自動入班、轉為一般學員）。
   const [verifyToken] = useState(readVerifyToken);
@@ -291,7 +306,7 @@ function AppRoutes() {
     );
   }
   const trialStart = location.pathname === TRIAL_START_PATH && !joinCode && !inviteCode;
-  if (view === 'auth' || joinCode || inviteCode || trialStart || compareCode) {
+  if (view === 'auth' || joinCode || inviteCode || trialStart || compareCode || pulseId) {
     return (
       <LoginPage
         trialStart={trialStart}

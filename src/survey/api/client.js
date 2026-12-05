@@ -91,6 +91,13 @@ export const api = {
   submitFollowUp: (stage, answers) => request(`/course-follow-ups/${stage}`, { method: 'POST', body: { answers } }),
   getCourseSurveySummary: (groupId) => request(`/coach/groups/${groupId}/course-survey`),
   // 360° 開放題（Sprint 46）：伺服器已套用匿名門檻。
+  // 追蹤 360°（Sprint 51）
+  myPulse: (assessmentId) => request(`/pulse360/me?${new URLSearchParams({ assessmentId })}`),
+  startPulse: (body) => request('/pulse360', { method: 'POST', body }).then((d) => d.pulse),
+  cancelPulse: (id) => request(`/pulse360/${id}`, { method: 'DELETE' }),
+  pulsesToRate: () => request('/pulse360/to-rate').then((d) => d.items ?? []),
+  submitPulse: (id, body) => request(`/pulse360/${id}/responses`, { method: 'POST', body }),
+  rateePulses: (rateeId, assessmentId) => request(`/pulse360/ratee/${rateeId}?${new URLSearchParams({ assessmentId })}`).then((d) => d.pulses ?? []),
   rateeComments: (rateeId, assessmentId) => request(`/submissions/ratee/${rateeId}/comments?${new URLSearchParams({ assessmentId })}`).then((d) => d.comments ?? []),
   rateeSubmissions: (rateeId, assessmentId, opts = {}) => {
     const qs = new URLSearchParams({ assessmentId, ...(opts.deanonymize ? { deanonymize: '1' } : {}) });

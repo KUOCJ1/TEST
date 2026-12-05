@@ -13,6 +13,7 @@ import { createInvitesRouter } from './routes/invites.js';
 import { createGoalsRouter } from './routes/goals.js';
 import { createPracticeRouter } from './routes/practice.js';
 import { createStyleCompareRouter } from './routes/styleCompare.js';
+import { createPulse360Router } from './routes/pulse360.js';
 import { createMeRouter } from './routes/me.js';
 import { createLineRouter } from './routes/line.js';
 import { createCoachingRouter } from './routes/coaching.js';
@@ -102,6 +103,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createGoalsRouter({ db, requireAuth }));
   app.use('/api', createPracticeRouter({ db, requireAuth }));
   app.use('/api', createStyleCompareRouter({ db, requireAuth }));
+  app.use('/api', createPulse360Router({ db, requireAuth }));
   app.use('/api', createMeRouter({ db, requireAuth }));
   app.use('/api', createLineRouter({ db, requireAuth }));
   app.use('/api', createChatRouter({ requireAuth }));
