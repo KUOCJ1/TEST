@@ -631,7 +631,7 @@ function AppShellInner() {
 
       {helpOpen && <HelpModal role={helpRole} onClose={() => setHelpOpen(false)} />}
 
-      {(!isSurveyOrRaterSetup || submittedPath === location.pathname) && (
+      {user?.preferences?.aiAssistant !== false && (!isSurveyOrRaterSetup || submittedPath === location.pathname) && (
         <ChatBot context={chatContext} liftForBottomNav={showBottomNav} />
       )}
     </div>

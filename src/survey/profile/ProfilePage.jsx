@@ -188,6 +188,19 @@ export default function ProfilePage() {
         />
       </Card>
 
+      {/* AI 小幫手會把你正在看的評測結果摘要（分數、構面）傳給第三方 AI 服務（OpenRouter）。關掉後前端不顯示、伺服器也拒絕。 */}
+      <Card
+        title="AI 小幫手"
+        desc="小幫手回答問題時，會把你目前看的評測結果摘要（總分、構面分數）傳給第三方 AI 服務。不想傳送就關閉，其他功能不受影響。"
+      >
+        <Toggle
+          label="顯示 AI 小幫手"
+          hint="關閉後畫面右下角不再出現小幫手，也不會傳送任何資料"
+          checked={prefs.aiAssistant !== false}
+          onChange={(v) => savePref({ aiAssistant: v })}
+        />
+      </Card>
+
       <Card title="變更密碼">
         <div className="space-y-3">
           <div>

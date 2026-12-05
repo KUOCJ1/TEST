@@ -46,6 +46,15 @@ describe('POST /api/chat', () => {
     assert.equal(long.status, 400);
   });
 
+  test('個人設定關閉 AI 小幫手後，伺服器回 403（AI_ASSISTANT_OFF），不呼叫上游', async () => {
+    const agent = await login();
+    const save = await agent.patch('/api/auth/profile').send({ preferences: { aiAssistant: false } });
+    assert.ok(save.status < 300, `儲存偏好失敗：${save.status}`);
+    const res = await agent.post('/api/chat').send({ messages: [{ role: 'user', content: '你好' }] });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.code, 'AI_ASSISTANT_OFF');
+  });
+
   test('每位使用者每日額度用完回 429（CHAT_DAILY_LIMIT）', async () => {
     process.env.CHAT_DAILY_LIMIT = '2';
     delete process.env.OPENROUTER_API_KEY;

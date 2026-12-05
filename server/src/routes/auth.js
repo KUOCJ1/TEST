@@ -27,7 +27,7 @@ function joinedGroupInfo(group) {
 // 只收已知的偏好設定鍵：以前是整包原樣合併，任何人都能在自己的帳號塞進任意
 // 鍵與大量資料。notifyAssessment／notifyComment 會決定要不要寄通知信（見
 // lib/notifications.js），必須是布林值。
-const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment'];
+const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment', 'aiAssistant'];
 export function sanitizePreferences(input) {
   const out = {};
   for (const key of BOOLEAN_PREFS) {

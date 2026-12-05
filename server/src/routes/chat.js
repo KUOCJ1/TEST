@@ -74,6 +74,10 @@ export function createChatRouter({ requireAuth }) {
   }
 
   router.post('/chat', requireAuth, chatLimiter, asyncHandler(async (req, res) => {
+    // 學員可在個人設定關掉 AI 小幫手；關閉後伺服器也拒絕，避免只靠前端隱藏。
+    if (req.user?.preferences?.aiAssistant === false) {
+      return res.status(403).json({ code: 'AI_ASSISTANT_OFF', error: '你已在個人設定關閉 AI 小幫手。' });
+    }
     const { messages = [], context = {} } = req.body ?? {};
     if (!validateChatMessages(messages)) {
       return res.status(400).json({ code: 'VALIDATION_ERROR', error: '訊息格式錯誤，或內容太長（每則最多 4000 字）' });
