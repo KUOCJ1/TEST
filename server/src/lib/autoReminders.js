@@ -8,7 +8,9 @@ import { isLineConfigured } from './line.js';
 
 const DAY = 86400000;
 const hasChannel = () => isMailConfigured() || isLineConfigured();
-const wants = (u) => Boolean(u?.email) && !u.disabled && !/\.invalid$/i.test(u.email) && u.preferences?.notifyAssessment !== false;
+// 總開關 notifyAssessment（評測提醒）＋各類細項開關（preferences.remindDeadline／remindRater）：沒設定＝開啟。
+const wants = (u, key) => Boolean(u?.email) && !u.disabled && !/\.invalid$/i.test(u.email)
+  && u.preferences?.notifyAssessment !== false && (!key || u.preferences?.[key] !== false);
 const FOOTER = '（不想再收到這類提醒？到平台「個人設定 → 通知偏好」關閉「評測提醒」。每位學員每週最多收到一則自動提醒。）';
 const logHas = (db, userId, ref) => (db.data.reminderLog ?? []).some((r) => r.userId === userId && r.ref === ref);
 
@@ -54,7 +56,7 @@ export async function sendGroupDeadlineReminders(db, { now = Date.now(), createS
     for (const id of group.memberIds ?? []) {
       if (excluded.has(id)) continue;
       const user = db.data.users.find((u) => u.id === id);
-      if (!wants(user) || user.role === 'admin') continue;
+      if (!wants(user, 'remindDeadline') || user.role === 'admin') continue;
       if (logHas(db, id, ref)) continue;
       const submitted = db.data.submissions.some((s) => s.userId === id && (s.raterType ?? 'self') === 'self'
         && (s.groupId === group.id || (!s.groupId && (s.assessmentId ?? 'ai-competency') === (group.assessmentId ?? 'ai-competency'))));
@@ -122,7 +124,7 @@ export async function sendRaterNudges(db, { now = Date.now(), createSender, conf
     if (!day) continue;
     const ref = `rater:${inv.id}:${day}`;
     const user = db.data.users.find((u) => u.id === inv.raterUserId);
-    if (!wants(user) || logHas(db, user.id, ref)) continue;
+    if (!wants(user, 'remindRater') || logHas(db, user.id, ref)) continue;
     const ratee = db.data.users.find((u) => u.id === inv.rateeId);
     const res = await send({
       to: user.email, ref,

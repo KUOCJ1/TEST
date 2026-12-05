@@ -26,6 +26,25 @@ export function verifyToken(token, secret) {
   }
 }
 
+// 常見弱密碼（刻意只放最常被撞的一小批；長度夠但太好猜的密碼，在 8 碼底線之外多擋一道）。
+const COMMON_PASSWORDS = new Set([
+  'password', 'password1', 'password123', '12345678', '123456789', '1234567890', '11111111', '00000000', 'qwertyui', 'qwerty123',
+  'iloveyou', 'admin1234', 'admin123', 'letmein1', 'welcome1', 'abc12345', 'a1234567', 'aa123456', '88888888', '66666666',
+]);
+
+/**
+ * 密碼太弱時回傳原因（給使用者看的一句話），沒問題回傳 null。
+ * 規則：在最短長度之外，不能是常見弱密碼、全部同一個字元，或等於 Email 的帳號部分。
+ */
+export function passwordProblem(password, email = '') {
+  const p = String(password ?? '');
+  const lower = p.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower) || /^(.)\1+$/.test(p)) return '這個密碼太常見，很容易被猜到，請換一個';
+  const local = String(email).trim().toLowerCase().split('@')[0];
+  if (local && local.length >= 4 && lower === local) return '密碼不能和 Email 的帳號部分相同';
+  return null;
+}
+
 /** 與前端一致的註冊驗證；不通過時 throw Error(message)。 */
 export function validateRegistration({ name, email, password }) {
   if (!name || !name.trim()) throw new Error('請輸入姓名');
@@ -33,6 +52,8 @@ export function validateRegistration({ name, email, password }) {
     throw new Error('Email 格式不正確');
   }
   if ((password || '').length < MIN_PASSWORD_LENGTH) throw new Error(`密碼至少需 ${MIN_PASSWORD_LENGTH} 碼`);
+  const weak = passwordProblem(password, email);
+  if (weak) throw new Error(weak);
 }
 
 /** 移除敏感欄位（密碼雜湊）後的使用者物件。 */
@@ -43,6 +64,7 @@ export function publicUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    twoFactorEnabled: Boolean(user.totp?.enc),
     createdAt: user.createdAt,
     preferences: user.preferences ?? {},
     // 管理者停用的帳號（Sprint 11）：不能登入、不收通知信、不出現在教練的成員搜尋。

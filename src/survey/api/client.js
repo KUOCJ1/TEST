@@ -195,6 +195,12 @@ export const api = {
   // 課後四週微練習（Sprint 38，僅本人）
   // 本人的資料權利（Sprint 39）：下載我的資料（JSON）、申請刪除帳號（7 天內可取消）
   exportMyData: () => request('/me/export'),
+  twoFactorStatus: () => request('/auth/2fa'),
+  twoFactorSetup: () => request('/auth/2fa/setup', { method: 'POST' }),
+  twoFactorEnable: (code) => request('/auth/2fa/enable', { method: 'POST', body: { code } }),
+  twoFactorDisable: (password, code) => request('/auth/2fa/disable', { method: 'POST', body: { password, code } }),
+  logoutAllDevices: () => request('/auth/logout-all', { method: 'POST' }),
+  adminReset2fa: (userId) => request(`/admin/users/${userId}/2fa`, { method: 'DELETE' }),
   lineStatus: () => request('/me/line'),
   lineCreateCode: () => request('/me/line/code', { method: 'POST' }),
   lineUnlink: () => request('/me/line', { method: 'DELETE' }),

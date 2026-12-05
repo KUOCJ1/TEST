@@ -95,7 +95,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api/public', createPublicRouter({ db }));
 
   app.use('/api', createAssessmentsRouter({ db, requireAuth }));
-  app.use('/api', createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser }));
+  app.use('/api', createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser, jwtSecret }));
   app.use('/api', createSubmissionsRouter({ db, requireAuth, requireCoach }));
   app.use('/api', createInvitesRouter({ db, requireAuth }));
   app.use('/api', createGroupsRouter({ db, requireAuth }));

@@ -123,6 +123,17 @@ export default function UsersTab({ users, onUserChanged }) {
     await run(u, () => api.endUserTrial(u.id), `已將 ${u.name} 轉為一般學員`);
   };
 
+  const handleReset2fa = async (u) => {
+    const ok = await confirm({
+      title: '重設兩步驟驗證',
+      message: `關閉「${u.name}」的兩步驟驗證，並讓對方現有的登入全部失效？請先確認是本人遺失手機與備用碼；對方登入後需要重新設定。`,
+      confirmLabel: '重設',
+      danger: true,
+    });
+    if (!ok) return;
+    await run(u, () => api.adminReset2fa(u.id), `已重設 ${u.name} 的兩步驟驗證`);
+  };
+
   const handleGenerateReset = async (u) => {
     setResetGenerating(u.id);
     setError('');
@@ -259,6 +270,11 @@ export default function UsersTab({ users, onUserChanged }) {
                         aria-label={`將 ${u.name} 轉為一般學員`}
                       >
                         轉為一般學員
+                      </button>
+                    )}
+                    {u.twoFactorEnabled && (
+                      <button type="button" onClick={() => handleReset2fa(u)} className="btn-secondary btn-sm whitespace-nowrap" aria-label={`重設 ${u.name} 的兩步驟驗證`}>
+                        重設兩步驟驗證
                       </button>
                     )}
                     <button

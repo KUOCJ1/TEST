@@ -7,6 +7,7 @@ import {
   validateRegistration,
   publicUser,
   MIN_PASSWORD_LENGTH,
+  passwordProblem,
 } from '../auth.js';
 import { asyncHandler, auditLog, hashToken, revokeUserTokens } from '../lib/helpers.js';
 import { POLICY_VERSION } from '../lib/policy.js';
@@ -14,6 +15,7 @@ import { findGroupByJoinCode, joinGroupByCode, joinRestriction } from '../lib/jo
 import { createLoginGuard } from '../lib/loginGuard.js';
 import { findInviteByCode, checkInviteUsable, claimInvite, normalizeEmail, maskEmail } from '../lib/memberInvites.js';
 import { refreshTrial } from '../lib/trial.js';
+import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
 
 // register/login 回傳的「剛加入的班級」只給前端導頁需要的最小資訊，不含成員、
@@ -27,7 +29,8 @@ function joinedGroupInfo(group) {
 // 只收已知的偏好設定鍵：以前是整包原樣合併，任何人都能在自己的帳號塞進任意
 // 鍵與大量資料。notifyAssessment／notifyComment 會決定要不要寄通知信（見
 // lib/notifications.js），必須是布林值。
-const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment', 'aiAssistant'];
+// remindDeadline／remindRater／remindFollowUp：自動提醒的細項開關（總開關是 notifyAssessment），沒設定＝開啟。
+const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment', 'aiAssistant', 'remindDeadline', 'remindRater', 'remindFollowUp'];
 export function sanitizePreferences(input) {
   const out = {};
   for (const key of BOOLEAN_PREFS) {
@@ -40,7 +43,9 @@ export function sanitizePreferences(input) {
   return out;
 }
 
-export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser }) {
+export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser, jwtSecret: jwtSecretOpt = process.env.JWT_SECRET ?? '' }) {
+  // 兩步驟驗證密鑰的加密金鑰：建議獨立設定 TOTP_ENC_KEY，這樣輪替 JWT_SECRET（外洩應變）不會讓所有 2FA 密鑰解不開。
+  const jwtSecret = process.env.TOTP_ENC_KEY || jwtSecretOpt;
   const router = Router();
 
   // Rate limit for auth endpoints — 10 attempts per 5 minutes per IP, or 100 when
@@ -169,6 +174,20 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       loginGuard.fail(normEmail);
       return res.status(401).json({ code: 'INVALID_CREDENTIALS', error: 'Email 或密碼錯誤' });
     }
+    // 兩步驟驗證（教練與管理員自己開啟後才有）：密碼對了還要驗證碼或備用碼。沒帶碼不算失敗（前端據此顯示輸入欄）；
+    // 帶了錯的碼算失敗，會計入同一組登入鎖定。
+    if (user.totp?.enc && !user.disabled) {
+      const supplied = String(req.body?.totpCode ?? '').trim();
+      if (!supplied) return res.status(401).json({ code: 'TOTP_REQUIRED', error: '請輸入驗證 App 上的 6 位數驗證碼（或備用碼）' });
+      const secret = decryptSecret(user.totp.enc, jwtSecret);
+      const step = secret ? verifyTotp(secret, supplied, Date.now(), user.totp.lastStep ?? -1) : null;
+      if (step != null) user.totp.lastStep = step;
+      else if (!consumeRecoveryCode(user.totp, supplied)) {
+        loginGuard.fail(normEmail);
+        return res.status(401).json({ code: 'INVALID_TOTP', error: '驗證碼不正確，請再試一次' });
+      } else auditLog({ ...req, user }, 'login_with_recovery_code', { remaining: user.totp.recovery.length });
+      db.persist();
+    }
     loginGuard.success(normEmail);
     // 密碼對才告知「已停用」，避免被拿來探測哪些 Email 有註冊。
     if (user.disabled) {
@@ -285,6 +304,8 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if ((newPassword || '').length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({ error: `新密碼至少需 ${MIN_PASSWORD_LENGTH} 碼` });
     }
+    const weakNew = passwordProblem(newPassword, req.user.email);
+    if (weakNew) return res.status(400).json({ code: 'WEAK_PASSWORD', error: weakNew });
     // 改密碼要輸入目前密碼：被偷走的 session 不能拿這個端點無限次猜，同樣套用帳號鎖定。
     const guardKey = `pw:${req.user.id}`;
     const lockedMs = loginGuard.lockedFor(guardKey);
@@ -303,6 +324,62 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     res.json({ ok: true });
   }));
 
+  // ── 兩步驟驗證（教練、管理員）──────────────────────────
+  router.get('/auth/2fa', requireAuth, (req, res) => {
+    res.json({ available: TOTP_ROLES.has(req.user.role), enabled: Boolean(req.user.totp?.enc), recoveryRemaining: req.user.totp?.recovery?.length ?? 0 });
+  });
+
+  router.post('/auth/2fa/setup', requireAuth, sensitiveLimiter, (req, res) => {
+    if (!TOTP_ROLES.has(req.user.role)) return res.status(403).json({ code: 'FORBIDDEN', error: '兩步驟驗證目前只提供教練與管理員' });
+    if (req.user.totp?.enc) return res.status(409).json({ code: 'ALREADY_ENABLED', error: '已經啟用，要重新設定請先停用' });
+    const secret = newSecret();
+    req.user.totpPending = encryptSecret(secret, jwtSecret);
+    db.persist();
+    res.json({ secret, otpauthUrl: otpauthUrl(secret, req.user.email) });
+  });
+
+  router.post('/auth/2fa/enable', requireAuth, sensitiveLimiter, (req, res) => {
+    const secret = req.user.totpPending ? decryptSecret(req.user.totpPending, jwtSecret) : null;
+    if (!secret) return res.status(400).json({ code: 'NO_PENDING', error: '請先按「開始設定」取得密鑰' });
+    const step = verifyTotp(secret, req.body?.code);
+    if (step == null) return res.status(400).json({ code: 'INVALID_TOTP', error: '驗證碼不正確，請確認手機時間正確後再試' });
+    const { codes, hashes } = newRecoveryCodes();
+    req.user.totp = { enc: req.user.totpPending, enabledAt: new Date().toISOString(), lastStep: step, recovery: hashes };
+    delete req.user.totpPending;
+    revokeUserTokens(req.user); // 其他裝置的登入全部失效，這次的裝置重發
+    db.persist();
+    setAuthCookie(res, req.user);
+    auditLog(req, 'enable_2fa');
+    res.json({ ok: true, recoveryCodes: codes });
+  });
+
+  router.post('/auth/2fa/disable', requireAuth, sensitiveLimiter, asyncHandler(async (req, res) => {
+    if (!req.user.totp?.enc) return res.json({ ok: true });
+    const guardKey = `2fa:${req.user.id}`;
+    const lockedMs = loginGuard.lockedFor(guardKey);
+    if (lockedMs > 0) return lockedResponse(res, lockedMs);
+    const secret = decryptSecret(req.user.totp.enc, jwtSecret);
+    const okCode = secret && (verifyTotp(secret, req.body?.code, Date.now(), req.user.totp.lastStep ?? -1) != null || consumeRecoveryCode(req.user.totp, String(req.body?.code ?? '')));
+    if (!(await verifyPassword(req.body?.password || '', req.user.passwordHash)) || !okCode) {
+      loginGuard.fail(guardKey);
+      return res.status(401).json({ code: 'INVALID_CREDENTIALS', error: '密碼或驗證碼不正確' });
+    }
+    loginGuard.success(guardKey);
+    delete req.user.totp;
+    db.persist();
+    auditLog(req, 'disable_2fa');
+    res.json({ ok: true });
+  }));
+
+  // 登出所有裝置：撤銷這個帳號已簽發的全部 token（含外流或忘了登出的），並讓「這次請求的裝置」保持登入。
+  router.post('/auth/logout-all', requireAuth, sensitiveLimiter, (req, res) => {
+    revokeUserTokens(req.user);
+    db.persist();
+    setAuthCookie(res, req.user);
+    auditLog(req, 'logout_all_devices');
+    res.json({ ok: true });
+  });
+
   router.post('/auth/reset-password', sensitiveLimiter, asyncHandler(async (req, res) => {
     const { token, newPassword } = req.body ?? {};
     if (!token || (newPassword || '').length < MIN_PASSWORD_LENGTH) {
@@ -313,6 +390,8 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       (u) => u.resetTokenHash === h && (u.resetTokenExpires || 0) > Date.now(),
     );
     if (!user || user.disabled) return res.status(400).json({ code: 'INVALID_RESET_TOKEN', error: '重設連結無效或已過期，請向管理員重新索取' });
+    const weakReset = passwordProblem(newPassword, user.email);
+    if (weakReset) return res.status(400).json({ code: 'WEAK_PASSWORD', error: weakReset });
     user.passwordHash = await hashPassword(newPassword);
     delete user.resetTokenHash;
     delete user.resetTokenExpires;

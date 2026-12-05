@@ -31,7 +31,7 @@ export function latestCourseSubmissions(db) {
 const records = (db) => (db.data.courseFollowUps ??= []);
 const hasRecord = (db, userId, stage) => records(db).find((r) => r.userId === userId && r.stage === stage);
 // 匯入時用占位 Email（.invalid）建立的帳號收不到信。
-const mailable = (u) => Boolean(u?.email) && !u.disabled && !/\.invalid$/i.test(u.email);
+const mailable = (u) => Boolean(u?.email) && !u.disabled && !/\.invalid$/i.test(u.email) && u.preferences?.remindFollowUp !== false;
 
 function buildMail(user, sub, stage) {
   const link = `${appBaseUrl()}/?followup=${stage}`;

@@ -262,6 +262,19 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
 
   // 停用／重新啟用帳號：停用後無法登入、現有 session 立即失效、不寄通知信；
   // 作答紀錄與班級成員資格都保留，重新啟用即恢復。
+  // 重設某人的兩步驟驗證（手機遺失又沒有備用碼）：關閉並讓該帳號現有登入失效，要本人登入後重新設定。
+  router.delete('/users/:id/2fa', (req, res) => {
+    const user = db.data.users.find((u) => u.id === req.params.id);
+    if (!user) return res.status(404).json({ error: '找不到使用者' });
+    if (!user.totp && !user.totpPending) return res.json({ ok: true });
+    delete user.totp;
+    delete user.totpPending;
+    revokeUserTokens(user);
+    db.persist();
+    auditLog(req, 'admin_reset_2fa', { targetUserId: user.id });
+    res.json({ ok: true });
+  });
+
   // 試用帳號轉為一般學員（推廣期，見 lib/trial.js）。只能解除，不能把人改回試用。
   router.patch('/users/:id/trial', (req, res) => {
     if (req.body?.trial !== false) return res.status(400).json({ error: '只能把試用帳號轉為一般學員（trial: false）' });

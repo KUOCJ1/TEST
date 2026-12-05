@@ -31,6 +31,9 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  // 兩步驟驗證（教練、管理員自己開啟後）：密碼對了伺服器回 TOTP_REQUIRED，這時才顯示驗證碼欄位。
+  const [needTotp, setNeedTotp] = useState(false);
+  const [totp, setTotp] = useState('');
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -51,11 +54,12 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
       const base = { name: nameValue, email: emailValue, password: form.password };
       let result;
       if (mode === 'register') result = await register({ ...base, acceptPolicy: true, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
-      else result = await login({ email: base.email, password: base.password, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
+      else result = await login({ email: base.email, password: base.password, ...(needTotp && totp.trim() ? { totpCode: totp.trim() } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
       // 把邀請的結果交給 App 導頁（或顯示邀請有問題的原因）；登入／註冊成功後這個畫面會被換掉。
       if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
     } catch (err) {
-      setError(err.message || '發生錯誤，請稍後再試');
+      if (err.code === 'TOTP_REQUIRED') { setNeedTotp(true); setError(''); }
+      else setError(err.message || '發生錯誤，請稍後再試');
     } finally {
       setBusy(false);
     }
@@ -175,6 +179,20 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
                 placeholder="至少 8 碼"
               />
             </Field>
+
+            {mode === 'login' && needTotp && (
+              <Field label="驗證碼" hint="打開驗證 App，輸入 6 位數驗證碼；手機不在身邊可以輸入備用碼">
+                <input
+                  value={totp}
+                  onChange={(e) => setTotp(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  className="input"
+                  placeholder="6 位數驗證碼或備用碼"
+                />
+              </Field>
+            )}
 
             {mode === 'register' && (
               <label className="flex items-start gap-2 text-sm text-slate-600">

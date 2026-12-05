@@ -76,6 +76,85 @@ function LineCard() {
   );
 }
 
+// 帳號安全：登出所有裝置（任何人）、兩步驟驗證（教練與管理員）。
+function SecurityCard() {
+  const { user } = useAuth();
+  const [tfa, setTfa] = useState(null);
+  const [step, setStep] = useState('idle'); // idle | setup | codes | disable
+  const [setup, setSetup] = useState(null);
+  const [qr, setQr] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [codes, setCodes] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { Promise.resolve().then(() => api.twoFactorStatus()).then(setTfa).catch(() => setTfa(null)); }, []);
+  useEffect(() => {
+    if (!setup?.otpauthUrl) return undefined;
+    let active = true;
+    import('qrcode').then((Q) => Q.toDataURL(setup.otpauthUrl, { margin: 1, width: 192 })).then((u) => { if (active) setQr(u); }).catch(() => {});
+    return () => { active = false; };
+  }, [setup]);
+  const guard = async (fn) => { setBusy(true); setMsg(''); try { await fn(); } catch (e) { setMsg(e.message || '操作失敗'); } finally { setBusy(false); } };
+  const logoutAll = () => guard(async () => { await api.logoutAllDevices(); setMsg('✓ 其他裝置都已登出，這個裝置維持登入。'); });
+  const startSetup = () => guard(async () => { setSetup(await api.twoFactorSetup()); setCode(''); setStep('setup'); });
+  const enable = () => guard(async () => { const d = await api.twoFactorEnable(code.trim()); setCodes(d.recoveryCodes ?? []); setTfa({ available: true, enabled: true, recoveryRemaining: (d.recoveryCodes ?? []).length }); setStep('codes'); setSetup(null); });
+  const disable = () => guard(async () => { await api.twoFactorDisable(password, code.trim()); setTfa({ ...tfa, enabled: false }); setStep('idle'); setPassword(''); setCode(''); setMsg('✓ 已停用兩步驟驗證'); });
+  return (
+    <Card title="帳號安全" desc="登入狀態保存在這台裝置的 Cookie。弄丟裝置、或在共用電腦登入過，可以一鍵登出所有其他裝置。">
+      <div className="space-y-4">
+        <div>
+          <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={logoutAll}>登出所有其他裝置</button>
+        </div>
+        {tfa?.available && (
+          <div className="border-t border-[color:var(--border)] pt-4">
+            <p className="text-sm font-medium text-slate-700">兩步驟驗證{tfa.enabled ? '（已啟用）' : '（未啟用）'}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{user.role === 'admin' ? '管理員' : '教練'}帳號權限高，建議啟用：登入時除了密碼，還要輸入驗證 App（Google Authenticator、Microsoft Authenticator、1Password 等）上的 6 位數驗證碼。</p>
+            {step === 'idle' && !tfa.enabled && <button type="button" className="btn-secondary btn-sm mt-2" disabled={busy} onClick={startSetup}>開始設定</button>}
+            {step === 'idle' && tfa.enabled && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="text-xs text-slate-500">剩 {tfa.recoveryRemaining} 組備用碼</span>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => { setStep('disable'); setMsg(''); }}>停用</button>
+              </div>
+            )}
+            {step === 'setup' && setup && (
+              <div className="mt-3 space-y-3 text-sm text-slate-600">
+                <p>1. 用驗證 App 掃描 QR Code（或手動輸入密鑰）。</p>
+                {qr && <img src={qr} alt="兩步驟驗證 QR Code" className="h-48 w-48 rounded-lg border border-[color:var(--border)] bg-white p-1" />}
+                <p className="break-all font-mono text-xs">密鑰：{setup.secret}</p>
+                <p>2. 輸入 App 顯示的 6 位數驗證碼完成啟用：</p>
+                <div className="flex flex-wrap gap-2">
+                  <input aria-label="驗證碼" className="input w-40" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位數" />
+                  <button type="button" className="btn-primary btn-sm" disabled={busy || code.trim().length < 6} onClick={enable}>啟用</button>
+                </div>
+              </div>
+            )}
+            {step === 'codes' && (
+              <div className="mt-3 space-y-2 text-sm text-slate-600" role="status">
+                <p className="font-semibold text-slate-700">已啟用。請現在就把備用碼存到安全的地方（只會顯示這一次）：</p>
+                <ul className="grid grid-cols-2 gap-1 font-mono text-sm">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+                <p className="text-xs text-slate-500">手機遺失時，每組備用碼可以代替驗證碼登入一次。其他裝置的登入已全部登出。</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => { setStep('idle'); setCodes([]); }}>我已儲存</button>
+              </div>
+            )}
+            {step === 'disable' && (
+              <div className="mt-3 space-y-2 text-sm text-slate-600">
+                <p>輸入密碼與目前的驗證碼（或備用碼）才能停用：</p>
+                <div className="flex flex-wrap gap-2">
+                  <input aria-label="目前密碼" type="password" autoComplete="current-password" className="input w-48" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="目前密碼" />
+                  <input aria-label="驗證碼或備用碼" className="input w-48" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="驗證碼或備用碼" />
+                  <button type="button" className="btn-secondary btn-sm" disabled={busy || !password || !code} onClick={disable}>確認停用</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {msg && <p role="status" className="text-sm text-brass-600">{msg}</p>}
+      </div>
+    </Card>
+  );
+}
+
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
   const prefs = user.preferences ?? {};
@@ -219,6 +298,24 @@ export default function ProfilePage() {
           onChange={(v) => savePref({ notifyAssessment: v })}
         />
         <Toggle
+          label="　├ 作答期限提醒"
+          hint="班級開班後、截止前提醒我還沒作答（需先開啟上面的「評測提醒」）"
+          checked={prefs.remindDeadline !== false}
+          onChange={(v) => savePref({ remindDeadline: v })}
+        />
+        <Toggle
+          label="　├ 360° 評分提醒"
+          hint="有人邀請我做 360° 評測、我還沒填時提醒我"
+          checked={prefs.remindRater !== false}
+          onChange={(v) => savePref({ remindRater: v })}
+        />
+        <Toggle
+          label="　└ 課後追蹤問卷提醒"
+          hint="30／60 天追蹤問卷的信與再提醒"
+          checked={prefs.remindFollowUp !== false}
+          onChange={(v) => savePref({ remindFollowUp: v })}
+        />
+        <Toggle
           label="教練評語通知"
           hint="教練留下或更新評語時寄信通知我（信裡不會包含評語內容）"
           checked={prefs.notifyComment !== false}
@@ -227,6 +324,8 @@ export default function ProfilePage() {
       </Card>
 
       <LineCard />
+
+      <SecurityCard />
 
       {/* AI 小幫手會把你正在看的評測結果摘要（分數、構面）傳給第三方 AI 服務（OpenRouter）。關掉後前端不顯示、伺服器也拒絕。 */}
       <Card

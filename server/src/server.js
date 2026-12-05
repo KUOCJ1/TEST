@@ -6,6 +6,7 @@ import { checkAndAlert } from './lib/health.js';
 import { isMailConfigured } from './lib/mailer.js';
 import { sendDueRetestReminders, sendGoalNudges, sendPracticeNudges, sendReflectionReminders } from './lib/notifications.js';
 import { purgeDueDeletions } from './lib/accountDeletion.js';
+import { sweepStaleRecords, runInactiveAccounts, DEFAULT_AUDIT_RETENTION_DAYS } from './lib/retention.js';
 import { sendDueCourseFollowUps, sendFollowUpNudges } from './lib/courseFollowUp.js';
 import { senderFactory, pruneReminderLog } from './lib/reminders.js';
 import { sendGroupDeadlineReminders, sendNoGoalNudges, sendRaterNudges } from './lib/autoReminders.js';
@@ -71,6 +72,19 @@ const runAccountPurge = () => {
 };
 runAccountPurge();
 setInterval(runAccountPurge, 60 * 60 * 1000).unref();
+
+// 保存期限（lib/retention.js）：清過期紀錄；閒置帳號生命週期預設關閉（INACTIVE_ACCOUNT_MONTHS=0）。
+// 稽核紀錄預設保留 365 天（AUDIT_RETENTION_DAYS，0＝永久）。
+const runRetention = async () => {
+  try {
+    const removed = sweepStaleRecords(db, { auditRetentionDays: process.env.AUDIT_RETENTION_DAYS !== undefined ? Number(process.env.AUDIT_RETENTION_DAYS) : DEFAULT_AUDIT_RETENTION_DAYS });
+    if (Object.keys(removed).length) console.log('[retention] 已清理過期紀錄', JSON.stringify(removed));
+    const r = await runInactiveAccounts(db);
+    if (r.noticed || r.scheduled) console.log(`[retention] 閒置帳號：通知 ${r.noticed}、排定刪除 ${r.scheduled}、因登入而保留 ${r.cleared}`);
+  } catch (err) { console.error('[retention] 清理失敗', err?.message ?? err); }
+};
+runRetention();
+setInterval(runRetention, 60 * 60 * 1000).unref();
 
 app.listen(PORT, () => {
   console.log(`✓ AI 評測 API 已啟動，監聽 :${PORT}（資料檔：${DB_PATH}）`);

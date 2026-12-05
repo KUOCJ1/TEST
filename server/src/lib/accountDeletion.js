@@ -132,6 +132,7 @@ export function exportUserData(db, user) {
       activeDays: user.activeDays ?? [],
       emailVerifiedAt: user.emailVerifiedAt ?? null,
       trial: Boolean(user.trial), trialEndedAt: user.trialEndedAt ?? null,
+      twoFactorEnabled: Boolean(user.totp?.enc),
       lineLinked: Boolean(user.line?.userId), lineLinkedAt: user.line?.linkedAt ?? null,
       deletionScheduledFor: user.deletionScheduledFor ?? null,
     },
