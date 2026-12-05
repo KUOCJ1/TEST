@@ -35,6 +35,11 @@ test('他評作答最後一段有開放題；3 位同儕的回饋標「同儕」
   for (let i = 0; i < l9d.DIMENSIONS.length - 1; i += 1) await page.getByRole('button', { name: /^下一段/ }).click();
   await expect(page.getByText('具體回饋（選填）')).toBeVisible();
   await expect(page.getByLabel(/「受評者」做得好、希望繼續的一件事/)).toBeVisible();
+  // 評分者看不到自己的落點：按鈕與頁尾文字不能是自評版
+  await expect(page.getByRole('button', { name: '送出評測', exact: true })).toBeVisible();
+  await expect(page.getByText('立即查看落點分析')).toHaveCount(0);
+  await expect(page.getByText('將以「同儕」身份送出')).toBeVisible();
+  await expect(page.getByText('僅供自我檢視')).toHaveCount(0);
   await ctx.close();
 
   // 三位同儕送出（含開放題）

@@ -19,6 +19,7 @@ import RaterOpenComments from './components/RaterOpenComments';
 const ORDINALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 // 草稿 key 要把「評誰、以什麼身分評」放進去：先評 A 再評 B、或自評之後再評別人，答案不能互相帶過去
 // （v3：舊版共用同一個 key 且送出後不清除，捨棄舊草稿）。
+const RATER_LABEL = { manager: '主管', peer: '同儕', subordinate: '部屬' };
 const draftKey = (userId, assessmentId, rateeId, raterType) => (
   raterType && raterType !== 'self' && rateeId
     ? `aiassess_draft_${userId}_${assessmentId}_${raterType}_${rateeId}_v3`
@@ -180,6 +181,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   // 送出後先停在這頁看結果，使用者按下去才離開——不要一送出就被導頁，
   // 讓自己的分數／落點連一眼都看不到。
   const isRatingOthers = raterType && raterType !== 'self';
+  const submitLabel = isRatingOthers ? '送出評測' : (<><span className="sm:hidden">送出評測</span><span className="hidden sm:inline">送出評測，立即查看落點分析</span></>);
   const handleContinue = useCallback(() => {
     navigate(isRatingOthers ? '/360' : `/analysis/${assessmentId}`);
   }, [navigate, isRatingOthers, assessmentId]);
@@ -244,7 +246,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
         </header>
 
         {baseConfig.REPORT === 'compass' && !result && <CompassIntro rater={rater} />}
-        {baseConfig.REPORT !== 'compass' && GUIDES[assessmentId] && !result && (
+        {baseConfig.REPORT !== 'compass' && GUIDES[assessmentId] && !result && !(raterType && raterType !== 'self') && (
           <p className="mt-4 text-center text-sm text-slate-500">
             第一次作答？<a href={guidePathFor(assessmentId, baseConfig)} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">先看這份評測在看什麼、結果怎麼讀</a>（新分頁開啟）
           </p>
@@ -438,9 +440,11 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
           {isLastPage && (
             <p className="mt-4 text-center text-xs text-slate-400">
-              {autoPhase
-                ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
-                : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}
+              {isRatingOthers
+                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，回饋會依匿名規則呈現給被評者。`
+                : autoPhase
+                  ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
+                  : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}
             </p>
           )}
 
@@ -468,7 +472,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                   disabled={submitting}
                   className="btn-primary flex-1 py-3.5 text-lg"
                 >
-                  {submitting ? '送出中…' : '送出評測，立即查看落點分析'}
+                  {submitting ? '送出中…' : submitLabel}
                 </button>
               ) : (
                 <button
@@ -486,7 +490,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
               disabled={submitting}
               className="btn-primary mt-2 w-full py-3.5 text-lg"
             >
-              {submitting ? '送出中…' : '送出評測，立即查看落點分析'}
+              {submitting ? '送出中…' : submitLabel}
             </button>
           )}
         </form>
@@ -540,9 +544,11 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
           {isLastPage && (
             <p className="mt-4 text-center text-xs text-slate-400">
-              {autoPhase
-                ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
-                : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}
+              {isRatingOthers
+                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，回饋會依匿名規則呈現給被評者。`
+                : autoPhase
+                  ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
+                  : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}
             </p>
           )}
 
@@ -570,7 +576,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                   disabled={submitting}
                   className="btn-primary flex-1 py-3.5 text-lg"
                 >
-                  {submitting ? '送出中…' : '送出評測，立即查看落點分析'}
+                  {submitting ? '送出中…' : submitLabel}
                 </button>
               ) : (
                 <button
@@ -588,7 +594,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
               disabled={submitting}
               className="btn-primary mt-2 w-full py-3.5 text-lg"
             >
-              {submitting ? '送出中…' : '送出評測，立即查看落點分析'}
+              {submitting ? '送出中…' : submitLabel}
             </button>
           )}
         </form>
@@ -608,7 +614,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
         </button>
       )}
 
-      <footer className="mt-6 text-center text-xs text-slate-400">本評測結果僅供自我檢視與學習路徑參考。</footer>
+      <footer className="mt-6 text-center text-xs text-slate-400">{isRatingOthers ? '你的回饋會幫助對方看見自己的盲點，謝謝你撥空填寫。' : '本評測結果僅供自我檢視與學習路徑參考。'}</footer>
     </main>
   );
 }

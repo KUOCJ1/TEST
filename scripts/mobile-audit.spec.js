@@ -117,6 +117,19 @@ test('手機介面走查', async ({ browser }) => {
   await step('learner-home', async () => { await lp.goto('/home'); await expect(lp.getByRole('heading', { name: '選擇評量' })).toBeVisible({ timeout: 20000 }); await audit(lp, '10-learner-home', '學員'); });
   await step('learner-analysis', async () => { await lp.goto('/analysis'); await lp.waitForLoadState('networkidle'); await audit(lp, '11-learner-analysis', '學員'); });
   await step('learner-360', async () => { await lp.goto('/360'); await lp.waitForLoadState('networkidle'); await audit(lp, '12-learner-360', '學員'); });
+  // 他評作答流程（走查盲點補齊）：設定對象與關係 → 作答 → 最後一段的開放題
+  await step('rater-flow', async () => {
+    await lp.goto('/rater-setup/leadership-9d'); await lp.waitForLoadState('networkidle');
+    await audit(lp, '70-rater-setup', '學員');
+    await lp.getByRole('button', { name: /林小美/ }).first().click({ timeout: 15000 });
+    await lp.getByRole('button', { name: /同儕評/ }).click({ timeout: 8000 });
+    await audit(lp, '71-rater-setup-picked', '學員');
+    await lp.getByRole('button', { name: '開始評測' }).click({ timeout: 8000 });
+    await lp.waitForTimeout(600); await audit(lp, '72-rater-answering', '學員');
+    const next = lp.getByRole('button', { name: /^下一段/ });
+    for (let i = 0; i < 12 && await next.isVisible().catch(() => false); i += 1) await next.click();
+    await lp.waitForTimeout(400); await audit(lp, '73-rater-last-section', '學員');
+  });
   await step('learner-learning', async () => { await lp.goto('/learning'); await lp.waitForLoadState('networkidle'); await audit(lp, '13-learner-learning', '學員'); });
   await step('learner-profile', async () => { await lp.goto('/profile'); await lp.waitForLoadState('networkidle'); await audit(lp, '14-learner-profile', '學員'); });
   await step('learner-menu', async () => { await lp.goto('/home'); await lp.getByRole('button', { name: /的帳號選單/ }).click({ timeout: 15000 }); await expect(lp.getByRole('menu')).toBeVisible(); await audit(lp, '15-learner-account-menu', '學員'); });
