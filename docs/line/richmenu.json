@@ -1,0 +1,14 @@
+{
+  "size": { "width": 2500, "height": 1686 },
+  "selected": true,
+  "name": "榕光評測主選單",
+  "chatBarText": "選單",
+  "areas": [
+    { "bounds": { "x": 0,    "y": 0,   "width": 833, "height": 843 }, "action": { "type": "uri", "label": "開始作答", "uri": "https://assess.rong-rise.com/home" } },
+    { "bounds": { "x": 833,  "y": 0,   "width": 834, "height": 843 }, "action": { "type": "uri", "label": "我的報告", "uri": "https://assess.rong-rise.com/analysis" } },
+    { "bounds": { "x": 1667, "y": 0,   "width": 833, "height": 843 }, "action": { "type": "uri", "label": "我的學習", "uri": "https://assess.rong-rise.com/learning" } },
+    { "bounds": { "x": 0,    "y": 843, "width": 833, "height": 843 }, "action": { "type": "uri", "label": "常見問題", "uri": "https://assess.rong-rise.com/faq" } },
+    { "bounds": { "x": 833,  "y": 843, "width": 834, "height": 843 }, "action": { "type": "uri", "label": "平台介紹", "uri": "https://assess.rong-rise.com/about" } },
+    { "bounds": { "x": 1667, "y": 843, "width": 833, "height": 843 }, "action": { "type": "message", "label": "聯絡窗口", "text": "聯絡窗口" } }
+  ]
+}

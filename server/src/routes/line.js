@@ -52,6 +52,8 @@ export function createLineRouter({ db, requireAuth, fetchImpl }) {
         const text = String(ev.message.text ?? '').trim().toUpperCase();
         const entry = codes().find((c) => c.code === text);
         if (!entry) {
+          // LINE_REPLY_UNKNOWN=0：改由真人在 OA Manager 回覆，webhook 不再自動回提示
+          if (process.env.LINE_REPLY_UNKNOWN === '0') continue;
           await replyLine(ev.replyToken, '請到評測平台「個人設定 → LINE 提醒」按「產生綁定碼」，再把 8 碼綁定碼傳給我就能完成綁定。', { fetchImpl });
           continue;
         }
