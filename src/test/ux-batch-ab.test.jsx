@@ -34,10 +34,10 @@ describe('A1 評量卡片：白話一句話與時間', () => {
     expect(estimateMinutes(1)).toMatch(/約 1/);
   });
   it('卡片用白話描述取代內部語言（不再出現「含反向題」「風格輪廓型」）', () => {
-    render(<AssessmentCard assessment={{ id: 'leadership-9d', name: 'L9D', description: '9 大構面、90 題，含反向題' }} {...props} />);
+    render(<AssessmentCard assessment={{ id: 'ai-competency', name: 'AI 職能', description: '6 大構面、48 題，含反向題' }} {...props} />);
     expect(screen.queryByText(/含反向題/)).not.toBeInTheDocument();
-    expect(screen.getByText(/做完拿到每個構面的等級/)).toBeInTheDocument();
-    expect(screen.getByText(/90 題（約 23–30 分鐘）/)).toBeInTheDocument();
+    expect(screen.getByText(/做完拿到各構面的強弱/)).toBeInTheDocument();
+    expect(screen.getByText(/48 題（約 12–16 分鐘）/)).toBeInTheDocument();
   });
   it('沒有編輯層說明的評量沿用資料庫描述', () => {
     render(<AssessmentCard assessment={{ id: 'unknown-x', name: 'X', description: '資料庫裡的描述' }} {...props} />);
