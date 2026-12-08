@@ -22,15 +22,6 @@ export const ASSESSMENT_SUMMARIES = [
     features: ['6 大構面', '48 題李克特量表', '含反向計分題'],
   },
   {
-    id: 'leadership-9d',
-    name: '經贏® 領導力九大構面行為評量',
-    tagline: '以行為錨點衡量領導力的成熟度',
-    dimensions: 9,
-    items: 90,
-    subCompetencies: 20,
-    features: ['9 大構面 × 20 項子能力', '90 題行為情境', '支援 360° 多元評測'],
-  },
-  {
     id: 'disc',
     name: 'DISC 行為風格評測',
     tagline: '認識自己與他人的行為風格組合',

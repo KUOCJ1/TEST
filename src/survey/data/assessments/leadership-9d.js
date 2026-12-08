@@ -1,5 +1,7 @@
 export const ID = 'leadership-9d';
 export const SUPPORTS_360 = true;
+// 下架（2026-12）：不出現在公開評測工具庫與首頁摘要；資料保留，伺服器端另以 RETIRED_ASSESSMENT_IDS 強制停用（見 server/src/lib/retired.js）。
+export const LIBRARY_HIDDEN = true;
 export const NAME = '經贏® 領導力九大構面行為評量';
 export const NAME_EN = 'Leadership 9-Dimension Behavioral Assessment';
 export const ABBR = 'L9D';

@@ -171,6 +171,10 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見合規手冊 §5）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。**`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。
 
+## 題庫下架（2026-12）
+
+- L9D 與八大構面 70 題因 IP 已交給掄元團隊而下架，計畫與階段在 `docs/RETIRE_L9D.md`。機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。**題庫程式碼與文件（階段 2）尚未移除**；改到相關檔案時不要把 L9D 重新放回公開頁面。新增題庫下架同理，不要另外寫一套。
+
 ## 邀請制入班（Sprint 19）
 
 - 後台匯入 Email → 每位未註冊者一筆 `memberInvites`（`server/src/lib/memberInvites.js`；10 碼碼、14 天、單次、綁定 Email）。連結 `?invite=碼`；註冊／登入帶 `inviteCode`，或登入後 `POST /api/invites/redeem`。規格：`docs/onboarding-invitations-spec.md`。

@@ -85,10 +85,11 @@ describe('入口連結', () => {
     render(<MemoryRouter><ConfirmProvider><SurveyApp assessmentId="disc" user={{ id: 'u', name: 'x' }} /></ConfirmProvider></MemoryRouter>);
     expect(screen.getByRole('link', { name: /先看這份評測在看什麼/ })).toHaveAttribute('href', '/guide/disc');
   });
-  it('首頁評測工具庫：六份評測都有卡片與說明連結；尚未開放的標示「即將推出」', () => {
+  it('首頁評測工具庫：五份評測（L9D 已下架）都有卡片與說明連結；尚未開放的標示「即將推出」', () => {
     render(<MemoryRouter><LandingPage loggedIn={false} onEnter={() => {}} /></MemoryRouter>);
     const links = screen.getAllByRole('link', { name: /了解這份評測/ }).map((l) => l.getAttribute('href'));
-    expect(links).toEqual(expect.arrayContaining(['/guide/ai-competency', '/guide/leadership-9d', '/guide/disc', '/guide/archetype', '/framework', '/guide/succession-intent']));
+    expect(links).not.toContain('/guide/leadership-9d');
+    expect(links).toEqual(expect.arrayContaining(['/guide/ai-competency', '/guide/disc', '/guide/archetype', '/framework', '/guide/succession-intent']));
     expect(screen.getAllByText('即將推出')).toHaveLength(2);
     expect(screen.getByText('領導力羅盤八向評測')).toBeInTheDocument();
     expect(screen.getByText('接班準備度評測')).toBeInTheDocument();

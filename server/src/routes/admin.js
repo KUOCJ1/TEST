@@ -48,6 +48,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     const list = db.data.assessments ?? [];
     const idx = list.findIndex((a) => a.id === req.params.id);
     if (idx === -1) return res.status(404).json({ error: '評量不存在' });
+    if (list[idx].retired && enabled) return res.status(409).json({ code: 'ASSESSMENT_RETIRED', error: '這份題庫已下架，不能啟用。要還原請先從伺服器 .env 的 RETIRED_ASSESSMENT_IDS 移除並重啟。' });
     list[idx] = { ...list[idx], enabled: Boolean(enabled) };
     db.persist();
     auditLog(req, 'toggle_assessment', { assessmentId: req.params.id, enabled: Boolean(enabled) });

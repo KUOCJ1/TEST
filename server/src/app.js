@@ -16,6 +16,7 @@ import { createStyleCompareRouter } from './routes/styleCompare.js';
 import { createPulse360Router } from './routes/pulse360.js';
 import { createMeRouter } from './routes/me.js';
 import { createLineRouter } from './routes/line.js';
+import { syncRetiredAssessments } from './lib/retired.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
@@ -43,6 +44,8 @@ export {
 export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0, staticDir = '', cspMode = 'report-only' }) {
   if (!jwtSecret) throw new Error('createApp 需要 jwtSecret');
 
+  // 題庫下架（lib/retired.js）：依 RETIRED_ASSESSMENT_IDS 標記並停用，資料保留。
+  syncRetiredAssessments(db);
   const app = express();
 
   // 本站架構為 Traefik → Nginx → 這支 Express（VPS 上兩層反向代理，皆走 loopback，

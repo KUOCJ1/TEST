@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { isRetiredAssessment } from '../lib/retired.js';
 import { randomUUID } from 'node:crypto';
 import { asyncHandler, normalizeSubmission, getGroupPhase, validateResultShape, auditLog } from '../lib/helpers.js';
 import { notifyNewComment } from '../lib/notifications.js';
@@ -189,8 +190,9 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
   router.get('/submissions/me', requireAuth, (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 100, 500);
     const page = Math.max(Number(req.query.page) || 1, 1);
+    const retired = new Set((db.data.assessments ?? []).filter((a) => a.retired).map((a) => a.id));
     const all = db.data.submissions
-      .filter((s) => s.userId === req.user.id)
+      .filter((s) => s.userId === req.user.id && !retired.has(s.assessmentId ?? 'ai-competency'))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     const total = all.length;
     const mine = all
@@ -226,6 +228,10 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
       return res.status(403).json({ error: '無權限查看此評測資料' });
     }
     const canDeanonymize = isAdmin || isCoachOfRatee;
+    // 已下架題庫（lib/retired.js）：本人不再看得到自己的報告；教練與管理員為了管理與交接仍可查。
+    if (isSelf && !isAdmin && assessmentId && isRetiredAssessment(db, String(assessmentId))) {
+      return res.status(404).json({ code: 'ASSESSMENT_RETIRED', error: '這份評量已下架' });
+    }
 
     // 找受測者所屬班級（依 assessmentId 過濾）。
     const rateeGroup = (db.data.groups ?? []).find(

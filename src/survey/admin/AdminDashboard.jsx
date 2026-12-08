@@ -104,6 +104,9 @@ export default function AdminDashboard() {
         {adminAssessments.map((a) => (
           <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-1.5 sm:justify-start">
             <span className="text-sm font-medium text-slate-700">{a.name}</span>
+            {a.retired ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500" title="已下架：資料保留，不能再啟用（伺服器 .env 的 RETIRED_ASSESSMENT_IDS）">已下架</span>
+            ) : (
             <button
               type="button"
               disabled={toggling}
@@ -117,6 +120,7 @@ export default function AdminDashboard() {
             >
               {a.enabled ? '啟用中' : '已停用'}
             </button>
+            )}
           </div>
         ))}
       </div>
