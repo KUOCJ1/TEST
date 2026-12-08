@@ -173,7 +173,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 題庫下架（2026-12）
 
-- L9D 與八大構面 70 題因 IP 已交給掄元團隊而下架，計畫與階段在 `docs/RETIRE_L9D.md`。機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。**題庫程式碼與文件（階段 2）尚未移除**；改到相關檔案時不要把 L9D 重新放回公開頁面。新增題庫下架同理，不要另外寫一套。
+- L9D 與八大構面 70 題因 IP 已交給掄元團隊而下架，計畫與階段在 `docs/RETIRE_L9D.md`。機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。**結案：只要平台上不再提供**，階段 2、3 不做；題庫程式碼與規格書保留但不對外。改到相關檔案時不要把 L9D 重新放回公開頁面、公開說明頁或使用手冊。新增題庫下架同理，不要另外寫一套。
 
 ## 邀請制入班（Sprint 19）
 

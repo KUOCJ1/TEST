@@ -53,16 +53,16 @@ describe('GuidePage（從題庫設定算出結構資訊）', () => {
   });
 
   it('分數型評測列出落點等級；風格型列出可能的結果且說明沒有高低之分', () => {
-    const l9 = renderGuide('leadership-9d').container.textContent;
-    expect(l9).toContain('整體落點等級');
-    expect(l9).toContain('90–225 分');
-    expect(l9).toContain('三個圈層');
+    const ai = renderGuide('ai-competency').container.textContent;
+    expect(ai).toContain('整體落點等級');
     const disc = renderGuide('disc').container.textContent;
     expect(disc).toContain('沒有高低之分');
     expect(disc).not.toContain('整體落點等級');
   });
   it('360° 說明依評測是否支援而不同', () => {
-    expect(renderGuide('leadership-9d').container.textContent).toContain('支援 360° 他評');
+    expect(renderGuide('disc').container.textContent).toContain('支援 360° 他評');
+    // 已下架的 L9D 不再有公開說明頁（2026-12，見 docs/RETIRE_L9D.md）
+    expect(renderGuide('leadership-9d').container.textContent).not.toContain('九個構面');
     expect(renderGuide('archetype').container.textContent).toContain('不開放 360° 他評');
   });
   it('領導力羅盤導向 /framework；不存在的評測顯示找不到', () => {
