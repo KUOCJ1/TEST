@@ -155,7 +155,7 @@ function BriefAndForm({ brief, answers, source, onBack, onDone }) {
     setBusy(true); setError('');
     try {
       const out = await api.submitAiMaturity({ answers, contact, consent: { privacy, marketing }, source, website });
-      onDone({ company: contact.company, createdAt: new Date().toISOString(), result: out.result, bookingUrl: out.bookingUrl, id: out.id, justSubmitted: true });
+      onDone({ company: contact.company, createdAt: new Date().toISOString(), result: out.result, bookingUrl: out.bookingUrl, bookingEmbedUrl: out.bookingEmbedUrl, id: out.id, justSubmitted: true });
     } catch (err) {
       setError(err.message || '送出失敗，請稍後再試');
     } finally {
@@ -264,7 +264,18 @@ function FullReport({ report }) {
       <section aria-labelledby="aim-book" className="rounded-xl bg-white px-5 py-6 ring-1 ring-paper-300 print:hidden">
         <h2 id="aim-book" className="text-xl font-bold">預約 30 分鐘免費線上諮詢</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-700">顧問會依這份報告，和您一起找出最值得先做的 AI 應用，並給您一份可以馬上開始的行動建議。名額有限，依預約順序安排。</p>
-        {report.bookingUrl ? (
+        {report.bookingEmbedUrl ? (
+          <>
+            {/* Google 日曆預約頁直接嵌在這裡：預約會寫進顧問的行事曆、寄確認信與 Meet 連結，已有行程的時段自動關閉。 */}
+            <iframe
+              src={report.bookingEmbedUrl}
+              title="選擇諮詢時段"
+              loading="lazy"
+              className="mt-4 h-[640px] w-full rounded-lg border border-[color:var(--border)] bg-white"
+            />
+            <a href={report.bookingUrl || report.bookingEmbedUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm underline">預約畫面沒有出現？在新視窗開啟預約頁</a>
+          </>
+        ) : report.bookingUrl ? (
           <a href={report.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 inline-block rounded-full px-6 py-3 font-semibold">選擇諮詢時段</a>
         ) : (
           <p className="mt-3 text-sm font-semibold">我們的顧問會在 2 個工作天內與您聯絡，安排諮詢時間。</p>

@@ -98,3 +98,18 @@ describe('名單匯出', () => {
     expect(row).toContain('utm_source=fb');
   });
 });
+
+describe('預約頁嵌入', () => {
+  it('有嵌入網址時直接嵌 Google 預約頁，並保留新視窗開啟的連結', async () => {
+    window.history.pushState({}, '', '/ai-check?report=emb');
+    api.aiMaturityReport.mockResolvedValue({
+      company: '範例商行', createdAt: '2026-12-17T00:00:00Z', result: server.scoreAiMaturity(all(3)),
+      bookingUrl: 'https://calendar.app.google/abc', bookingEmbedUrl: 'https://calendar.google.com/calendar/appointments/schedules/XYZ?gv=true',
+    });
+    render(<MemoryRouter><AiMaturityPage /></MemoryRouter>);
+    const frame = await screen.findByTitle('選擇諮詢時段');
+    expect(frame).toHaveAttribute('src', 'https://calendar.google.com/calendar/appointments/schedules/XYZ?gv=true');
+    expect(screen.getByRole('link', { name: /在新視窗開啟預約頁/ })).toHaveAttribute('href', 'https://calendar.app.google/abc');
+    window.history.pushState({}, '', '/');
+  });
+});

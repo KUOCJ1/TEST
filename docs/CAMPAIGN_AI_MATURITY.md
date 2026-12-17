@@ -20,11 +20,22 @@
 
 | 變數 | 用途 | 沒設定時 |
 |---|---|---|
-| `CAMPAIGN_BOOKING_URL` | Google 日曆「預約排程」頁的網址（https） | 結果頁改寫「顧問會在 2 個工作天內與您聯絡」 |
+| `CAMPAIGN_BOOKING_EMBED_URL` | **建議**：嵌在報告頁的 Google 預約頁（見下方「把預約頁嵌進報告頁」） | 改用 `CAMPAIGN_BOOKING_URL` 的按鈕 |
+| `CAMPAIGN_BOOKING_URL` | Google 日曆「預約排程」頁的網址（https，例如 `calendar.app.google/…` 短網址）；有嵌入時當作「在新視窗開啟」的備用連結 | 結果頁改寫「顧問會在 2 個工作天內與您聯絡」 |
 | `CAMPAIGN_NOTIFY_EMAIL` | 新名單通知信收件人 | 寄給 `ADMIN_EMAIL` |
 | `CAMPAIGN_WEBHOOK_URL` | 每筆名單 POST JSON（例如寫入 Google 試算表） | 不串接 |
 
 寄信需要 SMTP（`SMTP_HOST`／`SMTP_USER`／`SMTP_PASS`）。沒設定 SMTP 時名單照樣存在後台，只是不寄信。
+
+### 把預約頁嵌進報告頁
+
+客戶看完報告就在同一頁挑時段，Google 會寫進行事曆、寄確認信與 Meet 連結，已有行程的時段自動關閉。
+
+1. Google 日曆 → 點預約時間表 → **分享** → 「網站嵌入」→ 選「內嵌預約排程」→ 複製代碼。
+2. 代碼裡 `src="…"` 的網址（`https://calendar.google.com/calendar/appointments/schedules/…`）填進 `CAMPAIGN_BOOKING_EMBED_URL`。
+   短網址 `calendar.app.google/…` 不能嵌（Google 不允許），請放在 `CAMPAIGN_BOOKING_URL` 當備用連結。
+3. 重啟服務。repo 裡的 CSP 已加上 `frame-src https://calendar.google.com`。正式站 Nginx 的 CSP 目前是 Report-Only（不會擋），
+   `deploy.sh` 不會覆蓋 `/etc/nginx` 的設定；日後要把 CSP 改成正式啟用時，記得用 repo 裡新版的 `deploy/nginx/ai-assessment-behind-traefik.conf`。
 
 ### 每月名額
 

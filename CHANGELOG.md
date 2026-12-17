@@ -12,6 +12,7 @@
 - 管理後台新增「活動名單」：狀態追蹤、備註、匯出 CSV、刪除。名單保存 2 年後自動刪除。
 - 隱私權政策升版 `2026-12-17.1`：新增活動報名資料、用途、Google（預約與試算表）與保存期限；部署後用戶登入時會再同意一次。
 - 設定與營運方式見 `docs/CAMPAIGN_AI_MATURITY.md`；題目為初稿，待顧問審核。
+- 報告頁可以直接嵌入 Google 預約頁（`CAMPAIGN_BOOKING_EMBED_URL`），客戶不用離開頁面就能挑時段；CSP 加上 `frame-src https://calendar.google.com`。
 
 ## Sprint 51：追蹤 360°（2026-12-05）
 

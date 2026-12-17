@@ -86,6 +86,12 @@ describe('AI 成熟度評估：免登入送出名單', () => {
     process.env.CAMPAIGN_BOOKING_URL = 'https://calendar.app.google/abc';
     assert.equal((await request(app).get('/api/public/ai-maturity/config')).body.bookingUrl, 'https://calendar.app.google/abc');
     delete process.env.CAMPAIGN_BOOKING_URL;
+    // 嵌入網址：只接受 Google 日曆預約時間表，並補上 gv=true
+    process.env.CAMPAIGN_BOOKING_EMBED_URL = 'https://calendar.google.com/calendar/appointments/schedules/XYZ';
+    assert.equal((await request(app).get('/api/public/ai-maturity/config')).body.bookingEmbedUrl, 'https://calendar.google.com/calendar/appointments/schedules/XYZ?gv=true');
+    process.env.CAMPAIGN_BOOKING_EMBED_URL = 'https://evil.example/calendar/appointments/x';
+    assert.equal((await request(app).get('/api/public/ai-maturity/config')).body.bookingEmbedUrl, '');
+    delete process.env.CAMPAIGN_BOOKING_EMBED_URL;
   });
 });
 

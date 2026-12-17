@@ -84,6 +84,19 @@ export const bookingUrl = () => {
   const u = process.env.CAMPAIGN_BOOKING_URL ?? '';
   return /^https:\/\//.test(u) ? u : '';
 };
+/**
+ * 嵌入活動頁的 Google 預約頁（CAMPAIGN_BOOKING_EMBED_URL）：只接受 Google 日曆預約時間表的網址，
+ * 並補上 gv=true（Google 只允許帶這個參數的網址被嵌在別的網站）。不符合時回空字串，改用按鈕。
+ */
+export const bookingEmbedUrl = () => {
+  const raw = process.env.CAMPAIGN_BOOKING_EMBED_URL ?? '';
+  let u;
+  try { u = new URL(raw); } catch { return ''; }
+  if (u.protocol !== 'https:' || u.hostname !== 'calendar.google.com' || !u.pathname.startsWith('/calendar/appointments/')) return '';
+  u.searchParams.set('gv', 'true');
+  return u.toString();
+};
+export const bookingConfig = () => ({ bookingUrl: bookingUrl(), bookingEmbedUrl: bookingEmbedUrl() });
 
 function leadSummaryLines(lead) {
   const c = lead.contact;

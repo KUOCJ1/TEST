@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { auditLog } from '../lib/helpers.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import {
-  createLead, notifyNewLead, sendLeadReport, postLeadWebhook, publicReport, bookingUrl, LEAD_STATUSES,
+  createLead, notifyNewLead, sendLeadReport, postLeadWebhook, publicReport, bookingConfig, LEAD_STATUSES,
 } from '../lib/aiMaturity.js';
 
 // 行銷活動：中小企業 AI 成熟度快速評估（見 lib/aiMaturity.js）。
@@ -20,7 +20,7 @@ export function createCampaignPublicRouter({ db }) {
   const readLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: '請求過於頻繁，請稍後再試' } });
 
   router.get('/ai-maturity/config', readLimiter, (_req, res) => {
-    res.json({ bookingUrl: bookingUrl() });
+    res.json(bookingConfig());
   });
 
   router.post('/ai-maturity/leads', submitLimiter, (req, res) => {
@@ -34,13 +34,13 @@ export function createCampaignPublicRouter({ db }) {
       const failed = rs.filter((r) => r.status === 'rejected' || r.value?.ok === false && r.value?.code !== 'NOT_CONFIGURED' && r.value?.code !== 'CONFIG_ERROR');
       if (failed.length) console.error('[campaign] 名單通知有失敗', lead.id, failed.map((r) => r.value?.code ?? r.reason?.message));
     });
-    res.status(201).json({ id: lead.id, result: lead.result, bookingUrl: bookingUrl() });
+    res.status(201).json({ id: lead.id, result: lead.result, ...bookingConfig() });
   });
 
   router.get('/ai-maturity/report/:id', readLimiter, (req, res) => {
     const lead = (db.data.campaignLeads ?? []).find((l) => l.id === req.params.id);
     if (!lead) return res.status(404).json({ code: 'NOT_FOUND', error: '找不到這份報告' });
-    res.json({ ...publicReport(lead), bookingUrl: bookingUrl() });
+    res.json({ ...publicReport(lead), ...bookingConfig() });
   });
 
   return router;
