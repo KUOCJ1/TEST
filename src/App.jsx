@@ -24,6 +24,7 @@ const ShowcasePage = lazy(() => import('./survey/marketing/ShowcasePage'));
 const FaqPage = lazy(() => import('./survey/marketing/FaqPage'));
 const LegalPage = lazy(() => import('./survey/marketing/LegalPage'));
 const FrameworkPage = lazy(() => import('./survey/marketing/FrameworkPage'));
+const AiMaturityPage = lazy(() => import('./survey/marketing/AiMaturityPage'));
 const GuidePage = lazy(() => import('./survey/marketing/GuidePage'));
 
 // AppShell（整個已登入後的系統：作答、雷達圖、教練／管理後台）過去是靜態 import，
@@ -33,7 +34,7 @@ const GuidePage = lazy(() => import('./survey/marketing/GuidePage'));
 const AppShell = lazy(() => import('./survey/AppShell'));
 
 // '/welcome'：登入後也能回到首頁（行銷首頁）；'/' 對已登入的人是 AppShell（會導到我的評量或預設評量）。
-const MARKETING_PATHS = ['/about', '/how-it-works', '/showcase', '/faq', '/privacy', '/terms', '/framework', '/welcome'];
+const MARKETING_PATHS = ['/ai-check', '/about', '/how-it-works', '/showcase', '/faq', '/privacy', '/terms', '/framework', '/welcome'];
 // 各評測的說明頁（/guide/:評量 id）是動態路徑，另外以前綴判斷。
 const isMarketingPath = (p) => MARKETING_PATHS.includes(p) || p.startsWith('/guide/');
 
@@ -80,7 +81,7 @@ const TRIAL_START_PATH = '/start';
 
 const MARKETING_TITLES = {
   '/about': '平台理念', '/how-it-works': '功能總覽', '/showcase': '範例報告', '/faq': '常見問題',
-  '/privacy': '隱私權政策', '/terms': '服務條款', '/framework': '領導力羅盤八向評測', '/welcome': '首頁',
+  '/ai-check': '中小企業 AI 成熟度快速評估', '/privacy': '隱私權政策', '/terms': '服務條款', '/framework': '領導力羅盤八向評測', '/welcome': '首頁',
 };
 
 function AppRoutes() {
@@ -281,6 +282,7 @@ function AppRoutes() {
           <Route path="/terms" element={<LegalPage kind="terms" loggedIn={!!user} onEnter={enterLogin} />} />
           <Route path="/welcome" element={<LandingPage loggedIn={!!user} onEnter={enterLogin} />} />
           <Route path="/framework" element={<FrameworkPage loggedIn={!!user} onEnter={enterLogin} />} />
+          <Route path="/ai-check" element={<AiMaturityPage />} />
           <Route path="/guide/:assessmentId" element={<GuidePage loggedIn={!!user} onEnter={enterLogin} />} />
         </Routes>
       </Suspense>

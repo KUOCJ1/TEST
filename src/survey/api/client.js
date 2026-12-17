@@ -91,6 +91,13 @@ export const api = {
   submitFollowUp: (stage, answers) => request(`/course-follow-ups/${stage}`, { method: 'POST', body: { answers } }),
   getCourseSurveySummary: (groupId) => request(`/coach/groups/${groupId}/course-survey`),
   // 360° 開放題（Sprint 46）：伺服器已套用匿名門檻。
+  // 行銷活動：中小企業 AI 成熟度快速評估（免登入）
+  aiMaturityConfig: () => request('/public/ai-maturity/config'),
+  submitAiMaturity: (body) => request('/public/ai-maturity/leads', { method: 'POST', body }),
+  aiMaturityReport: (id) => request(`/public/ai-maturity/report/${encodeURIComponent(id)}`),
+  campaignLeads: () => request('/admin/campaign-leads').then((d) => d.leads ?? []),
+  updateCampaignLead: (id, body) => request(`/admin/campaign-leads/${id}`, { method: 'PATCH', body }).then((d) => d.lead),
+  deleteCampaignLead: (id) => request(`/admin/campaign-leads/${id}`, { method: 'DELETE' }),
   // 追蹤 360°（Sprint 51）
   myPulse: (assessmentId) => request(`/pulse360/me?${new URLSearchParams({ assessmentId })}`),
   startPulse: (body) => request('/pulse360', { method: 'POST', body }).then((d) => d.pulse),

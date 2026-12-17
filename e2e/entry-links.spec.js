@@ -167,3 +167,19 @@ test('追蹤 360° 評分連結 ?pulse=：未登入先到登入畫面，不白�
     await ctx.close();
   }
 });
+
+test('行銷活動 /ai-check：免登入直接開；無效的報告連結顯示說明、可重新評估（完整流程見 ai-maturity.spec.js）', async ({ browser }) => {
+  for (const viewport of [MOBILE, DESKTOP]) {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/ai-check');
+    await expect(page.getByRole('button', { name: '開始評估' })).toBeVisible({ timeout: 20000 });
+    await page.goto('/ai-check?report=00000000-0000-0000-0000-000000000000');
+    await expect(page.getByRole('alert')).toContainText('找不到這份報告');
+    await expect(page.getByRole('button', { name: '開始評估' })).toBeVisible();
+    expect(errors, errors.join('\n')).toHaveLength(0);
+    await ctx.close();
+  }
+});

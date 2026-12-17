@@ -20,6 +20,7 @@ import { syncRetiredAssessments } from './lib/retired.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
+import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
 import { createLearningResourcesRouter } from './routes/learningResources.js';
 import { createReadingListRouter } from './routes/readingList.js';
 import { deepHealthCheck } from './lib/health.js';
@@ -97,6 +98,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // 完全公開、不需登入的查詢端點（QR 報到連結的落地頁要用）。掛在自己的前綴下，
   // 原因與 admin/coach 相同：避免路由順序意外影響其他 /api 路徑。
   app.use('/api/public', createPublicRouter({ db }));
+  app.use('/api/public', createCampaignPublicRouter({ db }));
 
   app.use('/api', createAssessmentsRouter({ db, requireAuth }));
   app.use('/api', createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser, jwtSecret }));
@@ -116,6 +118,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // 否則會攔截同樣掛在 /api 的其他路由（例如非 admin 使用者呼叫 /api/coach/* 會先被
   // admin router 的 requireAdmin 擋下）。
   app.use('/api', createCoachingRouter({ db, requireAuth, requireCoach }));
+  app.use('/api/admin', createCampaignAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/coach', createCoachRouter({ db, requireAuth, requireCoach }));
 

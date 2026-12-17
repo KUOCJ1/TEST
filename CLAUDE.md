@@ -166,7 +166,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 隱私升級：保存期限與帳號安全（Sprint 50，2026-12）
 
-- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-05.3`）**。
+- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-17.1`）**。
 - `lib/retention.js`：過期紀錄清理（天數常數寫在檔頭）＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。**新增「屬於使用者且會累積」的集合時，要決定它的保存期限並加進 `sweepStaleRecords`**。
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見合規手冊 §5）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。**`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。
@@ -174,6 +174,12 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 ## 題庫下架（2026-12）
 
 - L9D 與八大構面 70 題因 IP 已交給掄元團隊而下架，計畫與階段在 `docs/RETIRE_L9D.md`。機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。**結案：只要平台上不再提供**，階段 2、3 不做；題庫程式碼與規格書保留但不對外。改到相關檔案時不要把 L9D 重新放回公開頁面、公開說明頁或使用手冊。新增題庫下架同理，不要另外寫一套。
+
+## 行銷活動：中小企業 AI 成熟度快速評估（2026-12-17）
+
+- 公開頁 `/ai-check`（`marketing/AiMaturityPage.jsx`，在 `App.jsx` 的 `MARKETING_PATHS`）：免註冊作答 → 簡要結果 → 留資料 → 完整報告＋預約諮詢；報告連結 `?report=<id>`。說明與設定見 `docs/CAMPAIGN_AI_MATURITY.md`。
+- 題號／面向／門檻在 `server/src/lib/aiMaturityItems.js`（純模組，前端測試會 import），題目文字在 `src/survey/data/aiMaturity.js`，兩邊一致由 `src/test/ai-maturity.test.jsx` 擋。伺服器送出時自己重算結果。
+- 名單集合 `campaignLeads`（不連結帳號，保存 2 年由 `sweepStaleRecords` 清）；公開端點 `/api/public/ai-maturity/*`（有 rate limit 與機器人陷阱），管理端 `/api/admin/campaign-leads`。新名單寄通知（`CAMPAIGN_NOTIFY_EMAIL`）、寄報告給填答者、可選 webhook（`CAMPAIGN_WEBHOOK_URL`）。匯出 CSV 要用 `csvSafe` 防公式注入（名單來自公開表單）。對象是企業主，稱呼用「您」。
 
 ## 邀請制入班（Sprint 19）
 

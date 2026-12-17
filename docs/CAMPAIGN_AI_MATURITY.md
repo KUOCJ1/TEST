@@ -1,0 +1,67 @@
+# 行銷活動：中小企業 AI 成熟度快速評估
+
+> 活動頁：`https://assess.rong-rise.com/ai-check`（免註冊）。程式：`server/src/lib/aiMaturity.js`、`aiMaturityItems.js`、
+> `routes/campaign.js`；前端 `src/survey/marketing/AiMaturityPage.jsx`、題目文字 `src/survey/data/aiMaturity.js`；
+> 管理後台「活動名單」`src/survey/admin/CampaignLeadsTab.jsx`。
+
+## 漏斗
+
+1. 社群／廣告連結 → `/ai-check`（可帶 `?utm_source=fb&utm_campaign=…`，會記在名單上）。
+2. 免註冊作答 18 題（6 個面向 × 3 題，1–5 分），每步一個面向。
+3. 立即看到**簡要結果**：成熟度等級（觀望期／試用期／導入期／擴展期）與分數。
+4. 留資料領**完整報告**：必填姓名、公司名稱、職稱、員工人數（10人以下／10–50人／51–199人／200人以上）、Email、電話或 LINE ID；
+   選填產業別、最想用 AI 解決的一個問題。必須勾選同意隱私權政策與聯絡；「接收後續活動資訊」另外勾選（選填）。
+5. 完整報告：六個面向分數、優先補強的兩個面向、建議先做的三件事、**預約 30 分鐘免費諮詢**按鈕，可列印／存 PDF。
+6. 同時：寄報告摘要（含報告連結 `/ai-check?report=<id>`）給填答者、寄新名單通知給活動窗口、（有設定時）寫入 Google 試算表。
+
+只作答、沒留資料的人，伺服器收不到任何資料。
+
+## 上線前要設定（`server/.env`，改完重啟服務）
+
+| 變數 | 用途 | 沒設定時 |
+|---|---|---|
+| `CAMPAIGN_BOOKING_URL` | Google 日曆「預約排程」頁的網址（https） | 結果頁改寫「顧問會在 2 個工作天內與您聯絡」 |
+| `CAMPAIGN_NOTIFY_EMAIL` | 新名單通知信收件人 | 寄給 `ADMIN_EMAIL` |
+| `CAMPAIGN_WEBHOOK_URL` | 每筆名單 POST JSON（例如寫入 Google 試算表） | 不串接 |
+
+寄信需要 SMTP（`SMTP_HOST`／`SMTP_USER`／`SMTP_PASS`）。沒設定 SMTP 時名單照樣存在後台，只是不寄信。
+
+### 每月名額
+
+Google 日曆預約排程頁可以設定「每天最多預約數」與可預約的時段，每月 8 個名額請在那裡控制（平台不限制報名數，
+報名多於名額時，在「活動名單」把狀態改成「已聯絡」，另行安排）。
+
+### Google 試算表串接（選用）
+
+1. 開一份 Google 試算表 → 擴充功能 → Apps Script，貼上：
+
+```javascript
+function doPost(e) {
+  const data = JSON.parse(e.postData.contents);
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  const cols = ['createdAt', 'company', 'name', 'title', 'size', 'email', 'phone', 'industry', 'painPoint',
+    'level', 'score', 'dim_strategy', 'dim_usecases', 'dim_data', 'dim_people', 'dim_tools', 'dim_governance',
+    'marketingConsent', 'utm_source', 'utm_medium', 'utm_campaign', 'id'];
+  if (sheet.getLastRow() === 0) sheet.appendRow(cols);
+  sheet.appendRow(cols.map((c) => data[c] ?? ''));
+  return ContentService.createTextOutput('ok');
+}
+```
+
+2. 部署 → 新增部署作業 → 類型「網頁應用程式」→ 執行身分「我」、存取權「任何人」→ 部署，複製網址（`https://script.google.com/macros/s/…/exec`）。
+3. 把網址填進 `CAMPAIGN_WEBHOOK_URL`，重啟服務。這個網址等同寫入權限，不要公開。
+4. 試算表裡是個資：只分享給需要追蹤名單的人；當事人要求刪除時，後台與試算表都要刪（隱私權政策已寫明）。
+
+## 營運
+
+- 管理後台 → **活動名單**：看名單、改狀態（新名單／已聯絡／已預約／結案）、寫備註、匯出 CSV（Excel 可直接開；
+  開頭是 `= + - @` 的值會加單引號，避免公式注入）、刪除（留稽核紀錄）。
+- 保存期限：留資料後 **2 年**自動刪除（`lib/retention.js` 的 `CAMPAIGN_LEAD_RETENTION_DAYS`）。
+- 防濫用：每個 IP 每 15 分鐘最多送出 10 筆；表單有隱藏欄位擋機器人。
+- 寄給填答者的報告信只含結果，不含其他人的資料；報告連結只顯示公司名稱與結果，不顯示聯絡資料。
+
+## 題目與文字（初稿，待顧問審核）
+
+題目、面向說明、建議與等級說明都在 `src/survey/data/aiMaturity.js`，改文字不用改伺服器。
+**題號、面向、等級門檻**（平均 <2 觀望期、2–2.9 試用期、3–3.9 導入期、≥4 擴展期）在 `server/src/lib/aiMaturityItems.js`，
+兩邊要一致（`src/test/ai-maturity.test.jsx` 會擋）。
