@@ -1,0 +1,1 @@
+function e(e){let t=e?.subtitle??``;return e?.name&&/^[\x20-\x7e]+$/.test(t)?e.name:t||e?.name||``}export{e as t};
