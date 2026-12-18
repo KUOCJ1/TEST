@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { asyncHandler } from '../lib/helpers.js';
+import { classifyUpstream, studentResponse, safeUpstreamError, recordAiSuccess, recordAiFailure } from '../lib/aiStatus.js';
 
 // ── AI 聊天代理（串流至 OpenRouter）──────────────────────────
 // 使用者可以影響的欄位（評測摘要）要限制長度與型別：它們會被放進 system prompt。
@@ -43,7 +44,7 @@ function buildChatSystemPrompt(user, context) {
 }
 
 /** @param {{requireAuth}} deps */
-export function createChatRouter({ requireAuth }) {
+export function createChatRouter({ requireAuth, db = null }) {
   const router = Router();
 
   // Rate limit for AI chat — 20 messages per minute per IP.
@@ -86,10 +87,15 @@ export function createChatRouter({ requireAuth }) {
       return res.status(429).json({ code: 'CHAT_DAILY_LIMIT', error: '今天的 AI 小幫手使用次數已達上限，請明天再試。' });
     }
 
+    const model = process.env.OPENROUTER_MODEL || 'deepseek/deepseek-v4-flash';
+    // 失敗統一在這裡記錄（日誌、管理後台狀態）並回給學員白話訊息；原因（金鑰、額度、模型…）只留在日誌與狀態頁。
+    const fail = (kind, extra = {}) => {
+      recordAiFailure(db, { kind, model, ...extra });
+      const r = studentResponse(kind);
+      return res.status(r.http).json(r.body);
+    };
     const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      return res.status(503).json({ code: 'CONFIG_ERROR', error: 'AI 服務未設定，請聯絡管理員。' });
-    }
+    if (!apiKey) return fail('not_configured', { hint: '伺服器沒有 OPENROUTER_API_KEY（檢查 server/.env 並重啟服務）' });
 
     // 上游逾時，且使用者關掉頁面（連線中斷）時一併中止，不再空燒額度。
     const controller = new AbortController();
@@ -107,7 +113,7 @@ export function createChatRouter({ requireAuth }) {
         'X-Title': 'AI Assessment Platform',
       },
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || 'deepseek/deepseek-v4-flash',
+        model,
         messages: [
           { role: 'system', content: buildChatSystemPrompt(req.user, context) },
           ...messages.map((m) => ({ role: m.role, content: m.content })),
@@ -118,21 +124,21 @@ export function createChatRouter({ requireAuth }) {
     });
     } catch (err) {
       clearTimeout(timer);
-      if (controller.signal.aborted) return res.status(504).json({ code: 'AI_TIMEOUT', error: 'AI 服務沒有回應，請稍後再試。' });
-      throw err;
+      if (controller.signal.aborted) {
+        // 使用者自己關掉頁面也會走到這裡；那不是上游問題，不記錄。
+        if (!res.writableEnded && res.destroyed) return undefined;
+        return fail('timeout', { hint: `${UPSTREAM_TIMEOUT_MS / 1000} 秒內沒有回應` });
+      }
+      return fail('network', { upstream: { code: err?.name ?? null, message: String(err?.message ?? '').slice(0, 200) }, hint: '連不到 OpenRouter（檢查伺服器對外網路）' });
     }
 
     if (!orRes.ok) {
-      const errBody = await orRes.json().catch(() => ({}));
-      console.error('[chat] OpenRouter error', orRes.status, JSON.stringify(errBody));
-      if (orRes.status === 401)
-        return res.status(502).json({ code: 'AI_AUTH_ERROR', error: 'AI 服務授權失敗，請聯絡管理員。' });
-      if (orRes.status === 402)
-        return res.status(502).json({ code: 'AI_CREDITS_ERROR', error: 'AI 服務帳戶餘額不足，請聯絡管理員。' });
-      if (orRes.status === 429)
-        return res.status(429).json({ code: 'AI_RATE_LIMIT', error: 'AI 服務請求過於頻繁，請稍後再試。' });
-      return res.status(502).json({ code: 'AI_ERROR', error: 'AI 服務暫時無法使用，請稍後再試。' });
+      clearTimeout(timer);
+      const upstream = safeUpstreamError(await orRes.json().catch(() => ({})));
+      const { kind, hint } = classifyUpstream(orRes.status);
+      return fail(kind, { status: orRes.status, upstream, hint });
     }
+    recordAiSuccess(db, { status: orRes.status, model });
 
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');

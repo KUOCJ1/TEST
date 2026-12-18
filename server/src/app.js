@@ -113,7 +113,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createPulse360Router({ db, requireAuth }));
   app.use('/api', createMeRouter({ db, requireAuth }));
   app.use('/api', createLineRouter({ db, requireAuth }));
-  app.use('/api', createChatRouter({ requireAuth }));
+  app.use('/api', createChatRouter({ requireAuth, db }));
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
   app.use('/api', createReadingListRouter({ db, requireAuth }));
   // admin/coach 各自的 router 用 router.use() 統一掛驗證中介層，故須掛在專屬前綴下，

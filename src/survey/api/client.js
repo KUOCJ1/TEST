@@ -149,6 +149,7 @@ export const api = {
   adminOverview: () => request('/admin/overview'),
   health: () => request('/health'),
   adminSystemStatus: () => request('/admin/system-status'),
+  adminTestAi: () => request('/admin/ai-status/test', { method: 'POST' }),
   // 稽核紀錄（只讀）與管理員還原嚴格隱私題庫的評分者身分（要填理由，會寫入稽核紀錄）。
   adminAuditLog: ({ action = '', before = '', limit = 50 } = {}) => {
     const qs = new URLSearchParams({ limit: String(limit), ...(action && { action }), ...(before && { before }) });

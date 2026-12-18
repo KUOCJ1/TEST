@@ -7,6 +7,7 @@ import {
 
 import { getBuildInfo } from '../lib/buildInfo.js';
 import { deepHealthCheck } from '../lib/health.js';
+import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { stripRaterDetails } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
@@ -156,6 +157,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       version: getBuildInfo(),
       deps,
       mail: { configured: isMailConfigured() },
+      ai: aiStatusView(db),
       healthWatch: {
         intervalMinutes: Number(process.env.HEALTH_CHECK_INTERVAL_MINUTES ?? 5),
         lastCheckedAt: watch?.checkedAt ?? null,
@@ -168,6 +170,14 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
         trustProxy: req.app.get('trust proxy'),
       },
     });
+  }));
+
+  // AI 服務狀態：最近一次呼叫成功或失敗、狀態碼與時間（不含金鑰）；「測試連線」送一則最短的請求並記錄結果。
+  router.get('/ai-status', (_req, res) => res.json(aiStatusView(db)));
+  router.post('/ai-status/test', asyncHandler(async (req, res) => {
+    const result = await pingOpenRouter(db);
+    auditLog(req, 'ai.statusTest', { ok: result.ok, status: result.status ?? null, kind: result.kind ?? null });
+    res.json({ result, status: aiStatusView(db) });
   }));
 
   router.get('/overview', (_req, res) => {

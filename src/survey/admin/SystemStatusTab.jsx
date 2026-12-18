@@ -56,12 +56,53 @@ export default function SystemStatusTab() {
         </button>
       </div>
       {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-      {status && <StatusRows status={status} />}
+      {status && <StatusRows status={status} setStatus={setStatus} />}
     </section>
   );
 }
 
-function StatusRows({ status }) {
+const AI_KIND = {
+  auth: '金鑰無效、被撤銷或沒有權限（檢查伺服器 .env 的 OPENROUTER_API_KEY，換金鑰後要重啟服務）',
+  credits: 'OpenRouter 帳戶額度不足（到 OpenRouter 後台加值或調高額度上限）',
+  model: '模型名稱不存在或無權限（檢查 .env 的 OPENROUTER_MODEL）',
+  rate_limit: '上游限流，通常稍後自動恢復',
+  upstream: 'OpenRouter 或模型供應商暫時故障',
+  timeout: '上游沒有在時限內回應',
+  network: '伺服器連不到 OpenRouter（檢查對外網路）',
+  not_configured: '伺服器沒有設定 OPENROUTER_API_KEY',
+  other: '非預期的上游回應',
+};
+
+// AI 服務狀態：最近一次呼叫成功或失敗、狀態碼與時間（不含金鑰）。學員只會看到「小幫手暫時無法使用」，原因看這裡。
+function AiStatusRow({ ai, onTested }) {
+  const [testing, setTesting] = useState(false);
+  const [err, setErr] = useState('');
+  if (!ai) return null;
+  const { lastSuccess, lastFailure } = ai;
+  const failedLast = lastFailure && (!lastSuccess || new Date(lastFailure.at) > new Date(lastSuccess.at));
+  const tone = !ai.configured ? 'warn' : failedLast ? 'bad' : lastSuccess ? 'ok' : 'warn';
+  const test = async () => {
+    setTesting(true); setErr('');
+    try { const out = await api.adminTestAi(); onTested(out.status); } catch (e) { setErr(e.message || '測試失敗'); } finally { setTesting(false); }
+  };
+  return (
+    <Row tone={tone} label="AI 服務狀態（小幫手）">
+      <p>{ai.configured ? `已設定金鑰；模型：${ai.model}` : '伺服器沒有設定 OPENROUTER_API_KEY，小幫手目前無法使用。'}</p>
+      <p>最近一次成功：{lastSuccess ? `${formatDate(lastSuccess.at)}（HTTP ${lastSuccess.status}${lastSuccess.source === 'test' ? '，測試連線' : ''}）` : '還沒有紀錄'}</p>
+      <p className={failedLast ? 'text-red-600' : ''}>
+        最近一次失敗：{lastFailure
+          ? `${formatDate(lastFailure.at)}（${lastFailure.status ? `HTTP ${lastFailure.status}` : '無回應'}${lastFailure.upstreamCode ? `，上游代碼 ${lastFailure.upstreamCode}` : ''}）`
+          : '沒有'}
+      </p>
+      {lastFailure && <p>原因分類：{AI_KIND[lastFailure.kind] ?? lastFailure.kind}{lastFailure.upstreamMessage ? `；上游訊息：${lastFailure.upstreamMessage}` : ''}</p>}
+      {ai.consecutiveFailures > 0 && <p className="text-red-600">連續失敗 {ai.consecutiveFailures} 次。</p>}
+      <button type="button" onClick={test} disabled={testing} className="btn-secondary btn-sm mt-2">{testing ? '測試中…' : '測試連線（送一則最短的訊息）'}</button>
+      {err && <p role="alert" className="mt-1 text-red-600">{err}</p>}
+    </Row>
+  );
+}
+
+function StatusRows({ status, setStatus }) {
   const { version, deps, mail, healthWatch, connection, fetchedAt } = status;
   const mismatch = isVersionMismatch(FRONTEND_BUILD, version);
   const intervalMs = healthWatch.intervalMinutes * 60 * 1000;
@@ -90,6 +131,8 @@ function StatusRows({ status }) {
       <Row tone={deps.openRouter.configured ? 'ok' : 'warn'} label="OpenRouter（AI 小幫手）">
         {deps.openRouter.configured ? '已設定 API 金鑰' : '未設定 OPENROUTER_API_KEY，AI 小幫手目前停用。'}
       </Row>
+
+      <AiStatusRow ai={status.ai} onTested={(ai) => setStatus((s0) => ({ ...s0, ai }))} />
 
       <Row tone={mail.configured ? 'ok' : 'warn'} label="寄信服務（SMTP）">
         {mail.configured

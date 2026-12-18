@@ -1339,7 +1339,7 @@ describe('AI 聊天小幫手', () => {
     const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('不該被呼叫'); });
     const res = await agent.post('/api/chat').send({ messages: [{ role: 'user', content: 'hi' }] });
     assert.equal(res.status, 503);
-    assert.equal(res.body.code, 'CONFIG_ERROR');
+    assert.equal(res.body.code, 'AI_UNAVAILABLE'); // 未設定金鑰的細節只留在日誌與管理後台，不回給學員
     assert.equal(fetchMock.mock.callCount(), 0);
     restoreKey();
   });
@@ -1395,15 +1395,15 @@ describe('AI 聊天小幫手', () => {
     restoreKey();
   });
 
-  for (const [status, code] of [[401, 'AI_AUTH_ERROR'], [402, 'AI_CREDITS_ERROR'], [429, 'AI_RATE_LIMIT'], [500, 'AI_ERROR']]) {
-    test(`OpenRouter 回應 ${status} 時轉換成 ${code}`, async (t) => {
+  for (const [status, code, http] of [[401, 'AI_UNAVAILABLE', 503], [403, 'AI_UNAVAILABLE', 503], [402, 'AI_UNAVAILABLE', 503], [404, 'AI_UNAVAILABLE', 503], [429, 'AI_RATE_LIMIT', 429], [500, 'AI_UNAVAILABLE', 503]]) {
+    test(`OpenRouter 回應 ${status} 時對學員回 ${http} ${code}`, async (t) => {
       setKey('test-key');
       const app = await setup();
       const agent = await agentFor(app);
       mockOpenRouterError(t, status);
       const res = await agent.post('/api/chat').send({ messages: [{ role: 'user', content: 'hi' }] });
       assert.equal(res.body.code, code);
-      assert.equal(res.status, status === 429 ? 429 : 502);
+      assert.equal(res.status, http);
       restoreKey();
     });
   }
