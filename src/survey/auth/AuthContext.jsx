@@ -35,7 +35,10 @@ export function AuthProvider({ children }) {
 
   // Google 登入（Sprint 52）：回傳與 login 相同的結構，另外帶 created（第一次用 Google 註冊）。
   const loginWithGoogle = useCallback(async (payload) => {
-    const { user: u, joinedGroup, inviteError, created } = await api.googleLogin(payload);
+    const res = await api.googleLogin(payload);
+    // 新的 Google 使用者：伺服器還沒建帳號，要先同意政策（前端顯示同意畫面後再送一次）。
+    if (res?.signupRequired) return { signupRequired: true, email: res.email, name: res.name };
+    const { user: u, joinedGroup, inviteError, created } = res;
     setUser(u);
     return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null, created: Boolean(created) };
   }, []);

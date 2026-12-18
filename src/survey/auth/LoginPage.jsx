@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import GoogleSignInButton from './GoogleSignInButton';
+import { COMPANY_SIZE_OPTIONS } from './profileFields';
 import { useAuth } from './useAuth';
 import JoinClassBanner from '../components/JoinClassBanner';
 import InviteBanner from '../components/InviteBanner';
@@ -50,13 +51,16 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   }, []);
   const showEmailForm = !googleClientId || emailOpen;
 
-  const googleSignIn = async (credential, totpCode) => {
+  // 新的 Google 使用者：建立帳號前先在這裡同意政策並填會員資料（Sprint 52-B）。
+  const [googleSignup, setGoogleSignup] = useState(null); // { credential, email, name }
+  const googleSignIn = async (credential, extra = {}) => {
     setError('');
     setBusy(true);
     try {
       const result = await loginWithGoogle({
-        credential, ...(totpCode ? { totpCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
+        credential, ...extra, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
       });
+      if (result?.signupRequired) { setGoogleSignup({ credential, email: result.email, name: result.name }); return; }
       if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
     } catch (err) {
       if (err.code === 'TOTP_REQUIRED') { setGoogleCredential(credential); setError(''); }
@@ -154,12 +158,20 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
         )}
 
         <div className="rounded-md bg-paper-50 px-6 py-7 shadow-card ring-1 ring-paper-300">
-          {googleClientId && (
+          {googleSignup ? (
+            <GoogleSignupForm
+              signup={googleSignup}
+              busy={busy}
+              error={error}
+              onCancel={() => { setGoogleSignup(null); setError(''); }}
+              onSubmit={(extra) => googleSignIn(googleSignup.credential, { acceptPolicy: true, ...extra })}
+            />
+          ) : googleClientId && (
             <div className="mb-5 space-y-3">
               <GoogleSignInButton clientId={googleClientId} onCredential={(c) => googleSignIn(c)} />
-              <p className="text-center text-xs text-ink-100">第一次使用會自動建立帳號，不用另外設定密碼。</p>
+              <p className="text-center text-xs text-ink-100">第一次使用會先請你填基本資料並同意條款，不用設定密碼。</p>
               {googleCredential && (
-                <form onSubmit={(e) => { e.preventDefault(); if (totp.trim()) googleSignIn(googleCredential, totp.trim()); }} className="space-y-3">
+                <form onSubmit={(e) => { e.preventDefault(); if (totp.trim()) googleSignIn(googleCredential, { totpCode: totp.trim() }); }} className="space-y-3">
                   <Field label="驗證碼" hint="打開驗證 App，輸入 6 位數驗證碼；手機不在身邊可以輸入備用碼">
                     <input value={totp} onChange={(e) => setTotp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus className="input" placeholder="6 位數驗證碼或備用碼" />
                   </Field>
@@ -177,7 +189,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
               )}
             </div>
           )}
-          {showEmailForm && (<>
+          {!googleSignup && showEmailForm && (<>
           <div role="tablist" aria-label="登入或註冊" className="mb-6 grid grid-cols-2 gap-1 rounded-sm bg-paper-200 p-1 text-sm font-semibold">
             {[
               ['login', '登入'],
@@ -291,6 +303,66 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * 第一次用 Google 登入：帳號還沒建立。這一頁同意政策（必勾，和 Email 註冊一樣留同意紀錄）並填會員資料，
+ * 按下才建立帳號；Email 由 Google 帶入、不能改。
+ */
+function GoogleSignupForm({ signup, busy, error, onCancel, onSubmit }) {
+  const [form, setForm] = useState({ name: signup.name ?? '', company: '', title: '', department: '', phone: '', industry: '', companySize: '' });
+  const [agreed, setAgreed] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const ready = form.name.trim() && form.company.trim() && form.title.trim() && agreed;
+  const input = (k, label, required, props = {}) => (
+    <Field label={`${label}${required ? ' *' : '（選填）'}`}>
+      <input value={form[k]} onChange={set(k)} className="input" {...props} />
+    </Field>
+  );
+  return (
+    <form
+      aria-label="用 Google 帳號建立帳號"
+      onSubmit={(e) => { e.preventDefault(); if (!ready) return; const { name, ...profile } = form; onSubmit({ name, profile }); }}
+      className="space-y-4"
+    >
+      <div>
+        <h2 className="text-lg font-bold text-ink-700">用 Google 帳號建立帳號</h2>
+        <p className="mt-1 text-sm text-ink-100">我們只取得你 Google 帳號的姓名與 Email。填好下面的資料並同意條款，就完成註冊。</p>
+      </div>
+      <Field label="Email（Google 帳號）">
+        <input value={signup.email} readOnly aria-readonly className="input cursor-not-allowed bg-paper-200 text-ink-100" />
+      </Field>
+      {input('name', '姓名', true, { autoComplete: 'name' })}
+      {input('company', '公司／組織', true, { autoComplete: 'organization' })}
+      {input('title', '職稱', true, { autoComplete: 'organization-title' })}
+      <details className="rounded-sm bg-paper-200 px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium text-ink-700">其他資料（選填）</summary>
+        <div className="mt-3 space-y-3">
+          {input('department', '部門', false)}
+          {input('phone', '手機', false, { autoComplete: 'tel', inputMode: 'tel' })}
+          {input('industry', '產業', false)}
+          <Field label="公司人數（選填）">
+            <select value={form.companySize} onChange={set('companySize')} className="input">
+              <option value="">請選擇</option>
+              {COMPANY_SIZE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </Field>
+        </div>
+      </details>
+      <label className="flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-ink-700" />
+        <span>
+          我已閱讀並同意
+          <a href={`${import.meta.env.BASE_URL}privacy`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">隱私權政策</a>
+          與
+          <a href={`${import.meta.env.BASE_URL}terms`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">服務條款</a>
+        </span>
+      </label>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
+      <button type="submit" disabled={!ready || busy} className="btn-primary w-full py-3 text-base disabled:opacity-50">{busy ? '處理中…' : '同意並建立帳號'}</button>
+      <button type="button" onClick={onCancel} disabled={busy} className="btn-ghost w-full py-2 text-sm">取消，換別的方式登入</button>
+    </form>
   );
 }
 

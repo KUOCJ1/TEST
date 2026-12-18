@@ -9,9 +9,9 @@ import { POLICY_VERSION } from '../survey/legal/policy';
 
 // Google 登入與第一次登入的會員資料（Sprint 52）。
 
-const { api } = vi.hoisted(() => ({ api: { authProviders: vi.fn() } }));
+const { api } = vi.hoisted(() => ({ api: { authProviders: vi.fn(), linkGoogle: vi.fn() } }));
 vi.mock('../survey/api/client', () => ({ api }));
-beforeEach(() => api.authProviders.mockReset());
+beforeEach(() => { api.authProviders.mockReset(); api.linkGoogle.mockReset(); });
 
 describe('會員資料頁', () => {
   it('選項與伺服器一致', () => {
@@ -84,5 +84,50 @@ describe('登入頁的 Google 按鈕', () => {
     fireEvent.change(await screen.findByPlaceholderText('6 位數驗證碼或備用碼'), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: '驗證並登入' }));
     await waitFor(() => expect(loginWithGoogle).toHaveBeenLastCalledWith({ credential: 'tok', totpCode: '123456' }));
+  });
+
+  it('第一次用 Google：先顯示建立帳號頁（Email 不可改），必填與同意齊全才送出；帶同意、姓名、會員資料與報到碼', async () => {
+    let callback;
+    window.google = { accounts: { id: { initialize: (o) => { callback = o.callback; }, renderButton: vi.fn() } } };
+    api.authProviders.mockResolvedValue({ googleClientId: 'cid' });
+    const loginWithGoogle = vi.fn()
+      .mockResolvedValueOnce({ signupRequired: true, email: 'boss@gmail.com', name: '王老闆' })
+      .mockResolvedValue({});
+    render(<AuthContext.Provider value={{ user: null, login: vi.fn(), register: vi.fn(), loginWithGoogle }}><LoginPage joinCode="JOIN1234" /></AuthContext.Provider>);
+    await waitFor(() => expect(window.google.accounts.id.renderButton).toHaveBeenCalled());
+    callback({ credential: 'tok' });
+    const form = await screen.findByRole('form', { name: '用 Google 帳號建立帳號' });
+    expect(screen.getByDisplayValue('boss@gmail.com')).toHaveAttribute('readonly');
+    expect(screen.getByDisplayValue('王老闆')).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: '同意並建立帳號' });
+    fireEvent.change(screen.getByLabelText(/^公司／組織/), { target: { value: '範例商行' } });
+    fireEvent.change(screen.getByLabelText(/^職稱/), { target: { value: '總經理' } });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /隱私權政策/ }));
+    fireEvent.submit(form);
+    await waitFor(() => expect(loginWithGoogle).toHaveBeenCalledTimes(2));
+    expect(loginWithGoogle.mock.calls[1][0]).toMatchObject({
+      credential: 'tok', acceptPolicy: true, joinCode: 'JOIN1234', name: '王老闆', profile: { company: '範例商行', title: '總經理' },
+    });
+  });
+});
+
+describe('個人設定：連結 Google 帳號', () => {
+  afterEach(() => { delete window.google; });
+  it('沒連結過才顯示；連結後重新讀取帳號', async () => {
+    let callback;
+    window.google = { accounts: { id: { initialize: (o) => { callback = o.callback; }, renderButton: vi.fn() } } };
+    api.authProviders.mockResolvedValue({ googleClientId: 'cid' });
+    api.linkGoogle.mockResolvedValue({});
+    const refreshUser = vi.fn().mockResolvedValue({});
+    const { default: LinkGoogleCard } = await import('../survey/profile/LinkGoogleCard');
+    const { rerender } = render(<AuthContext.Provider value={{ user: { email: 'a@b.co', googleLinked: false }, refreshUser }}><LinkGoogleCard /></AuthContext.Provider>);
+    expect(await screen.findByRole('region', { name: '連結 Google 帳號' })).toHaveTextContent('a@b.co');
+    await waitFor(() => expect(window.google.accounts.id.renderButton).toHaveBeenCalled());
+    callback({ credential: 'tok' });
+    await waitFor(() => expect(refreshUser).toHaveBeenCalled());
+    expect(api.linkGoogle).toHaveBeenCalledWith('tok');
+    rerender(<AuthContext.Provider value={{ user: { email: 'a@b.co', googleLinked: true }, refreshUser }}><LinkGoogleCard /></AuthContext.Provider>);
+    expect(screen.queryByRole('region', { name: '連結 Google 帳號' })).toBeNull();
   });
 });

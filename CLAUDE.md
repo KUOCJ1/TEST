@@ -166,7 +166,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 隱私升級：保存期限與帳號安全（Sprint 50，2026-12）
 
-- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-18.1`）**。
+- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-18.2`）**。
 - `lib/retention.js`：過期紀錄清理（天數常數寫在檔頭）＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。**新增「屬於使用者且會累積」的集合時，要決定它的保存期限並加進 `sweepStaleRecords`**。
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見合規手冊 §5）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。**`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。
@@ -183,7 +183,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## Google 登入與會員資料（Sprint 52，2026-12-18）
 
-- 說明與設定：`docs/GOOGLE_LOGIN.md`。`GOOGLE_CLIENT_ID` 設定才顯示 Google 按鈕（`/api/auth/providers`）；`/api/auth/google` 驗 ID token（`lib/googleAuth.js`，不另裝套件），同 Email 自動連結、邀請 Email 不符不建帳號、有 2FA 照樣要驗證碼。
+- 說明與設定：`docs/GOOGLE_LOGIN.md`。`GOOGLE_CLIENT_ID` 設定才顯示 Google 按鈕（`/api/auth/providers`）；`/api/auth/google` 驗 ID token（`lib/googleAuth.js`，不另裝套件），**新使用者先回 `signupRequired`、帶 `acceptPolicy` 再送一次才建帳號**；同 Email 的帳號**只有信箱已驗證才自動連結**，否則回 `LINK_REQUIRES_VERIFIED_EMAIL`，改由登入後 `/auth/google/link` 連結；邀請 Email 不符不建帳號、有 2FA 照樣要驗證碼。正式站用戶端與授權來源見 `docs/GOOGLE_LOGIN.md`。
 - 會員資料（`lib/profile.js`）：公司、職稱必填，其餘選填；`needsProfile`（管理員除外）時 `requireAuth` 只放行 `PROFILE_ALLOWED`（`createApp({ enforceProfile })`，server.js 開啟、測試預設關閉；`PROFILE_GATE=off` 緊急關閉）。前端 `ProfileGate`（含政策同意）在 `App.jsx` 的 ConsentGate 之前。**給本人的回應用 `selfUser`（含 profile），給別人看的用 `publicUser`（不含）**。E2E 透過 API 註冊要帶 `company`／`title`（`acceptConsentIfAsked` 會順手填會員資料頁）。
 
 ## 邀請制入班（Sprint 19）

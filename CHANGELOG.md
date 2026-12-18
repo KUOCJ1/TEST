@@ -4,6 +4,12 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## Sprint 52-B：Google 登入安全加強（2026-12-18）
+
+- 第一次用 Google 登入時，**先同意條款才建立帳號**：登入頁換成「用 Google 帳號建立帳號」（姓名、公司、職稱、選填資料與同意勾選），同意紀錄與 Email 註冊相同。
+- 同一個 Email 的密碼帳號，**信箱沒驗證過就不自動連結**（防止帳號被接管）；改成用密碼登入後在「個人設定 → 連結 Google 帳號」連結。
+- 隱私權政策與服務條款寫明「使用 Google 登入時，我們取得 Google 帳號的姓名與 Email，不取得其他 Google 資料」，升版 `2026-12-18.2`。
+
 ## Sprint 52：Google 登入與第一次登入的會員資料（2026-12-18）
 
 - 登入頁新增「使用 Google 帳號繼續」（設定 `GOOGLE_CLIENT_ID` 才出現）：不用設密碼、不用收驗證信；Email 登入收在「改用 Email」後面。報到 QR、邀請連結、試用連結都支援。

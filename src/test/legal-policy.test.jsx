@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-18.1');
+    expect(POLICY_VERSION).toBe('2026-12-18.2');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -71,7 +71,13 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
 
   it('Google 登入與會員資料（2026-12-18.1）：揭露 Google 回傳的內容、不取得密碼、會員資料欄位與可見範圍', () => {
     const t = textOf(PRIVACY_SECTIONS);
-    for (const k of ['Google 帳號識別碼', '不會取得你的 Google 密碼', '會員資料', '公司／組織、職稱', '教練看不到']) expect(t).toContain(k);
+    for (const k of ['帳號識別碼', '不會取得你的 Google 密碼', '會員資料', '公司／組織、職稱', '教練看不到']) expect(t).toContain(k);
+  });
+
+  it('Google 登入說明（2026-12-18.2）：政策與條款都寫明只取得姓名與 Email、不取得其他 Google 資料、先同意才建帳號', () => {
+    const p = textOf(PRIVACY_SECTIONS);
+    for (const k of ['我們取得 Google 帳號的姓名與 Email', '不取得其他 Google 資料', '不保存 Google 的存取權杖', '先同意本政策與服務條款才會建立帳號']) expect(p).toContain(k);
+    expect(textOf(TERMS_SECTIONS)).toContain('使用 Google 登入時，我們取得 Google 帳號的姓名與 Email，不取得其他 Google 資料');
   });
 
   it('AI 成熟度活動（2026-12-17.1）：揭露報名欄位、用途、Google、保存 2 年與行銷同意', () => {

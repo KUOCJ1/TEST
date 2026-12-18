@@ -38,6 +38,7 @@ export const api = {
   // Google 登入與第一次登入的會員資料（Sprint 52）
   authProviders: () => request('/auth/providers'),
   googleLogin: (payload) => request('/auth/google', { method: 'POST', body: payload }),
+  linkGoogle: (credential) => request('/auth/google/link', { method: 'POST', body: { credential } }).then((d) => d.user),
   completeOnboarding: (payload) => request('/auth/onboarding', { method: 'POST', body: payload }).then((d) => d.user),
   logout: () => request('/auth/logout', { method: 'POST' }),
   // 既有用戶補同意隱私權政策與服務條款（Sprint 12）。

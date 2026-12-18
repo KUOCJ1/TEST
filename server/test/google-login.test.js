@@ -56,8 +56,15 @@ describe('Google 登入', () => {
     const { app, db } = await setup();
     const agent = request.agent(app);
     assert.equal((await agent.get('/api/auth/providers')).body.googleClientId, CLIENT_ID);
-    const r = await agent.post('/api/auth/google').send({ credential: idToken() });
+    // 第一次：還沒同意 → 不建立帳號、不給登入，只回 Google 帶來的姓名與 Email
+    const first = await agent.post('/api/auth/google').send({ credential: idToken() });
+    assert.equal(first.status, 200);
+    assert.deepEqual(first.body, { signupRequired: true, email: 'boss@gmail.com', name: '王老闆' });
+    assert.equal(db.data.users.length, 0);
+    assert.equal((await agent.get('/api/auth/me')).status, 401);
+    const r = await agent.post('/api/auth/google').send({ credential: idToken(), acceptPolicy: true });
     assert.equal(r.status, 201);
+    assert.equal(r.body.user.consent.version, POLICY_VERSION);
     assert.equal(r.body.created, true);
     assert.equal(r.body.user.needsProfile, true);
     assert.equal(r.body.user.hasPassword, false);
@@ -70,10 +77,9 @@ describe('Google 登入', () => {
     assert.equal(blocked.status, 428);
     assert.equal(blocked.body.code, 'PROFILE_REQUIRED');
     assert.equal((await agent.get('/api/auth/me')).status, 200);
-    // 缺必填、沒同意都擋
-    assert.equal((await agent.post('/api/auth/onboarding').send({ acceptPolicy: true, profile: { company: '範例商行' } })).body.code, 'PROFILE_INCOMPLETE');
-    assert.equal((await agent.post('/api/auth/onboarding').send({ profile: { company: '範例商行', title: '總經理' } })).body.code, 'CONSENT_REQUIRED');
-    const ok = await agent.post('/api/auth/onboarding').send({ acceptPolicy: true, name: '王大明', profile: { company: '範例商行', title: '總經理', phone: '0912', companySize: '10–50人', industry: '零售', department: '' } });
+    // 缺必填擋；已經同意過，補資料不用再勾同意
+    assert.equal((await agent.post('/api/auth/onboarding').send({ profile: { company: '範例商行' } })).body.code, 'PROFILE_INCOMPLETE');
+    const ok = await agent.post('/api/auth/onboarding').send({ name: '王大明', profile: { company: '範例商行', title: '總經理', phone: '0912', companySize: '10–50人', industry: '零售', department: '' } });
     assert.equal(ok.status, 200);
     assert.equal(ok.body.user.needsProfile, false);
     assert.equal(ok.body.user.consent.version, POLICY_VERSION);
@@ -82,14 +88,33 @@ describe('Google 登入', () => {
     assert.notEqual((await agent.get('/api/goals')).status, 428);
     // 第二次登入不建立新帳號
     const again = await request.agent(app).post('/api/auth/google').send({ credential: idToken() });
+    assert.equal(again.body.signupRequired, undefined);
     assert.equal(again.status, 200);
     assert.equal(again.body.created, false);
     assert.equal(db.data.users.filter((x) => x.email === 'boss@gmail.com').length, 1);
   });
 
-  test('同一個 Email 已用密碼註冊：連結到同一個帳號；之後兩種方式都能登入', async () => {
+  test('同一個 Email 已用密碼註冊、但信箱沒驗證：不自動連結（防接管）；用密碼登入後在設定裡連結', async () => {
+    const { app, db } = await setup();
+    const pwAgent = request.agent(app);
+    await pwAgent.post('/api/auth/register').send({ acceptPolicy: true, name: '老闆', email: 'boss@gmail.com', password: 'abcdef12', company: '範例', title: '經理' });
+    const refused = await request(app).post('/api/auth/google').send({ credential: idToken(), acceptPolicy: true });
+    assert.equal(refused.status, 409);
+    assert.equal(refused.body.code, 'LINK_REQUIRES_VERIFIED_EMAIL');
+    assert.equal(db.data.users[0].googleSub, undefined);
+    assert.equal(db.data.users.length, 1);
+    // 設定裡連結：Email 不同的 Google 帳號不行；相同的可以，連結後信箱視為已驗證
+    assert.equal((await pwAgent.post('/api/auth/google/link').send({ credential: idToken({ sub: 'g-x', email: 'other@gmail.com' }) })).body.code, 'GOOGLE_EMAIL_MISMATCH');
+    const linked = await pwAgent.post('/api/auth/google/link').send({ credential: idToken() });
+    assert.equal(linked.body.user.googleLinked, true);
+    assert.equal(linked.body.user.emailVerified, true);
+    assert.equal((await request(app).post('/api/auth/google').send({ credential: idToken() })).status, 200);
+  });
+
+  test('同一個 Email 已用密碼註冊、信箱已驗證：連結到同一個帳號；之後兩種方式都能登入', async () => {
     const { app, db } = await setup();
     await request(app).post('/api/auth/register').send({ acceptPolicy: true, name: '老闆', email: 'boss@gmail.com', password: 'abcdef12', company: '範例', title: '經理' });
+    db.data.users[0].emailVerifiedAt = new Date().toISOString();
     const r = await request(app).post('/api/auth/google').send({ credential: idToken() });
     assert.equal(r.status, 200);
     assert.equal(r.body.user.googleLinked, true);
@@ -103,7 +128,7 @@ describe('Google 登入', () => {
 
   test('教練開了兩步驟驗證：Google 登入也要驗證碼', async () => {
     const { app, db } = await setup();
-    db.data.users.push({ id: randomUUID(), name: '教練', email: 'boss@gmail.com', role: 'coach', passwordHash: await hashPassword('abcdef12'), createdAt: new Date().toISOString(), totp: { enc: 'x' }, profile: { company: 'a', title: 'b' } });
+    db.data.users.push({ id: randomUUID(), name: '教練', email: 'boss@gmail.com', role: 'coach', passwordHash: await hashPassword('abcdef12'), createdAt: new Date().toISOString(), emailVerifiedAt: new Date().toISOString(), totp: { enc: 'x' }, profile: { company: 'a', title: 'b' } });
     const r = await request(app).post('/api/auth/google').send({ credential: idToken() });
     assert.equal(r.status, 401);
     assert.equal(r.body.code, 'TOTP_REQUIRED');
@@ -113,15 +138,24 @@ describe('Google 登入', () => {
   test('報到碼：用 Google 登入直接加入班級（不是試用）；邀請的 Email 不同時不建立帳號', async () => {
     const { app, db } = await setup();
     db.data.groups.push({ id: 'g1', name: '班', assessmentId: 'ai-competency', coachId: 'c', memberIds: [], joinCode: 'JOIN1234', startDate: new Date(Date.now() - 864e5).toISOString() });
-    const r = await request(app).post('/api/auth/google').send({ credential: idToken(), joinCode: 'JOIN1234' });
+    // 帶報到碼：同意前不入班；同意後建立帳號並入班（不是試用），會員資料可以在同一步一起送
+    assert.equal((await request(app).post('/api/auth/google').send({ credential: idToken(), joinCode: 'JOIN1234' })).body.signupRequired, true);
+    assert.deepEqual(db.data.groups[0].memberIds, []);
+    const r = await request(app).post('/api/auth/google').send({ credential: idToken(), joinCode: 'JOIN1234', acceptPolicy: true, name: '王大明', profile: { company: '範例商行', title: '總經理' } });
     assert.equal(r.body.joinedGroup.id, 'g1');
+    assert.equal(r.body.user.needsProfile, false);
+    assert.equal(r.body.user.name, '王大明');
     assert.notEqual(db.data.users.find((u) => u.email === 'boss@gmail.com').trial, true);
     db.data.memberInvites = [{ id: 'i1', code: 'INVITE0001', email: 'staff@company.com', groupId: 'g1', status: 'pending', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 864e6).toISOString() }];
-    const mismatch = await request(app).post('/api/auth/google').send({ credential: idToken({ sub: 'g-999', email: 'personal@gmail.com' }), inviteCode: 'INVITE0001' });
+    const mismatch = await request(app).post('/api/auth/google').send({ credential: idToken({ sub: 'g-999', email: 'personal@gmail.com' }), inviteCode: 'INVITE0001', acceptPolicy: true });
     assert.equal(mismatch.status, 409);
     assert.equal(mismatch.body.code, 'INVITE_EMAIL_MISMATCH');
     assert.match(mismatch.body.error, /st\*+@company\.com|s.*@company\.com/);
     assert.equal(db.data.users.some((u) => u.email === 'personal@gmail.com'), false);
+    // 用邀請上的 Email 的 Google 帳號：同意後建立帳號並依邀請入班
+    const okInvite = await request(app).post('/api/auth/google').send({ credential: idToken({ sub: 'g-777', email: 'staff@company.com' }), inviteCode: 'INVITE0001', acceptPolicy: true });
+    assert.equal(okInvite.status, 201);
+    assert.equal(okInvite.body.joinedGroup.id, 'g1');
   });
 
   test('停用帳號、Google 未設定', async () => {
@@ -167,8 +201,8 @@ describe('會員資料', () => {
   test('Google 帳號沒有密碼：改密碼請走忘記密碼；刪除帳號改用 Email 確認', async () => {
     const { app } = await setup();
     const a = request.agent(app);
-    await a.post('/api/auth/google').send({ credential: idToken() });
-    await a.post('/api/auth/onboarding').send({ acceptPolicy: true, profile: { company: 'c', title: 't' } });
+    await a.post('/api/auth/google').send({ credential: idToken(), acceptPolicy: true });
+    await a.post('/api/auth/onboarding').send({ profile: { company: 'c', title: 't' } });
     assert.equal((await a.post('/api/auth/password').send({ currentPassword: '', newPassword: 'NewPass987' })).body.code, 'NO_PASSWORD');
     assert.equal((await a.post('/api/me/deletion').send({ confirmEmail: 'wrong@gmail.com' })).body.code, 'WRONG_CONFIRM');
     const del = await a.post('/api/me/deletion').send({ confirmEmail: 'Boss@Gmail.com' });

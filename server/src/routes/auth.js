@@ -318,12 +318,16 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
   });
 
   // 用 Google 帳號登入或註冊（Sprint 52）。
-  // - 先用 Google 的 sub 找帳號，找不到再用 Email（Google 已驗證信箱）找；找到就連結，之後兩種方式都能登入。
-  // - 沒有帳號就建立（沒有密碼、信箱已驗證、還沒同意政策與填資料 → 第一次登入的會員資料頁一起處理）。
+  // - 先用 Google 的 sub 找帳號，找不到再用 Email 找。用 Email 找到的既有帳號，只有「信箱已驗證」的才自動連結；
+  //   沒驗證過的不連結（避免有人先用別人的 Email 註冊密碼帳號，等本人用 Google 登入時被接管——或反過來），
+  //   請對方先用密碼登入，再到「個人設定」連結 Google（/auth/google/link）。
+  // - 沒有帳號時，**先不建立**：回 signupRequired，前端顯示同意政策（＋會員資料）的畫面，勾選同意後帶 acceptPolicy 再送一次才建立，
+  //   同意紀錄與 Email 註冊相同（user.consent）。
+  // - 只取 sub、email、name；不存任何 Google 權杖。
   // - 教練與管理員有開兩步驟驗證時，一樣要輸入驗證碼（前端用同一個 credential 再送一次）。
   // - 邀請碼的 Email 必須和 Google 帳號相同；不同時不建立帳號，請對方改用邀請上的帳號（不自動合併，避免冒用邀請）。
   router.post('/auth/google', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
-    const { credential, joinCode, inviteCode } = req.body || {};
+    const { credential, joinCode, inviteCode, acceptPolicy } = req.body || {};
     const v = await verifyGoogleIdToken(credential);
     if (!v.ok) {
       const msg = {
@@ -336,6 +340,12 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     }
     const { sub, email, name } = v.claims;
     let user = db.data.users.find((u) => u.googleSub === sub) ?? db.data.users.find((u) => u.email === email);
+    if (user && !user.googleSub && !user.emailVerifiedAt && !user.disabled) {
+      return res.status(409).json({
+        code: 'LINK_REQUIRES_VERIFIED_EMAIL',
+        error: '這個 Email 已經有平台帳號，但信箱還沒驗證，為了安全不能直接用 Google 登入。請先用 Email 和密碼登入，再到「個人設定」按「連結 Google 帳號」。',
+      });
+    }
     let invite = null; let inviteGroup = null; let inviteError = null;
     if (inviteCode) {
       invite = findInviteByCode(db, inviteCode);
@@ -377,10 +387,21 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
         const blocked = target ? joinRestriction(target, { email }) : null;
         if (blocked) return res.status(blocked.status).json({ code: blocked.code, error: blocked.error });
       }
+      // 建立帳號前一定要先同意政策（與 Email 註冊相同，伺服器強制）。還沒同意就只回 Google 帶來的姓名與 Email，不建帳號、不給登入。
+      if (acceptPolicy !== true) {
+        return res.json({ signupRequired: true, email, name: name || email.split('@')[0] });
+      }
+      const prof = sanitizeProfile(req.body?.profile ?? {});
       user = {
         id: randomUUID(), name: (name || email.split('@')[0]).slice(0, 40), email, passwordHash: null, role: 'user',
         createdAt: new Date().toISOString(), googleSub: sub, googleLinkedAt: new Date().toISOString(), emailVerifiedAt: new Date().toISOString(),
+        consent: { version: POLICY_VERSION, acceptedAt: new Date().toISOString() },
       };
+      if (typeof req.body?.name === 'string' && req.body.name.trim()) user.name = req.body.name.trim().slice(0, 40);
+      if (prof.profile && Object.keys(prof.profile).length) {
+        user.profile = prof.profile;
+        if (isProfileComplete(user)) user.profile.completedAt = user.createdAt;
+      }
       db.data.users.push(user);
       created = true;
     }
@@ -400,6 +421,26 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       ...(inviteError && { inviteError }),
       ...(joinError && { joinError: { code: joinError.code, error: joinError.error } }),
     });
+  }));
+
+  // 已登入（用密碼）的人把 Google 帳號連到自己的平台帳號：Google 帳號的 Email 必須和平台帳號相同。
+  // 這是未驗證信箱的舊帳號改用 Google 登入的路：本人已用密碼證明身分，Google 再證明擁有這個信箱。
+  router.post('/auth/google/link', requireAuth, sensitiveLimiter, asyncHandler(async (req, res) => {
+    const v = await verifyGoogleIdToken(req.body?.credential);
+    if (!v.ok) return res.status(v.code === 'GOOGLE_NOT_CONFIGURED' ? 404 : 401).json({ code: v.code, error: 'Google 驗證失敗，請再試一次。' });
+    const { sub, email } = v.claims;
+    const owner = db.data.users.find((u) => u.googleSub === sub);
+    if (owner && owner.id !== req.user.id) return res.status(409).json({ code: 'GOOGLE_ALREADY_LINKED', error: '這個 Google 帳號已經連結到另一個平台帳號。' });
+    if (req.user.googleSub && req.user.googleSub !== sub) return res.status(409).json({ code: 'GOOGLE_ACCOUNT_MISMATCH', error: '你的帳號已連結另一個 Google 帳號。' });
+    if (email !== req.user.email) {
+      return res.status(409).json({ code: 'GOOGLE_EMAIL_MISMATCH', error: `請用 Email 是 ${maskEmail(req.user.email)} 的 Google 帳號連結。` });
+    }
+    req.user.googleSub = sub;
+    req.user.googleLinkedAt = req.user.googleLinkedAt ?? new Date().toISOString();
+    if (!req.user.emailVerifiedAt) req.user.emailVerifiedAt = new Date().toISOString();
+    db.persist();
+    auditLog(req, 'link_google_account', {});
+    res.json({ user: selfUser(req.user) });
   }));
 
   router.get('/auth/me', requireAuth, (req, res) => {
