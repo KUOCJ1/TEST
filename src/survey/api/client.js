@@ -35,6 +35,10 @@ export const api = {
   // 供呼叫端（AuthContext）判斷要不要直接導去對應的評量。
   register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
   login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
+  // Google 登入與第一次登入的會員資料（Sprint 52）
+  authProviders: () => request('/auth/providers'),
+  googleLogin: (payload) => request('/auth/google', { method: 'POST', body: payload }),
+  completeOnboarding: (payload) => request('/auth/onboarding', { method: 'POST', body: payload }).then((d) => d.user),
   logout: () => request('/auth/logout', { method: 'POST' }),
   // 既有用戶補同意隱私權政策與服務條款（Sprint 12）。
   acceptPolicy: () => request('/auth/consent', { method: 'POST', body: { accept: true } }).then((d) => d.user),
@@ -218,7 +222,8 @@ export const api = {
   lineStatus: () => request('/me/line'),
   lineCreateCode: () => request('/me/line/code', { method: 'POST' }),
   lineUnlink: () => request('/me/line', { method: 'DELETE' }),
-  requestDeletion: (password) => request('/me/deletion', { method: 'POST', body: { password } }).then((d) => d.user),
+  // 有密碼的帳號傳密碼字串；用 Google 登入、沒有密碼的帳號傳 { confirmEmail }。
+  requestDeletion: (secret) => request('/me/deletion', { method: 'POST', body: secret && typeof secret === 'object' ? secret : { password: secret } }).then((d) => d.user),
   cancelDeletion: () => request('/me/deletion/cancel', { method: 'POST' }).then((d) => d.user),
   // 教練會談與會後反思（Sprint 40）
   groupSessions: (groupId) => request(`/coach/groups/${groupId}/sessions`).then((d) => d.sessions),

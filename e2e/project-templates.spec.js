@@ -17,7 +17,7 @@ test('教練開班選專案範本：評量鎖定、不能另選或事後更改',
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   const coachEmail = `tpl-coach-${sfx}@example.com`;
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '範本教練', email: coachEmail, password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '範本教練', email: coachEmail, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: coachEmail, password: 'abcdef12' } }), 'coach login');
 

@@ -10,7 +10,7 @@ const ok = async (res, label) => { expect(res.ok(), `${label}: ${res.status()} $
 test('台灣時區：修改檢視日顯示與選擇一致，重複儲存不會少一天', async ({ browser }) => {
   const sfx = Date.now();
   const s = await pwRequest.newContext({ baseURL: API });
-  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name: '日期測試', email: `e2e-date-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
+  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '日期測試', email: `e2e-date-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
   await makeFullMember(`e2e-date-${sfx}@example.com`);
   // 與瀏覽器同一種寫法：當地（台北）2027-01-15 00:00
   const reviewDate = new Date('2027-01-15T00:00:00+08:00').toISOString();
@@ -45,7 +45,7 @@ test('台灣時區：修改檢視日顯示與選擇一致，重複儲存不會�
 test('台灣時區：加入行事曆的檔案日期與畫面上的檢視日一致', async ({ browser }) => {
   const sfx = Date.now();
   const s = await pwRequest.newContext({ baseURL: API });
-  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name: '行事曆測試', email: `e2e-ics-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
+  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '行事曆測試', email: `e2e-ics-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
   await makeFullMember(`e2e-ics-${sfx}@example.com`);
   await ok(await s.post('/api/goals', { data: { text: '練習傾聽', assessmentId: 'leadership-9d', dimensionId: 'communication', dimensionName: '溝通力', reviewDate: new Date('2027-03-10T00:00:00+08:00').toISOString() } }), 'goal');
   const ctx = await browser.newContext({ storageState: await s.storageState(), timezoneId: 'Asia/Taipei', acceptDownloads: true });

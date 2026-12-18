@@ -172,7 +172,8 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
 
   router.get('/overview', (_req, res) => {
     res.json({
-      users: db.data.users.map(publicUser),
+      // 管理員看得到會員資料（公司、職稱等）；教練的成員清單用 publicUser，看不到。
+      users: db.data.users.map((u) => ({ ...publicUser(u), profile: u.profile ?? null, googleLinked: Boolean(u.googleSub) })),
       // 嚴格隱私題庫（領導力羅盤）的他評同樣去識別化：管理員要還原評分者身分，
       // 只能走 /submissions/ratee/:id?deanonymize=1&reason=…（要填理由並留稽核）。
       submissions: stripRaterDetails(db.data.submissions.map((s) => ({

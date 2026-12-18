@@ -18,7 +18,7 @@ test('他評作答最後一段有開放題；3 位同儕的回饋標「同儕」
   const { group: g } = await ok(await admin.post(`/api/coach/groups/${group.id}/join-code`), 'join');
   const join = async (name) => {
     const ctx = await pwRequest.newContext({ baseURL: API });
-    const r = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, name, email: `e2e-open-${name}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `register ${name}`);
+    const r = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name, email: `e2e-open-${name}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `register ${name}`);
     return { ctx, id: r.user.id };
   };
   const ratee = await join('受評者');

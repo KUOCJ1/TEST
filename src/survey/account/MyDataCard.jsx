@@ -10,6 +10,8 @@ export default function MyDataCard() {
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [deleting, setDeleting] = useState(false);
   const [password, setPassword] = useState('');
+  // 用 Google 登入、沒有密碼的帳號：改輸入自己的 Email 確認（Sprint 52）。
+  const noPassword = user?.hasPassword === false;
   const [understood, setUnderstood] = useState(false);
   const selfService = user?.role === 'user';
 
@@ -19,7 +21,7 @@ export default function MyDataCard() {
   };
   const submit = async () => {
     setBusy('delete'); setMsg({ type: '', text: '' });
-    try { await requestDeletion(password); } catch (e) { setMsg({ type: 'err', text: e.message || '申請失敗，請稍後再試' }); setBusy(''); }
+    try { await requestDeletion(noPassword ? { confirmEmail: password } : password); } catch (e) { setMsg({ type: 'err', text: e.message || '申請失敗，請稍後再試' }); setBusy(''); }
   };
 
   return (
@@ -50,8 +52,8 @@ export default function MyDataCard() {
                 <li>你幫別人做的 360° 評分會<strong>去識別化保留</strong>（拿掉你的姓名與帳號，只留分數），以免對方的報告因此不完整。</li>
                 <li>建議先「下載我的資料」留存。</li>
               </ul>
-              <label htmlFor="delete-password" className="mt-3 block text-sm font-medium text-slate-700">輸入密碼確認</label>
-              <input id="delete-password" type="password" className="input mt-1.5" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <label htmlFor="delete-password" className="mt-3 block text-sm font-medium text-slate-700">{noPassword ? '輸入你的帳號 Email 確認' : '輸入密碼確認'}</label>
+              <input id="delete-password" type={noPassword ? 'email' : 'password'} className="input mt-1.5" autoComplete={noPassword ? 'off' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
               <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="mt-1" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
                 我了解 7 天後會永久刪除，無法復原。

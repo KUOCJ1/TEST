@@ -18,7 +18,7 @@ test('發展目標預設私密；分享給教練後教練看得到（不含筆�
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '發展教練', email: `goal-coach-${sfx}@example.com`, password: PW } }), 'coach');
+  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '發展教練', email: `goal-coach-${sfx}@example.com`, password: PW } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${creg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `goal-coach-${sfx}@example.com`, password: PW } }), 'coach login');
   const g = await ok(await coach.post('/api/coach/groups', { data: { name: `發展班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
@@ -26,7 +26,7 @@ test('發展目標預設私密；分享給教練後教練看得到（不含筆�
 
   const email = `goal-learner-${sfx}@example.com`;
   const learner = await pwRequest.newContext({ baseURL: API });
-  const lreg = await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, name: '發展學員', email, password: PW } }), 'learner');
+  const lreg = await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '發展學員', email, password: PW } }), 'learner');
   await ok(await admin.put(`/api/coach/groups/${gid}`, { data: { memberIds: [lreg.user.id], startDate: new Date(Date.now() - day).toISOString(), endDate: new Date(Date.now() + day).toISOString() } }), 'members');
   await ok(await learner.post('/api/goals', { data: { assessmentId: 'ai-competency', dimensionId: 'communication', dimensionName: '提示詞溝通', text: '每週用 AI 完成一份分析', actions: [{ text: '先寫好角色與任務再提問' }] } }), 'goal');
 

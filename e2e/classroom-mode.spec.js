@@ -15,7 +15,7 @@ async function setup(n, tag) {
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '課堂教練', email: `e2e-room-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '課堂教練', email: `e2e-room-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `e2e-room-${sfx}@example.com`, password: 'abcdef12' } }), 'login');
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: `課堂班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
@@ -25,7 +25,7 @@ async function setup(n, tag) {
     const s = await pwRequest.newContext({ baseURL: API });
     const name = `課堂學員${tag}${i}`;
     names.push(name);
-    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name, email: `e2e-room-s${i}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `s${i}`);
+    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name, email: `e2e-room-s${i}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `s${i}`);
     await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(2 + (i % 3)), answers: {} } }), `sub${i}`);
     await s.dispose();
   }

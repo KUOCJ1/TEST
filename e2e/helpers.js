@@ -19,11 +19,27 @@ export async function goToLoginForm(page, { fromLanding = true } = {}) {
 // 沒有同意紀錄（或版本落後）的既有帳號，登入後會先看到「請閱讀並同意」畫面（Sprint 12）。
 // 大多數測試只是要「登入進系統」，所以登入後若出現這個畫面就順手按同意；要測閘門本身時傳
 // `acceptConsent: false`。用 race 等「同意畫面」或「已進入系統（帳號選單）」其中之一，不會多等。
+// 第一次登入還沒填會員資料（Sprint 52）時也會先看到「完成會員資料」，這裡一併填好（同一頁含政策同意）。
 export async function acceptConsentIfAsked(page) {
   const gate = page.getByRole('button', { name: '我同意並繼續' });
+  const profile = page.getByRole('heading', { name: '完成會員資料' });
   const app = page.getByRole('button', { name: /的帳號選單/ });
-  await Promise.race([gate.waitFor({ timeout: 20000 }), app.waitFor({ timeout: 20000 })]).catch(() => {});
+  await Promise.race([gate.waitFor({ timeout: 20000 }), profile.waitFor({ timeout: 20000 }), app.waitFor({ timeout: 20000 })]).catch(() => {});
+  if (await profile.isVisible()) {
+    await completeProfile(page);
+    await Promise.race([gate.waitFor({ timeout: 20000 }), app.waitFor({ timeout: 20000 })]).catch(() => {});
+  }
   if (await gate.isVisible()) await gate.click();
+}
+
+export async function completeProfile(page, { company = 'E2E 測試公司', title = '學員' } = {}) {
+  await page.getByRole('heading', { name: '完成會員資料' }).waitFor({ timeout: 20000 });
+  await page.getByLabel(/^公司／組織/).fill(company);
+  await page.getByLabel(/^職稱/).fill(title);
+  const consent = page.getByRole('checkbox', { name: /隱私權政策/ });
+  if (await consent.count()) await consent.check();
+  await page.getByRole('button', { name: '完成，開始使用' }).click();
+  await page.getByRole('heading', { name: '完成會員資料' }).waitFor({ state: 'detached', timeout: 20000 });
 }
 
 export async function login(page, email, password, opts = {}) {
@@ -44,6 +60,8 @@ export async function register(page, name, email, password, opts) {
   // 註冊要先勾選同意隱私權政策與服務條款（Sprint 12）。
   await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
   await page.getByRole('button', { name: /建立帳號/ }).click();
+  // 註冊後第一次進站要先填會員資料（Sprint 52）。
+  await completeProfile(page);
 }
 
 // 登出收在右上角的帳號選單裡（Sprint 8），先打開選單再點「登出」。

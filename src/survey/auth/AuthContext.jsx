@@ -33,6 +33,20 @@ export function AuthProvider({ children }) {
     return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null };
   }, []);
 
+  // Google 登入（Sprint 52）：回傳與 login 相同的結構，另外帶 created（第一次用 Google 註冊）。
+  const loginWithGoogle = useCallback(async (payload) => {
+    const { user: u, joinedGroup, inviteError, created } = await api.googleLogin(payload);
+    setUser(u);
+    return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null, created: Boolean(created) };
+  }, []);
+
+  // 第一次登入的會員資料（含政策同意）。
+  const completeOnboarding = useCallback(async (payload) => {
+    const u = await api.completeOnboarding(payload);
+    setUser(u);
+    return u;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -103,6 +117,8 @@ export function AuthProvider({ children }) {
       isCoach: user?.role === 'coach' || user?.role === 'admin',
       register,
       login,
+      loginWithGoogle,
+      completeOnboarding,
       logout,
       updateProfile,
       refreshUser,
@@ -111,7 +127,7 @@ export function AuthProvider({ children }) {
       requestDeletion,
       cancelDeletion,
     }),
-    [user, ready, register, login, logout, updateProfile, refreshUser, acceptPolicy, setCompassManagerShare, requestDeletion, cancelDeletion],
+    [user, ready, register, login, loginWithGoogle, completeOnboarding, logout, updateProfile, refreshUser, acceptPolicy, setCompassManagerShare, requestDeletion, cancelDeletion],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

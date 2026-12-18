@@ -5,7 +5,7 @@ import {
   hashPassword,
   verifyPassword,
   validateRegistration,
-  publicUser,
+  selfUser,
   MIN_PASSWORD_LENGTH,
   passwordProblem,
 } from '../auth.js';
@@ -17,6 +17,8 @@ import { findInviteByCode, checkInviteUsable, claimInvite, normalizeEmail, maskE
 import { refreshTrial } from '../lib/trial.js';
 import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
+import { sanitizeProfile, isProfileComplete } from '../lib/profile.js';
+import { verifyGoogleIdToken, googleClientId } from '../lib/googleAuth.js';
 
 // register/login 回傳的「剛加入的班級」只給前端導頁需要的最小資訊，不含成員、
 // 成績或其他班級設定——這支 API 在使用者剛登入的當下就會被讀到。
@@ -143,6 +145,12 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       createdAt: new Date().toISOString(),
       consent: { version: POLICY_VERSION, acceptedAt: new Date().toISOString() },
     };
+    // 會員資料（Sprint 52）：註冊表單一起填；沒帶或不完整時，第一次登入會被要求補完（伺服器強制）。
+    const prof = sanitizeProfile({ ...req.body, ...(req.body?.profile ?? {}) });
+    if (prof.profile && Object.keys(prof.profile).length) {
+      user.profile = prof.profile;
+      if (isProfileComplete(user)) user.profile.completedAt = user.createdAt;
+    }
     db.data.users.push(user);
     db.persist();
     // 邀請碼優先（記錄邀請已使用）；其次是 QR 報到代碼。兩者都沒有就不會自動編進任何班級——
@@ -161,7 +169,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       sendVerificationMail(db, user).catch((err) => console.error('[verify-email] send failed', err?.message ?? err));
     }
     setAuthCookie(res, user);
-    res.status(201).json({ user: publicUser(user), joinedGroup: joinedGroupInfo(joinedGroup) });
+    res.status(201).json({ user: selfUser(user), joinedGroup: joinedGroupInfo(joinedGroup) });
   }));
 
   router.post('/auth/login', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
@@ -215,7 +223,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (joinedGroup) refreshTrial(db, user);
     setAuthCookie(res, user);
     res.json({
-      user: publicUser(user),
+      user: selfUser(user),
       joinedGroup: joinedGroupInfo(joinedGroup),
       ...(inviteError && { inviteError }),
       ...(joinError && { joinError: { code: joinError.code, error: joinError.error } }),
@@ -232,7 +240,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
   // 印出紅色的 401 錯誤。/auth/me 維持原本語意（需登入）不變。
   router.get('/auth/session', (req, res) => {
     const user = currentUser(req);
-    res.json({ user: user ? publicUser(user) : null });
+    res.json({ user: user ? selfUser(user) : null });
   });
 
   // 既有用戶（沒有同意紀錄，或政策升版後）登入後補同意（Sprint 12）。
@@ -243,7 +251,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     req.user.consent = { version: POLICY_VERSION, acceptedAt: new Date().toISOString() };
     db.persist();
     auditLog(req, 'accept_policy', { version: POLICY_VERSION });
-    res.json({ user: publicUser(req.user) });
+    res.json({ user: selfUser(req.user) });
   });
 
   // 領導力羅盤：受評者決定「上級（主管）的評分」是否顯示在自己的報告中（預設不顯示，可撤回）。
@@ -255,7 +263,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     req.user.compassManagerShare = { granted: req.body.granted, at: new Date().toISOString() };
     db.persist();
     auditLog(req, 'compass_manager_share', { granted: req.body.granted });
-    res.json({ user: publicUser(req.user) });
+    res.json({ user: selfUser(req.user) });
   });
 
   // ── Email 驗證（推廣期，見 lib/emailVerification.js）──────────────
@@ -282,8 +290,120 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     res.json({ ok: true, joinedGroups: out.joinedGroups.map(joinedGroupInfo) });
   });
 
+  // 第一次登入（含 Google 登入）：一頁填完會員資料，政策沒同意或版本落後時同一頁一起同意（Sprint 52）。
+  router.post('/auth/onboarding', requireAuth, (req, res) => {
+    const body = req.body ?? {};
+    const needsConsent = req.user.consent?.version !== POLICY_VERSION;
+    if (needsConsent && body.acceptPolicy !== true) {
+      return res.status(400).json({ code: 'CONSENT_REQUIRED', error: '請先閱讀並同意隱私權政策與服務條款' });
+    }
+    if (typeof body.name === 'string') {
+      if (!body.name.trim()) return res.status(400).json({ code: 'VALIDATION_ERROR', error: '請輸入姓名' });
+      req.user.name = body.name.trim().slice(0, 40);
+    }
+    const out = sanitizeProfile(body.profile ?? {}, { base: req.user.profile ?? {}, requireComplete: req.user.role !== 'admin' });
+    if (out.error) return res.status(400).json({ code: 'PROFILE_INCOMPLETE', error: out.error });
+    req.user.profile = { ...out.profile, completedAt: req.user.profile?.completedAt ?? new Date().toISOString() };
+    if (needsConsent) {
+      req.user.consent = { version: POLICY_VERSION, acceptedAt: new Date().toISOString() };
+      auditLog(req, 'accept_policy', { version: POLICY_VERSION });
+    }
+    db.persist();
+    res.json({ user: selfUser(req.user) });
+  });
+
+  // Google 登入是否啟用（前端決定要不要顯示按鈕）。Client ID 是公開值。
+  router.get('/auth/providers', (_req, res) => {
+    res.json({ googleClientId: googleClientId() || null });
+  });
+
+  // 用 Google 帳號登入或註冊（Sprint 52）。
+  // - 先用 Google 的 sub 找帳號，找不到再用 Email（Google 已驗證信箱）找；找到就連結，之後兩種方式都能登入。
+  // - 沒有帳號就建立（沒有密碼、信箱已驗證、還沒同意政策與填資料 → 第一次登入的會員資料頁一起處理）。
+  // - 教練與管理員有開兩步驟驗證時，一樣要輸入驗證碼（前端用同一個 credential 再送一次）。
+  // - 邀請碼的 Email 必須和 Google 帳號相同；不同時不建立帳號，請對方改用邀請上的帳號（不自動合併，避免冒用邀請）。
+  router.post('/auth/google', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
+    const { credential, joinCode, inviteCode } = req.body || {};
+    const v = await verifyGoogleIdToken(credential);
+    if (!v.ok) {
+      const msg = {
+        GOOGLE_NOT_CONFIGURED: '目前沒有開放 Google 登入，請改用 Email 登入。',
+        GOOGLE_UNAVAILABLE: '暫時無法連線到 Google，請稍後再試或改用 Email 登入。',
+        EMAIL_NOT_VERIFIED: '這個 Google 帳號的 Email 尚未驗證，請改用 Email 註冊。',
+        TOKEN_EXPIRED: 'Google 登入已逾時，請再按一次。',
+      }[v.code] ?? 'Google 登入失敗，請再試一次。';
+      return res.status(v.code === 'GOOGLE_NOT_CONFIGURED' ? 404 : v.code === 'GOOGLE_UNAVAILABLE' ? 503 : 401).json({ code: v.code, error: msg });
+    }
+    const { sub, email, name } = v.claims;
+    let user = db.data.users.find((u) => u.googleSub === sub) ?? db.data.users.find((u) => u.email === email);
+    let invite = null; let inviteGroup = null; let inviteError = null;
+    if (inviteCode) {
+      invite = findInviteByCode(db, inviteCode);
+      const usable = checkInviteUsable(db, invite);
+      if (!usable.ok) inviteError = { code: usable.code, error: usable.error };
+      else if (invite.email !== email && invite.email !== user?.email) {
+        const msg = `這個邀請是寄給 ${maskEmail(invite.email)}。請用那個 Google 帳號登入，或改用 Email 註冊。`;
+        if (!user) return res.status(409).json({ code: 'INVITE_EMAIL_MISMATCH', error: msg });
+        inviteError = { code: 'INVITE_EMAIL_MISMATCH', error: msg };
+      } else inviteGroup = usable.group;
+    }
+    let created = false;
+    if (user) {
+      if (user.disabled) return res.status(403).json({ code: 'ACCOUNT_DISABLED', error: '此帳號已停用，請聯絡管理員' });
+      if (user.googleSub && user.googleSub !== sub) return res.status(409).json({ code: 'GOOGLE_ACCOUNT_MISMATCH', error: '這個 Email 已連結另一個 Google 帳號，請改用 Email 登入。' });
+      const lockedMs = loginGuard.lockedFor(user.email);
+      if (lockedMs > 0) return lockedResponse(res, lockedMs);
+      if (user.totp?.enc) {
+        const supplied = String(req.body?.totpCode ?? '').trim();
+        if (!supplied) return res.status(401).json({ code: 'TOTP_REQUIRED', error: '請輸入驗證 App 上的 6 位數驗證碼（或備用碼）' });
+        const secret = decryptSecret(user.totp.enc, jwtSecret);
+        const step = secret ? verifyTotp(secret, supplied, Date.now(), user.totp.lastStep ?? -1) : null;
+        if (step != null) user.totp.lastStep = step;
+        else if (!consumeRecoveryCode(user.totp, supplied)) {
+          loginGuard.fail(user.email);
+          return res.status(401).json({ code: 'INVALID_TOTP', error: '驗證碼不正確，請再試一次' });
+        }
+      }
+      loginGuard.success(user.email);
+      if (!user.googleSub) {
+        user.googleSub = sub;
+        user.googleLinkedAt = new Date().toISOString();
+        auditLog({ ...req, user }, 'link_google_account', {});
+      }
+      if (!user.emailVerifiedAt) user.emailVerifiedAt = new Date().toISOString();
+    } else {
+      if (joinCode && !invite) {
+        const target = findGroupByJoinCode(db, joinCode);
+        const blocked = target ? joinRestriction(target, { email }) : null;
+        if (blocked) return res.status(blocked.status).json({ code: blocked.code, error: blocked.error });
+      }
+      user = {
+        id: randomUUID(), name: (name || email.split('@')[0]).slice(0, 40), email, passwordHash: null, role: 'user',
+        createdAt: new Date().toISOString(), googleSub: sub, googleLinkedAt: new Date().toISOString(), emailVerifiedAt: new Date().toISOString(),
+      };
+      db.data.users.push(user);
+      created = true;
+    }
+    let joinedGroup = null; let joinError = null;
+    if (invite && inviteGroup) joinedGroup = claimInvite(db, invite, user, inviteGroup);
+    else if (joinCode) {
+      const target = findGroupByJoinCode(db, joinCode);
+      joinError = target && !created ? joinRestriction(target, { email: user.email, userId: user.id }) : null;
+      if (!joinError) joinedGroup = joinGroupByCode(db, user, joinCode);
+    }
+    if (created && !joinedGroup) user.trial = true;
+    if (joinedGroup) refreshTrial(db, user);
+    db.persist();
+    setAuthCookie(res, user);
+    res.status(created ? 201 : 200).json({
+      user: selfUser(user), created, joinedGroup: joinedGroupInfo(joinedGroup),
+      ...(inviteError && { inviteError }),
+      ...(joinError && { joinError: { code: joinError.code, error: joinError.error } }),
+    });
+  }));
+
   router.get('/auth/me', requireAuth, (req, res) => {
-    res.json({ user: publicUser(req.user) });
+    res.json({ user: selfUser(req.user) });
   });
 
   router.patch('/auth/profile', requireAuth, (req, res) => {
@@ -295,8 +415,16 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (preferences !== undefined && preferences && typeof preferences === 'object') {
       req.user.preferences = { ...(req.user.preferences ?? {}), ...sanitizePreferences(preferences) };
     }
+    // 會員資料修改（個人設定）：已填完的必填欄位不能清空。
+    if (req.body?.profile && typeof req.body.profile === 'object') {
+      const wasComplete = isProfileComplete(req.user);
+      const out = sanitizeProfile(req.body.profile, { base: req.user.profile ?? {}, requireComplete: wasComplete });
+      if (out.error) return res.status(400).json({ code: 'PROFILE_INCOMPLETE', error: out.error });
+      req.user.profile = out.profile;
+      if (!wasComplete && isProfileComplete(req.user)) req.user.profile.completedAt = new Date().toISOString();
+    }
     db.persist();
-    res.json({ user: publicUser(req.user) });
+    res.json({ user: selfUser(req.user) });
   });
 
   router.post('/auth/password', requireAuth, sensitiveLimiter, asyncHandler(async (req, res) => {
@@ -307,6 +435,9 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     const weakNew = passwordProblem(newPassword, req.user.email);
     if (weakNew) return res.status(400).json({ code: 'WEAK_PASSWORD', error: weakNew });
     // 改密碼要輸入目前密碼：被偷走的 session 不能拿這個端點無限次猜，同樣套用帳號鎖定。
+    if (!req.user.passwordHash) {
+      return res.status(400).json({ code: 'NO_PASSWORD', error: '你是用 Google 登入，沒有設定密碼，之後繼續用 Google 登入即可。需要密碼登入時，請管理員產生重設密碼連結。' });
+    }
     const guardKey = `pw:${req.user.id}`;
     const lockedMs = loginGuard.lockedFor(guardKey);
     if (lockedMs > 0) return lockedResponse(res, lockedMs);

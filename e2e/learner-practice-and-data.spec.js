@@ -13,7 +13,7 @@ const ok = async (res, label) => { expect(res.ok(), `${label}: ${res.status()} $
 async function learner(tag) {
   const email = `e2e-${tag}-${Date.now()}@example.com`;
   const s = await pwRequest.newContext({ baseURL: API });
-  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name: `學員${tag}`, email, password: 'abcdef12' } }), 'register');
+  await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: `學員${tag}`, email, password: 'abcdef12' } }), 'register');
   await makeFullMember(email);
   await ok(await s.post('/api/submissions', { data: { assessmentId: 'leadership-9d', phase: 'pre', result: resultOf(), answers: {} } }), 'submit');
   return { s, email };

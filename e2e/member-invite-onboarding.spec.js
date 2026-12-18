@@ -1,5 +1,5 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
-import { login } from './helpers.js';
+import { login, completeProfile } from './helpers.js';
 
 // 邀請制入班（Sprint 19）：後台先編班 → 學員用專屬連結註冊並自動入班；失效、沒邀請碼自行註冊、登入後輸入邀請碼。
 
@@ -16,7 +16,7 @@ async function setupClass(sfx) {
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '邀請教練', email: `inv-coach-${sfx}@example.com`, password: PW } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '邀請教練', email: `inv-coach-${sfx}@example.com`, password: PW } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `inv-coach-${sfx}@example.com`, password: PW } }), 'coach login');
   const g = await ok(await coach.post('/api/coach/groups', { data: { name: `邀請班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
@@ -48,6 +48,7 @@ test('用邀請連結註冊：Email 鎖定、姓名預填、完成後自動入�
   await page.getByPlaceholder('至少 8 碼').fill(PW);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: '完成註冊並加入班級' }).click();
+  await completeProfile(page);
   // 自動入班並導向該班的評量作答頁。
   await expect(page).toHaveURL(/\/survey\/ai-competency/, { timeout: 20000 });
 
@@ -76,7 +77,7 @@ test('沒有邀請碼、只用 Email 自行註冊的人不會被編進班級；�
 
   // 先自己註冊（沒有邀請碼）：不會自動入班。
   const learner = await pwRequest.newContext({ baseURL: API });
-  await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, name: '先註冊', email, password: PW } }), 'register');
+  await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '先註冊', email, password: PW } }), 'register');
   expect((await (await learner.get('/api/groups/mine')).json()).groups).toHaveLength(0);
 
   // 登入後在首頁輸入邀請碼才加入。

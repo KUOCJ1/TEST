@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import MemberProfileCard from './MemberProfileCard';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import InstallPrompt from '../pwa/InstallPrompt.jsx';
@@ -238,7 +239,10 @@ export default function ProfilePage() {
         </div>
         <p className="mt-2 text-sm text-slate-400">Email：{user.email}（不可變更）</p>
         {nameMsg && <p className="mt-1 text-sm text-brass-600">{nameMsg}</p>}
+        {user.googleLinked && <p className="mt-1 text-sm text-slate-400">已連結 Google 帳號，可以用「使用 Google 帳號繼續」登入。</p>}
       </Card>
+
+      <MemberProfileCard />
 
       <InstallPrompt variant="card" />
 
@@ -341,6 +345,9 @@ export default function ProfilePage() {
       </Card>
 
       <Card title="變更密碼">
+        {user.hasPassword === false ? (
+          <p className="text-sm text-slate-500">你是用 Google 帳號登入，沒有設定密碼，之後繼續用 Google 登入即可。需要用密碼登入時，請管理員產生重設密碼連結。</p>
+        ) : (
         <div className="space-y-3">
           <div>
             <label htmlFor="profile-pw-current" className="block text-sm font-medium text-slate-600">目前密碼</label>
@@ -365,6 +372,7 @@ export default function ProfilePage() {
             {savingPw ? '處理中…' : '變更密碼'}
           </button>
         </div>
+        )}
       </Card>
 
       <MyDataCard />

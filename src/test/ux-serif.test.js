@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // UX 規範：襯線標題只給官網、登入／政策頁與報告敘事；操作介面（學員端、教練、管理後台）一律無襯線。
-const ALLOW = /(marketing[\\/]|LandingPage|auth[\\/]LoginPage|auth[\\/]ResetPasswordPage|legal[\\/]|ConsentGate|DeletionPendingGate|ResultPanel|NarrativeReport|GroupNarrativeReport|printable|Printable|ThreeSixtyReport|compass[\\/]|succession[\\/])/;
+const ALLOW = /(marketing[\\/]|LandingPage|auth[\\/]LoginPage|auth[\\/]ResetPasswordPage|legal[\\/]|ConsentGate|ProfileGate|DeletionPendingGate|ResultPanel|NarrativeReport|GroupNarrativeReport|printable|Printable|ThreeSixtyReport|compass[\\/]|succession[\\/])/;
 function walk(d, out = []) {
   for (const n of readdirSync(d)) {
     const p = join(d, n);

@@ -33,7 +33,7 @@ test('課後問卷：附加到班級、學員填寫、教練看完成率與彙�
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   const coachEmail = `post-coach-${sfx}@example.com`;
   const coach = await pwRequest.newContext({ baseURL: API });
-  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '課後教練', email: coachEmail, password: PW } }), 'coach');
+  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '課後教練', email: coachEmail, password: PW } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${creg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: coachEmail, password: PW } }), 'coach login');
   const g = await ok(await coach.post('/api/coach/groups', { data: { name: `課後班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
@@ -43,11 +43,11 @@ test('課後問卷：附加到班級、學員填寫、教練看完成率與彙�
   for (let i = 1; i <= 3; i++) {
     const ctx = await pwRequest.newContext({ baseURL: API });
     const email = `post-learner-${i}-${sfx}@example.com`;
-    const reg = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, name: `課後學員${i}`, email, password: PW } }), `learner ${i}`);
+    const reg = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: `課後學員${i}`, email, password: PW } }), `learner ${i}`);
     learners.push({ ctx, email, id: reg.user.id });
   }
   const outsider = await pwRequest.newContext({ baseURL: API });
-  await ok(await outsider.post('/api/auth/register', { data: { acceptPolicy: true, name: '外人', email: `post-out-${sfx}@example.com`, password: PW } }), 'outsider');
+  await ok(await outsider.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '外人', email: `post-out-${sfx}@example.com`, password: PW } }), 'outsider');
 
   await ok(await admin.put(`/api/coach/groups/${gid}`, {
     data: { memberIds: learners.map((l) => l.id), startDate: new Date(Date.now() - day).toISOString(), endDate: new Date(Date.now() + day).toISOString() },

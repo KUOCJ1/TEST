@@ -22,7 +22,7 @@ function payload(rater, avgAnswer = 4) {
 
 async function newUser(name, email) {
   const ctx = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, name, email, password: PW } }), name);
+  const reg = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name, email, password: PW } }), name);
   return { ctx, id: reg.user.id, name, email };
 }
 

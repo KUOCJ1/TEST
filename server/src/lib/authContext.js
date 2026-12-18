@@ -1,6 +1,7 @@
 import { signToken, verifyToken } from '../auth.js';
 import { recordActivity } from './goalActivity.js';
 import { refreshTrial } from './trial.js';
+import { needsProfile, PROFILE_ALLOWED } from './profile.js';
 
 const COOKIE_NAME = 'aiassess_token';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 天
@@ -11,7 +12,7 @@ const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 天
  */
 const DELETION_ALLOWED = new Set(['/api/auth/me', '/api/auth/consent', '/api/me/export', '/api/me/deletion/cancel', '/api/me/deletion']);
 
-export function createAuthContext({ db, jwtSecret, secureCookies = false }) {
+export function createAuthContext({ db, jwtSecret, secureCookies = false, enforceProfile = false }) {
   function setAuthCookie(res, user) {
     res.cookie(COOKIE_NAME, signToken({ sub: user.id, v: user.tokenVersion ?? 0 }, jwtSecret), {
       httpOnly: true,
@@ -48,6 +49,11 @@ export function createAuthContext({ db, jwtSecret, secureCookies = false }) {
       const path = (req.originalUrl ?? '').split('?')[0];
       if (!DELETION_ALLOWED.has(path)) return res.status(423).json({ code: 'DELETION_PENDING', error: '帳號已排定刪除。要繼續使用請先取消刪除。', deletionScheduledFor: user.deletionScheduledFor });
       return next();
+    }
+    // 會員資料沒填完（Sprint 52）：只能填資料、同意政策、看自己的帳號、下載或刪除資料。
+    // enforceProfile 由 server.js 開啟（createApp 預設關閉，讓既有測試直接塞進資料庫的帳號不受影響）。
+    if (enforceProfile && needsProfile(user) && !PROFILE_ALLOWED.has((req.originalUrl ?? '').split('?')[0])) {
+      return res.status(428).json({ code: 'PROFILE_REQUIRED', error: '請先完成會員資料' });
     }
     // 回訪紀錄（Sprint 26）：只記「今天有來過」，一天最多寫一次。
     try { recordActivity(db, user); } catch { /* 紀錄失敗不影響請求 */ }

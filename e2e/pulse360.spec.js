@@ -16,7 +16,7 @@ test('追蹤 360°：發起 → 評分者填答 → 學員與教練看到結果'
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '追蹤教練', email: `e2e-pulse-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
+  const creg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '追蹤教練', email: `e2e-pulse-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${creg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `e2e-pulse-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach login');
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: `追蹤班 ${sfx}`, assessmentId: 'leadership-9d' } }), 'group');
@@ -24,7 +24,7 @@ test('追蹤 360°：發起 → 評分者填答 → 學員與教練看到結果'
 
   const join = async (name, key) => {
     const ctx = await pwRequest.newContext({ baseURL: API });
-    const r = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, name, email: `e2e-pulse-${key}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), name);
+    const r = await ok(await ctx.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name, email: `e2e-pulse-${key}-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), name);
     return { ctx, id: r.user.id, name };
   };
   const learner = await join('追蹤學員', 'l');

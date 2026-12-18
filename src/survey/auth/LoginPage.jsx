@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../api/client';
+import GoogleSignInButton from './GoogleSignInButton';
 import { useAuth } from './useAuth';
 import JoinClassBanner from '../components/JoinClassBanner';
 import InviteBanner from '../components/InviteBanner';
@@ -15,7 +17,7 @@ function readUrlParams() {
 }
 
 export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null }) {
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const [{ fromAI, name: prefillName, email: prefillEmail }] = useState(readUrlParams);
   // 邀請連結（Sprint 19）：邀請有效時 Email 與姓名由邀請帶入（Email 鎖定，伺服器也會強制）；
   // 邀請失效時照一般登入／註冊處理，只多一則說明。inviteInfo 為 null 表示還在查詢。
@@ -34,6 +36,35 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   // 兩步驟驗證（教練、管理員自己開啟後）：密碼對了伺服器回 TOTP_REQUIRED，這時才顯示驗證碼欄位。
   const [needTotp, setNeedTotp] = useState(false);
   const [totp, setTotp] = useState('');
+
+  // Google 登入（Sprint 52）：伺服器有設定 Client ID 才顯示；有 Google 時 Email 表單收在「改用 Email」後面。
+  const [googleClientId, setGoogleClientId] = useState(null);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [googleCredential, setGoogleCredential] = useState(null); // 教練／管理員要輸入驗證碼時暫存
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve().then(() => api.authProviders?.())
+      .then((d) => { if (alive) setGoogleClientId(d?.googleClientId ?? null); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const showEmailForm = !googleClientId || emailOpen;
+
+  const googleSignIn = async (credential, totpCode) => {
+    setError('');
+    setBusy(true);
+    try {
+      const result = await loginWithGoogle({
+        credential, ...(totpCode ? { totpCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
+      });
+      if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
+    } catch (err) {
+      if (err.code === 'TOTP_REQUIRED') { setGoogleCredential(credential); setError(''); }
+      else setError(err.message || 'Google 登入失敗，請再試一次');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -108,7 +139,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
           <div className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
             <div className="mb-1 font-serif text-sm font-semibold">免費試用</div>
             <div className="text-xs leading-relaxed text-paper-50/75">
-              用 Email 註冊就能開始：AI 職能評測、DISC 行為風格評測，做完立即看報告，之後隨時回來看自己的紀錄。
+              註冊就能開始：AI 職能評測、DISC 行為風格評測，做完立即看報告，之後隨時回來看自己的紀錄。
             </div>
           </div>
         ) : (
@@ -123,6 +154,30 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
         )}
 
         <div className="rounded-md bg-paper-50 px-6 py-7 shadow-card ring-1 ring-paper-300">
+          {googleClientId && (
+            <div className="mb-5 space-y-3">
+              <GoogleSignInButton clientId={googleClientId} onCredential={(c) => googleSignIn(c)} />
+              <p className="text-center text-xs text-ink-100">第一次使用會自動建立帳號，不用另外設定密碼。</p>
+              {googleCredential && (
+                <form onSubmit={(e) => { e.preventDefault(); if (totp.trim()) googleSignIn(googleCredential, totp.trim()); }} className="space-y-3">
+                  <Field label="驗證碼" hint="打開驗證 App，輸入 6 位數驗證碼；手機不在身邊可以輸入備用碼">
+                    <input value={totp} onChange={(e) => setTotp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus className="input" placeholder="6 位數驗證碼或備用碼" />
+                  </Field>
+                  <button type="submit" disabled={busy} className="btn-primary w-full py-2.5">驗證並登入</button>
+                </form>
+              )}
+              {!showEmailForm && error && (
+                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>
+              )}
+              <div className="flex items-center gap-3 text-xs text-ink-100" aria-hidden="true"><span className="h-px flex-1 bg-paper-300" />或<span className="h-px flex-1 bg-paper-300" /></div>
+              {!emailOpen && (
+                <p className="text-center text-sm">
+                  <button type="button" onClick={() => { setEmailOpen(true); setError(''); }} className="font-semibold text-ink-700 underline underline-offset-2">沒有 Google 帳號？改用 Email 登入或註冊</button>
+                </p>
+              )}
+            </div>
+          )}
+          {showEmailForm && (<>
           <div role="tablist" aria-label="登入或註冊" className="mb-6 grid grid-cols-2 gap-1 rounded-sm bg-paper-200 p-1 text-sm font-semibold">
             {[
               ['login', '登入'],
@@ -221,6 +276,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
               {busy ? '處理中…' : mode === 'register' ? (inviteOk ? '完成註冊並加入班級' : '建立帳號並開始') : (inviteOk ? '登入並加入班級' : '登入帳號')}
             </button>
           </form>
+          </>)}
 
           <p className="mt-5 rounded-sm bg-paper-200 px-3 py-2.5 text-center text-xs leading-relaxed text-ink-100">
             {inviteOk

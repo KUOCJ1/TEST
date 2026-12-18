@@ -57,7 +57,7 @@ async function expectNothingUnderAssistant(page, label) {
 async function newLearner(browser, name, { submit = true } = {}) {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
   const api = await pwRequest.newContext({ baseURL: API });
-  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, name, email: `e2e-mobile-${suffix}@example.com`, password: 'abcdef12' } }), 'register');
+  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name, email: `e2e-mobile-${suffix}@example.com`, password: 'abcdef12' } }), 'register');
   await makeFullMember(`e2e-mobile-${suffix}@example.com`);
   if (submit) {
     await ok(await api.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(3), answers: {} } }), 'submit');
@@ -172,7 +172,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '手機教練', email: `e2e-mobile-coach-${suffix}@example.com`, password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '手機教練', email: `e2e-mobile-coach-${suffix}@example.com`, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `e2e-mobile-coach-${suffix}@example.com`, password: 'abcdef12' } }), 'coach login');
   const groupName = `手機版班 ${suffix}`;
@@ -183,7 +183,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   const { group: g } = await ok(await coach.post(`/api/coach/groups/${group.id}/join-code`), 'join code');
   for (const [i, v] of [[1, 2], [2, 4]]) {
     const s = await pwRequest.newContext({ baseURL: API });
-    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name: `手機學員${i}`, email: `e2e-mobile-s${i}-${suffix}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `student ${i}`);
+    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: `手機學員${i}`, email: `e2e-mobile-s${i}-${suffix}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `student ${i}`);
     await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(v), answers: {} } }), `submit ${i}`);
     await s.dispose();
   }
@@ -266,7 +266,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
 test('報告預覽：工具列兩列、按鈕 ≥44px 單行、內容縮放到符合寬度；列印頁數不變', async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const api = await pwRequest.newContext({ baseURL: API });
-  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, name: '手機報告學員', email: `e2e-mobile-report-${suffix}@example.com`, password: 'abcdef12' } }), 'register');
+  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '手機報告學員', email: `e2e-mobile-report-${suffix}@example.com`, password: 'abcdef12' } }), 'register');
   await makeFullMember(`e2e-mobile-report-${suffix}@example.com`);
   const result = buildResult(Object.fromEntries(l9d.ALL_QUESTIONS.map((q) => [q.id, 4])), l9d);
   await ok(await api.post('/api/submissions', { data: { assessmentId: 'leadership-9d', phase: 'pre', result, answers: {} } }), 'submit');
@@ -408,7 +408,7 @@ test('底部導覽的待辦數字：班上還沒做的評量在「評量」顯�
   const { group } = await ok(await admin.post('/api/coach/groups', { data: { name: `待辦班 ${sfx}`, assessmentId: 'ai-competency' } }), 'group');
   const { group: g } = await ok(await admin.post(`/api/coach/groups/${group.id}/join-code`), 'join');
   const api = await pwRequest.newContext({ baseURL: API });
-  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, name: '待辦學員', email: `e2e-badge-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), 'register');
+  await ok(await api.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '待辦學員', email: `e2e-badge-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), 'register');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await api.storageState() });
   const page = await context.newPage();
   await page.goto('/home');

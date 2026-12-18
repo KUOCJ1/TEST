@@ -144,6 +144,8 @@ export function exportUserData(db, user) {
       consent: user.consent ?? null, preferences: user.preferences ?? {},
       activeDays: user.activeDays ?? [],
       emailVerifiedAt: user.emailVerifiedAt ?? null,
+      profile: user.profile ?? null,
+      googleLinked: Boolean(user.googleSub),
       trial: Boolean(user.trial), trialEndedAt: user.trialEndedAt ?? null,
       twoFactorEnabled: Boolean(user.totp?.enc),
       lineLinked: Boolean(user.line?.userId), lineLinkedAt: user.line?.linkedAt ?? null,

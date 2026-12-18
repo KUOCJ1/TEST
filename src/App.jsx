@@ -11,6 +11,7 @@ import { useToast } from './survey/components/useToast';
 import { ConfirmProvider } from './survey/components/ConfirmDialog';
 import LoadingState from './survey/components/LoadingState';
 import ConsentGate from './survey/legal/ConsentGate';
+import ProfileGate from './survey/auth/ProfileGate';
 import DeletionPendingGate from './survey/account/DeletionPendingGate';
 import { needsConsentGate } from './survey/legal/policy';
 import { savePendingCompare } from './survey/compare/pendingCompare';
@@ -299,6 +300,8 @@ function AppRoutes() {
   }
   // 還沒同意目前版本政策的既有用戶：先看到同意畫面（政策還是草稿時不擋，見 legal/policy.js）。
   if (user?.deletionScheduledFor) return <DeletionPendingGate />;
+  // 第一次登入（或舊帳號）還沒填會員資料：一頁填完，政策同意也在同一頁（Sprint 52）。
+  if (user?.needsProfile) return <ProfileGate />;
   if (user && needsConsentGate(user)) return <ConsentGate />;
   if (user) {
     return (

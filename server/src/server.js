@@ -62,6 +62,8 @@ const app = createApp({
   trustProxy: TRUST_PROXY,
   staticDir: process.env.STATIC_DIR || '',
   cspMode: process.env.CSP_MODE || 'report-only',
+  // 會員資料沒填完不能使用（Sprint 52）。PROFILE_GATE=off 可暫時關閉（例如緊急維運），正式環境不要關。
+  enforceProfile: process.env.PROFILE_GATE !== 'off',
 });
 
 // 自助刪除帳號（Sprint 39）：7 天等待期到了就永久刪除。跟寄信無關，啟動時與每小時各檢查一次。

@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { isProfileComplete, needsProfile } from './lib/profile.js';
 import jwt from 'jsonwebtoken';
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -79,5 +80,21 @@ export function publicUser(user) {
     // 自助刪除帳號（Sprint 39）：已申請時是排定刪除的時間，前端據此顯示「可取消」的畫面。
     deletionScheduledFor: user.deletionScheduledFor ?? null,
     compassManagerShare: user.compassManagerShare ? { granted: Boolean(user.compassManagerShare.granted), at: user.compassManagerShare.at } : null,
+  };
+}
+
+/**
+ * 給「本人」看的使用者物件（登入、註冊、/auth/me、個人設定）：publicUser 再加上會員資料。
+ * 會員資料（公司、職稱、手機等）只給本人與管理員，教練的成員清單用 publicUser，看不到。
+ */
+export function selfUser(user) {
+  if (!user) return null;
+  return {
+    ...publicUser(user),
+    profile: { ...(user.profile ?? {}) },
+    profileComplete: isProfileComplete(user),
+    needsProfile: needsProfile(user),
+    hasPassword: Boolean(user.passwordHash),
+    googleLinked: Boolean(user.googleSub),
   };
 }

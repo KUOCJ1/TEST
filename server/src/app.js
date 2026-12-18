@@ -26,7 +26,7 @@ import { createReadingListRouter } from './routes/readingList.js';
 import { deepHealthCheck } from './lib/health.js';
 import { getBuildInfo } from './lib/buildInfo.js';
 
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src https://calendar.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
+const CSP = "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; frame-src https://calendar.google.com https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 export {
   sanitizeFocusDimensionIds,
@@ -42,7 +42,7 @@ export {
  * staticDir：選填。有設定（且資料夾存在）時，由這支 Node 程式一併提供前端靜態檔與 SPA 回退，
  * 給「只能跑單一 Node.js 應用」的主機（如 Hostinger Node.js 託管）用；VPS 正式站由 Nginx 提供，不設定。
  */
-export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0, staticDir = '', cspMode = 'report-only' }) {
+export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0, staticDir = '', cspMode = 'report-only', enforceProfile = false }) {
   if (!jwtSecret) throw new Error('createApp 需要 jwtSecret');
 
   // 題庫下架（lib/retired.js）：依 RETIRED_ASSESSMENT_IDS 標記並停用，資料保留。
@@ -72,7 +72,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use((req, _res, next) => { req.auditDb = db; next(); });
 
   const { requireAuth, requireAdmin, requireCoach, setAuthCookie, COOKIE_NAME, currentUser } =
-    createAuthContext({ db, jwtSecret, secureCookies });
+    createAuthContext({ db, jwtSecret, secureCookies, enforceProfile });
 
   // ?deep=1：額外回報第二大腦／OpenRouter 這兩個外部依賴的狀態（見
   // lib/health.js），供外部監控服務輪詢；平常（無此參數）維持原本輕量、

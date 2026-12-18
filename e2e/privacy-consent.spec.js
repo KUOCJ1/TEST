@@ -1,6 +1,6 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login } from './helpers.js';
+import { login, completeProfile } from './helpers.js';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
 import { POLICY_META } from '../src/survey/legal/policy.js';
@@ -56,6 +56,7 @@ test('註冊要先勾選同意：沒勾選會說明原因；勾選後才能建�
 
   await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
   await page.getByRole('button', { name: /建立帳號/ }).click();
+  await completeProfile(page);
   await expect(page.getByRole('heading', { name: '選擇評量' })).toBeVisible({ timeout: 20000 });
 });
 
@@ -66,14 +67,14 @@ test('伺服器端強制：直接打註冊 API 沒帶同意會被拒絕；帶了
   expect(denied.status()).toBe(400);
   expect((await denied.json()).code).toBe('CONSENT_REQUIRED');
 
-  const ok = await api.post('/api/auth/register', { data: { name: '有同意', email, password: 'abcdef12', acceptPolicy: true } });
+  const ok = await api.post('/api/auth/register', { data: { name: '有同意', email, password: 'abcdef12', acceptPolicy: true, company: 'E2E 測試公司', title: '學員' } });
   expect(ok.status()).toBe(201);
   const body = await ok.json();
   expect(body.user.consent.version).toMatch(/^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
   await api.dispose();
 });
 
-test('匯入（沒有同意紀錄）的既有用戶首次登入先看到同意畫面：不同意可登出，同意後才進系統', async ({ page }) => {
+test('匯入（沒有同意紀錄、沒有會員資料）的既有用戶首次登入：一頁填資料並同意；可以登出，填完才進系統', async ({ page }) => {
   // 管理者批次匯入的帳號沒有同意紀錄；用重設連結設好密碼後第一次登入就是「既有用戶補同意」的情境。
   const stamp = Date.now();
   const email = `e2e-imported-${stamp}@example.com`;
@@ -98,25 +99,32 @@ test('匯入（沒有同意紀錄）的既有用戶首次登入先看到同意�
   const anon = await pwRequest.newContext({ baseURL: API });
   expect((await anon.post('/api/auth/reset-password', { data: { token, newPassword: 'abcdef12' } })).ok()).toBeTruthy();
 
-  // 第一次登入：只看到同意畫面，看不到系統。
+  // 第一次登入：匯入的帳號也沒有會員資料（Sprint 52），所以看到的是「完成會員資料」，同一頁含政策同意；看不到系統。
   await page.goto('/');
   await login(page, email, 'abcdef12', { acceptConsent: false });
-  await expect(page.getByRole('heading', { name: /請閱讀並同意隱私權政策與服務條款/ })).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText(POLICY_META.operatorName).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '完成會員資料' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('heading', { name: '選擇評量' })).toHaveCount(0);
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations.filter((v) => v.impact === 'critical')).toHaveLength(0);
+  // 必填與同意都要有才能送出
+  await page.getByLabel(/^公司／組織/).fill('匯入公司');
+  await page.getByLabel(/^職稱/).fill('專員');
+  await expect(page.getByRole('button', { name: '完成，開始使用' })).toBeDisabled();
 
-  // 不同意 → 登出回到登入頁；再登入還是會被詢問。
-  await page.getByRole('button', { name: '不同意，登出' }).click();
+  // 登出 → 回到登入頁；再登入還是會被要求。
+  await page.getByRole('button', { name: '登出' }).click();
   await login(page, email, 'abcdef12', { fromLanding: false, acceptConsent: false });
-  await expect(page.getByRole('button', { name: '我同意並繼續' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: '完成會員資料' })).toBeVisible({ timeout: 20000 });
 
-  // 同意 → 進入系統；之後重新整理不會再被詢問，而且帳號上有同意紀錄。
-  await page.getByRole('button', { name: '我同意並繼續' }).click();
+  // 填完並同意 → 進入系統；之後重新整理不會再被詢問，而且帳號上有同意紀錄。
+  await page.getByLabel(/^公司／組織/).fill('匯入公司');
+  await page.getByLabel(/^職稱/).fill('專員');
+  await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
+  await page.getByRole('button', { name: '完成，開始使用' }).click();
   await expect(page.getByRole('heading', { name: '選擇評量' })).toBeVisible({ timeout: 20000 });
   await page.reload();
   await expect(page.getByRole('heading', { name: '選擇評量' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: '完成會員資料' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '我同意並繼續' })).toHaveCount(0);
   const after = await (await admin.get('/api/admin/overview')).json();
   expect(after.users.find((u) => u.email === email).consent.version).toMatch(/^\d{4}-\d{2}-\d{2}(\.\d+)?$/);

@@ -16,13 +16,13 @@ test('一對一會談 → 會後反思 → 教練回覆', async ({ browser }) =>
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '會談教練', email: `e2e-sess-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '會談教練', email: `e2e-sess-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: `e2e-sess-coach-${sfx}@example.com`, password: 'abcdef12' } }), 'coach login');
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: `會談班 ${sfx}`, assessmentId: 'leadership-9d' } }), 'group');
   const { group: g } = await ok(await coach.post(`/api/coach/groups/${group.id}/join-code`), 'code');
   const learner = await pwRequest.newContext({ baseURL: API });
-  await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, name: '會談學員', email: `e2e-sess-s-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), 'learner');
+  await ok(await learner.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '會談學員', email: `e2e-sess-s-${sfx}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), 'learner');
   const { submission } = await ok(await learner.post('/api/submissions', { data: { assessmentId: 'leadership-9d', phase: 'pre', result: resultOf(), answers: {} } }), 'submit');
   await ok(await coach.post(`/api/submissions/${submission.id}/comment`, { data: { text: '溝通很清楚，下一步練授權。', tips: ['每週交辦一件事'] } }), 'comment');
 

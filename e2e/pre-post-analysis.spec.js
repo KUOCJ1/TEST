@@ -21,7 +21,7 @@ test('教練總覽：前測分布與前後測比較', async ({ browser }) => {
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '前後測教練', email: coachEmail, password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: '前後測教練', email: coachEmail, password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: coachEmail, password: 'abcdef12' } }), 'login');
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: groupName, assessmentId: 'ai-competency' } }), 'group');
@@ -32,7 +32,7 @@ test('教練總覽：前測分布與前後測比較', async ({ browser }) => {
   for (const [i, [pre, post]] of plan.entries()) {
     const s = await pwRequest.newContext({ baseURL: API });
     await ok(await s.post('/api/auth/register', {
-      data: { acceptPolicy: true, name: `比較學員${i + 1}`, email: `pp-s${i}-${sfx}@example.com`, password: 'abcdef12', joinCode: withCode.joinCode },
+      data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: `比較學員${i + 1}`, email: `pp-s${i}-${sfx}@example.com`, password: 'abcdef12', joinCode: withCode.joinCode },
     }), `student ${i}`);
     await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(pre), answers: {} } }), `pre ${i}`);
     if (post !== null) await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'post', result: resultOf(post), answers: {} } }), `post ${i}`);
