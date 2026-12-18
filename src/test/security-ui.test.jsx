@@ -52,7 +52,7 @@ describe('登入：兩步驟驗證', () => {
     m.login.mockRejectedValueOnce(Object.assign(new Error('請輸入驗證碼'), { code: 'TOTP_REQUIRED' })).mockResolvedValueOnce({});
     render(<LoginPage onBack={vi.fn()} />);
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'c@b.co' } });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
+    fireEvent.change(screen.getByLabelText('密碼'), { target: { value: 'abcdef12' } });
     fireEvent.click(screen.getByRole('button', { name: '登入帳號' }));
     const field = await screen.findByPlaceholderText('6 位數驗證碼或備用碼');
     fireEvent.change(field, { target: { value: '654321' } });

@@ -85,7 +85,7 @@ test('/join/:報到碼（8 碼）：顯示「你正在加入班級」；註冊�
   const email = `route-learner-${sfx}@example.com`;
   await page.getByPlaceholder('你的姓名').fill('路由學員');
   await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByPlaceholder('至少 8 碼').fill(PW);
+  await page.getByLabel('密碼', { exact: true }).fill(PW);
   await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
   await page.getByRole('button', { name: /建立帳號/ }).click();
   await completeProfile(page);
@@ -113,7 +113,7 @@ test('/join/:邀請碼（10 碼）：自動帶入邀請碼、Email 鎖定；註�
   const emailInput = page.getByPlaceholder('you@example.com');
   await expect(emailInput).toHaveValue(email);
   await expect(emailInput).toHaveAttribute('readonly', '');
-  await page.getByPlaceholder('至少 8 碼').fill(PW);
+  await page.getByLabel('密碼', { exact: true }).fill(PW);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: '完成註冊並加入班級' }).click();
   await completeProfile(page);

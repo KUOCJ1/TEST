@@ -231,7 +231,7 @@ describe('註冊頁的同意勾選', () => {
     fireEvent.click(screen.getByRole('tab', { name: '註冊' }));
     fireEvent.change(screen.getByPlaceholderText('你的姓名'), { target: { value: '小明' } });
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'ming@x.co' } });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
+    fireEvent.change(screen.getByLabelText('密碼'), { target: { value: 'abcdef12' } });
     return auth;
   }
 

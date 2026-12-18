@@ -144,7 +144,7 @@ beforeEach(() => {
 
 function fillLogin(email, password) {
   fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: email } });
-  fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText('密碼'), { target: { value: password } });
 }
 
 async function navigateToLogin() {

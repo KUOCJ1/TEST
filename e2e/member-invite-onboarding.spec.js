@@ -45,7 +45,7 @@ test('用邀請連結註冊：Email 鎖定、姓名預填、完成後自動入�
   await expect(emailInput).toHaveAttribute('readonly', '');
   await expect(page.getByPlaceholder('你的姓名')).toHaveValue('小明');
 
-  await page.getByPlaceholder('至少 8 碼').fill(PW);
+  await page.getByLabel('密碼', { exact: true }).fill(PW);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: '完成註冊並加入班級' }).click();
   await completeProfile(page);

@@ -182,7 +182,7 @@ describe('邀請連結落地頁', () => {
     expect(screen.getByPlaceholderText('你的姓名')).toHaveValue('小明');
     expect(screen.getByRole('tab', { name: '註冊' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.change(screen.getByPlaceholderText('你的姓名'), { target: { value: '王小明' } });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
+    fireEvent.change(screen.getByLabelText('密碼'), { target: { value: 'abcdef12' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: '完成註冊並加入班級' }));
     await waitFor(() => expect(m.register).toHaveBeenCalledWith({
@@ -195,7 +195,7 @@ describe('邀請連結落地頁', () => {
     m.login.mockResolvedValue({ user: {}, joinedGroup: { id: 'g1', assessmentId: 'ai-competency' }, inviteError: null });
     render(<LoginPage inviteCode="ABCDE23456" inviteInfo={{ ...info, accountExists: true }} onInviteResult={vi.fn()} />);
     expect(screen.getByRole('tab', { name: '登入' })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
+    fireEvent.change(screen.getByLabelText('密碼'), { target: { value: 'abcdef12' } });
     fireEvent.click(screen.getByRole('button', { name: '登入並加入班級' }));
     await waitFor(() => expect(m.login).toHaveBeenCalledWith({ email: 'ming@x.co', password: 'abcdef12', inviteCode: 'ABCDE23456' }));
   });
@@ -208,7 +208,7 @@ describe('邀請連結落地頁', () => {
     const email = screen.getByPlaceholderText('you@example.com');
     expect(email).not.toHaveAttribute('readonly');
     fireEvent.change(email, { target: { value: 'a@x.co' } });
-    fireEvent.change(screen.getByPlaceholderText('至少 8 碼'), { target: { value: 'abcdef12' } });
+    fireEvent.change(screen.getByLabelText('密碼'), { target: { value: 'abcdef12' } });
     fireEvent.click(screen.getByRole('button', { name: '登入帳號' }));
     await waitFor(() => expect(m.login).toHaveBeenCalledWith({ email: 'a@x.co', password: 'abcdef12' }));
     expect(onInviteResult).not.toHaveBeenCalled();

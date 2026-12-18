@@ -79,17 +79,17 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
   ];
 
   return (
-    <div className="min-h-screen bg-paper-100 font-sans text-ink-700">
+    <div className={`min-h-screen bg-paper-100 font-sans text-ink-700 ${loggedIn ? '' : 'pb-24 md:pb-0'}`}>
       <MarketingNav loggedIn={loggedIn} onEnter={onEnter} />
 
       {/* Hero — 報告式排版：左文右數據欄 */}
-      <section className="px-6 pt-20 pb-4">
-        <div className="mx-auto flex max-w-6xl flex-col gap-16 lg:flex-row lg:items-start">
+      <section className="px-6 pt-10 pb-4 sm:pt-20">
+        <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:gap-16 lg:flex-row lg:items-start">
           <div className="flex flex-1 flex-col gap-7 lg:max-w-xl">
             <div className="font-serif text-base tracking-[0.08em] text-brass-500">
               看清落點，走好下一步。
             </div>
-            <h1 className="font-serif text-4xl font-bold leading-[1.2] tracking-tight text-ink-700 sm:text-5xl">
+            <h1 className="font-serif text-[2rem] font-bold leading-[1.25] tracking-tight text-ink-700 [text-wrap:balance] sm:text-5xl sm:leading-[1.2]">
               先看清楚現在，
               <br />
               再<span className="font-display italic text-brass-500">走出</span>成長的軌跡。
@@ -102,7 +102,7 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
               {loggedIn ? (
                 <Link to="/home" className="btn-primary px-7 py-3 text-base">前往我的評量</Link>
               ) : (
-                <button onClick={onEnter} className="btn-primary px-7 py-3 text-base">
+                <button onClick={() => onEnter?.('register')} className="btn-primary px-7 py-3 text-base">
                   立即開始
                 </button>
               )}
@@ -131,9 +131,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       </section>
 
       {/* 評測工具庫 */}
-      <section id="features" className="border-t border-ink-700/10 px-6 py-24">
+      <section id="features" className="border-t border-ink-700/10 px-6 py-14 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-14">
+          <div className="mb-8 sm:mb-14">
             <div className="font-display mb-3 text-[15px] italic text-brass-500">Assessment Library — 評測工具庫</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">依需求選用不同的評測工具</h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-100">
@@ -141,9 +141,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
               但共用同一套分析、歷程追蹤與教練回饋機制。
             </p>
           </div>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 sm:gap-6">
             {ASSESSMENT_SUMMARIES.map((a) => (
-              <div key={a.id} className="flex flex-col border-t border-ink-700/20 pt-6">
+              <div key={a.id} className="flex flex-col border-t border-ink-700/20 pb-4 pt-5 sm:pb-0 sm:pt-6">
                 <h3 className="font-serif mb-1 flex flex-wrap items-center gap-2 text-xl font-bold text-ink-700">
                   {a.name}
                   {a.comingSoon && <span className="rounded-full bg-brass-50 px-2.5 py-0.5 text-xs font-semibold text-brass-600">即將推出</span>}
@@ -167,7 +167,8 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
                   </div>
                 </dl>
                 <Link to={a.guidePath ?? `/guide/${a.id}`} className="tap mb-4 text-sm font-semibold text-brass-500 underline">了解這份評測 →</Link>
-                <ul className="mt-auto space-y-2">
+                {/* 手機先收起特色條列（點「了解這份評測」看完整說明），首頁不會被六張卡片拉得太長。 */}
+                <ul className="mt-auto hidden space-y-2 sm:block">
                   {a.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-sm text-ink-400">
                       <span className="mt-0.5 text-brass-500">—</span>
@@ -185,9 +186,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       </section>
 
       {/* 從評測到發展 */}
-      <section className="border-t border-ink-700/10 px-6 py-24">
+      <section className="border-t border-ink-700/10 px-6 py-14 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-14">
+          <div className="mb-8 sm:mb-14">
             <div className="font-display mb-3 text-[15px] italic text-brass-500">Beyond the Score — 從評測到發展</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">評測結束，才是開始</h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-100">
@@ -215,9 +216,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       </section>
 
       {/* Roles — 目錄式三欄 */}
-      <section className="border-t border-ink-700/10 px-6 py-24">
+      <section className="border-t border-ink-700/10 px-6 py-14 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-14">
+          <div className="mb-8 sm:mb-14">
             <div className="font-display mb-3 text-[15px] italic text-brass-500">Table of Contents — 平台角色</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">三種角色，一站滿足</h2>
           </div>
@@ -248,9 +249,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       </section>
 
       {/* How it works */}
-      <section className="border-t border-ink-700/10 px-6 py-24">
+      <section className="border-t border-ink-700/10 px-6 py-14 sm:py-24">
         <div className="mx-auto max-w-5xl">
-          <div className="mb-14">
+          <div className="mb-8 sm:mb-14">
             <div className="font-display mb-3 text-[15px] italic text-brass-500">How It Works — 四步驟</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">一個完整的發展循環</h2>
           </div>
@@ -271,6 +272,21 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       <CtaBanner loggedIn={loggedIn} onEnter={onEnter} />
 
       <MarketingFooter />
+
+      {/* 手機：固定在畫面下方的登入／開始按鈕，捲到哪裡都找得到入口（Sprint 53-B）。 */}
+      {!loggedIn && (
+        <div
+          role="region"
+          aria-label="登入或開始使用"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-700/10 bg-paper-100/95 px-4 pt-3 backdrop-blur-sm md:hidden print:hidden"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
+          <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
+            <button type="button" onClick={() => onEnter?.('login')} className="min-h-[48px] rounded-full border border-[color:var(--border-strong)] px-4 text-base font-semibold text-ink-700">登入</button>
+            <button type="button" onClick={() => onEnter?.('register')} className="btn-primary min-h-[48px] px-4 text-base">開始使用</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

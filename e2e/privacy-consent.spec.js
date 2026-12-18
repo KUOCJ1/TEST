@@ -44,7 +44,7 @@ test('註冊要先勾選同意：沒勾選會說明原因；勾選後才能建�
   await page.getByRole('tab', { name: '註冊' }).click();
   await page.getByPlaceholder('你的姓名').fill('E2E 同意測試');
   await page.getByPlaceholder('you@example.com').fill(`e2e-consent-${Date.now()}@example.com`);
-  await page.getByPlaceholder('至少 8 碼').fill('abcdef12');
+  await page.getByLabel('密碼', { exact: true }).fill('abcdef12');
 
   await page.getByRole('button', { name: /建立帳號/ }).click();
   await expect(page.getByRole('alert')).toContainText('請先勾選');

@@ -1,7 +1,8 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './useAuth';
 import { api } from '../api/client';
 import GoogleSignInButton from './GoogleSignInButton';
+import PasswordField from './PasswordField';
 import { COMPANY_SIZE_OPTIONS } from './profileFields';
 import JoinClassBanner from '../components/JoinClassBanner';
 import InviteBanner from '../components/InviteBanner';
@@ -80,6 +81,17 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
     return () => { alive = false; };
   }, []);
   const showEmailForm = !googleClientId || emailOpen;
+  // 點「改用 Email」（或被引導到 Email 登入）後：捲到表單並聚焦第一個還沒填的欄位，手機上不必自己往下找。
+  const emailFormRef = useRef(null);
+  const [focusTick, setFocusTick] = useState(0);
+  useEffect(() => {
+    if (!focusTick) return;
+    const f = emailFormRef.current;
+    if (!f) return;
+    f.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    const inputs = [...f.querySelectorAll('input:not([readonly]):not([type=checkbox])')];
+    (inputs.find((i) => !i.value) ?? inputs[0])?.focus({ preventScroll: true });
+  }, [focusTick]);
 
   // 新的 Google 使用者：建立帳號前先在這裡同意政策並填會員資料（Sprint 52-B）。
   const [googleSignup, setGoogleSignup] = useState(null); // { credential, email, name }
@@ -97,7 +109,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
       if (err.code === 'TOTP_REQUIRED') { setGoogleCredential(credential); setError(''); }
       else if (err.code === 'LINK_REQUIRES_VERIFIED_EMAIL') {
         // 這個 Email 已經用密碼註冊：直接帶到 Email 登入，並說明怎麼連結（先登入，或忘記密碼先重設）。
-        setGoogleSignup(null); setLinkNeeded(true); setEmailOpen(true);
+        setGoogleSignup(null); setLinkNeeded(true); setEmailOpen(true); setFocusTick((t) => t + 1);
         if (err.email) setForm((f) => ({ ...f, email: err.email }));
         goMode('login');
         setError(err.message);
@@ -156,17 +168,19 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
   const inviteEntry = showChooser && entry === 'invite';
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
+    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <BrandPanel />
+      <div className="flex items-center justify-center px-4 py-10 sm:px-8 lg:px-12 lg:py-14">
+      <div className="w-full max-w-md lg:max-w-[480px]">
         {onBack && (
           <button
             onClick={onBack}
-            className="mb-4 flex items-center gap-1 text-sm text-ink-50 hover:text-ink-700 transition-colors"
+            className="mb-4 flex min-h-[44px] items-center gap-1 text-sm text-ink-50 hover:text-ink-700 transition-colors"
           >
             ← 返回首頁
           </button>
         )}
-        <header className="mb-7 text-center">
+        <header className="mb-7 text-center lg:hidden">
           <img
             src={`${BASE}favicon.svg`}
             alt=""
@@ -284,14 +298,14 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
               <div className="flex items-center gap-3 text-xs text-ink-100" aria-hidden="true"><span className="h-px flex-1 bg-paper-300" />或<span className="h-px flex-1 bg-paper-300" /></div>
               {!emailOpen && (
                 <p className="text-center text-sm">
-                  <button type="button" onClick={() => { setEmailOpen(true); setError(''); }} className="min-h-[44px] font-semibold text-ink-700 underline underline-offset-2">沒有 Google 帳號？改用 Email 登入或註冊</button>
+                  <button type="button" onClick={() => { setEmailOpen(true); setError(''); setFocusTick((t) => t + 1); }} className="min-h-[44px] font-semibold text-ink-700 underline underline-offset-2">沒有 Google 帳號？改用 Email 登入或註冊</button>
                 </p>
               )}
               </>)}
             </div>
           )}
           {!googleSignup && showEmailForm && (<>
-          <form onSubmit={submit} className="space-y-4">
+          <form ref={emailFormRef} onSubmit={submit} className="scroll-mt-4 space-y-4">
             {mode === 'register' && (
               <Field label="姓名">
                 <input
@@ -317,16 +331,13 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
               />
               {lockedEmail && <span className="mt-1 block text-xs text-slate-400">這是教練邀請你的 Email，無法修改。</span>}
             </Field>
-            <Field label="密碼" hint={mode === 'register' ? '至少 8 碼' : undefined}>
-              <input
-                type="password"
-                value={form.password}
-                onChange={update('password')}
-                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                className="input"
-                placeholder="至少 8 碼"
-              />
-            </Field>
+            <PasswordField
+              value={form.password}
+              onChange={update('password')}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              showRules={mode === 'register'}
+              email={emailValue}
+            />
 
             {mode === 'login' && needTotp && (
               <Field label="驗證碼" hint="打開驗證 App，輸入 6 位數驗證碼；手機不在身邊可以輸入備用碼">
@@ -392,7 +403,43 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
           </p>
         </div>
       </div>
+      </div>
     </main>
+  );
+}
+
+/**
+ * 電腦版登入頁左側的品牌訊息與三個價值（lg 以上才顯示；手機與平板只有登入卡，上方有簡短的品牌標題）。
+ */
+function BrandPanel() {
+  const BASE = import.meta.env.BASE_URL;
+  const values = [
+    ['看清落點', '科學化的職能與領導力評測，作答完立即看到報告與落點。'],
+    ['追蹤成長', '每一次的結果自動比對，把改變累積成看得見的軌跡。'],
+    ['教練陪伴', '班級教練給回饋，一起把發展目標變成下一步行動。'],
+  ];
+  return (
+    <aside aria-label="榕光評測簡介" className="brand-block hidden flex-col justify-between p-12 text-white lg:flex xl:p-16">
+      <div className="flex items-center gap-3">
+        <img src={`${BASE}logo-mark-reverse.svg`} alt="" className="h-10 w-10" />
+        <span className="font-serif text-xl font-semibold tracking-tight">榕光評測</span>
+      </div>
+      <div className="max-w-lg">
+        <p className="font-serif text-4xl font-bold leading-[1.25] tracking-tight [text-wrap:balance] xl:text-5xl">看清落點，<br />走好下一步。</p>
+        <ul className="mt-10 space-y-6">
+          {values.map(([title, desc]) => (
+            <li key={title} className="flex gap-4">
+              <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brass-200" />
+              <div>
+                <p className="text-lg font-semibold">{title}</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-white/80">{desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-sm text-white/60">職能評量與發展平台</p>
+    </aside>
   );
 }
 

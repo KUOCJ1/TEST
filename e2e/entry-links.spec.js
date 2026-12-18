@@ -109,7 +109,7 @@ test('推廣連結 /start：直接到註冊畫面；註冊後是試用帳號（�
     await expect(page.getByText('免費試用')).toBeVisible({ timeout: 20000 });
     await page.getByPlaceholder('你的姓名').fill('試用者');
     await page.getByPlaceholder('you@example.com').fill(`e2e-trial-${Date.now()}-${viewport.width}@example.com`);
-    await page.getByPlaceholder('至少 8 碼').fill('abcdef12');
+    await page.getByLabel('密碼', { exact: true }).fill('abcdef12');
     await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
     await page.getByRole('button', { name: /建立帳號/ }).click();
     await acceptConsentIfAsked(page);

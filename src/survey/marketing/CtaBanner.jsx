@@ -27,7 +27,7 @@ export default function CtaBanner({
         ) : (
           <button
             type="button"
-            onClick={onEnter}
+            onClick={() => onEnter?.('login')}
             className="inline-flex items-center justify-center gap-2 rounded-sm bg-paper-50 px-8 py-3.5 text-base font-semibold text-ink-700 transition-colors hover:bg-brass-100"
           >
             {buttonLabel ?? '登入平台'}

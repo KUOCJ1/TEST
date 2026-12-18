@@ -46,7 +46,7 @@ export async function login(page, email, password, opts = {}) {
   const { acceptConsent = true, ...rest } = opts;
   await goToLoginForm(page, rest);
   await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByPlaceholder('至少 8 碼').fill(password);
+  await page.getByLabel('密碼', { exact: true }).fill(password);
   await page.getByRole('button', { name: '登入帳號' }).click();
   if (acceptConsent) await acceptConsentIfAsked(page);
 }
@@ -56,7 +56,7 @@ export async function register(page, name, email, password, opts) {
   await page.getByRole('tab', { name: '註冊' }).click();
   await page.getByPlaceholder('你的姓名').fill(name);
   await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByPlaceholder('至少 8 碼').fill(password);
+  await page.getByLabel('密碼', { exact: true }).fill(password);
   // 註冊要先勾選同意隱私權政策與服務條款（Sprint 12）。
   await page.getByRole('checkbox', { name: /隱私權政策/ }).check();
   await page.getByRole('button', { name: /建立帳號/ }).click();
