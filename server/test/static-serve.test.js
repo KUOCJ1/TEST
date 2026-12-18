@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { fileURLToPath } from 'node:url';
+import { createApp, CSP } from '../src/app.js';
 import { createDb } from '../src/db.js';
 
 // 單一 Node 主機（如 Hostinger Node.js 託管）：由 API 程式一併提供前端靜態檔。
@@ -60,5 +61,27 @@ describe('STATIC_DIR 選用的前端靜態檔服務', () => {
     const off = await request(mk(dir, 'off')).get('/');
     assert.equal(off.headers['content-security-policy'], undefined);
     assert.equal(off.headers['content-security-policy-report-only'], undefined);
+  });
+});
+
+describe('CSP 允許清單（與 Nginx 設定同一組）', () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const nginxFiles = ['ai-assessment-behind-traefik.conf', 'ai-assessment.conf'].map((f) => path.join(dir, '../../deploy/nginx', f));
+
+  test('包含 Google 登入（腳本、樣式、frame、連線）、行事曆預約嵌入、內嵌字型 data:', () => {
+    const d = Object.fromEntries(CSP.split(';').map((x) => x.trim()).filter(Boolean).map((x) => { const [k, ...v] = x.split(/\s+/); return [k, v]; }));
+    for (const k of ['script-src', 'style-src', 'frame-src', 'connect-src']) assert.ok(d[k].includes('https://accounts.google.com'), k);
+    assert.ok(d['frame-src'].includes('https://calendar.google.com'));
+    assert.ok(d['font-src'].includes('data:') && d['font-src'].includes("'self'"));
+    assert.deepEqual(d['frame-ancestors'], ["'none'"]);
+    assert.deepEqual(d['object-src'], ["'none'"]);
+  });
+
+  test('Nginx 設定裡每一處 CSP 都和 app.js 的 CSP 完全相同（改一邊要改另一邊）', () => {
+    for (const f of nginxFiles) {
+      const policies = [...fs.readFileSync(f, 'utf8').matchAll(/Content-Security-Policy(?:-Report-Only)? "([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(policies.length >= 4, `${path.basename(f)} 找不到 CSP`);
+      for (const p of policies) assert.equal(p, CSP, path.basename(f));
+    }
   });
 });

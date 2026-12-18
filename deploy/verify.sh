@@ -96,6 +96,23 @@ CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE_URL" 2>/dev/
 if [ "$CODE" = "200" ]; then pass "對外網址 $SITE_URL 回應 200"
 else fail "對外網址 $SITE_URL 回應 $CODE（檢查 Nginx／Traefik）"; fi
 
+# 4b. Service Worker：sw.js 必須是 200、不被轉址（轉址會讓註冊失敗）、MIME 是 JavaScript（落到 index.html 的 text/html 也會失敗），
+#     它依賴的 workbox 檔也要拿得到。2026-12 瀏覽器主控台曾回報 sw.js 註冊失敗，這裡讓每次部署都檢查。
+SW_HDR="$(curl -s -o /dev/null -D - --max-time 10 "$SITE_URL/sw.js" 2>/dev/null | tr -d '\r' || true)"
+SW_CODE="$(printf '%s' "$SW_HDR" | head -1 | awk '{print $2}')"
+SW_TYPE="$(printf '%s' "$SW_HDR" | grep -i '^content-type:' | head -1)"
+if [ "$SW_CODE" = "200" ] && printf '%s' "$SW_TYPE" | grep -qi 'javascript'; then
+  pass "Service Worker $SITE_URL/sw.js 回應 200（JavaScript）"
+  WB="$(curl -s --max-time 10 "$SITE_URL/sw.js" 2>/dev/null | grep -o 'workbox-[0-9a-f]*' | head -1 || true)"
+  if [ -n "$WB" ]; then
+    WB_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE_URL/$WB.js" 2>/dev/null || true)"
+    if [ "$WB_CODE" = "200" ]; then pass "sw.js 依賴的 $WB.js 回應 200"
+    else warn "sw.js 依賴的 $WB.js 回應 $WB_CODE：Service Worker 會載入失敗（重新執行部署，或檢查 Nginx 的 /var/www 是否完整同步）"; fi
+  fi
+else
+  warn "Service Worker $SITE_URL/sw.js 異常：HTTP ${SW_CODE:-無回應}、$(printf '%s' "${SW_TYPE:-沒有 content-type}")（轉址 301／302 或 text/html 都會讓註冊失敗；檢查 Nginx／Traefik 對 /sw.js 的處理）"
+fi
+
 # 5. 外部依賴
 DEEP="$(curl -sf --max-time 10 "$API_URL/api/health?deep=1" 2>/dev/null || true)"
 if [ -n "$DEEP" ]; then

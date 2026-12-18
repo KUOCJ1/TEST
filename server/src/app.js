@@ -27,7 +27,7 @@ import { createReadingListRouter } from './routes/readingList.js';
 import { deepHealthCheck } from './lib/health.js';
 import { getBuildInfo } from './lib/buildInfo.js';
 
-const CSP = "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; frame-src https://calendar.google.com https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
+export const CSP = "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://accounts.google.com; worker-src 'self'; frame-src https://calendar.google.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 export {
   sanitizeFocusDimensionIds,

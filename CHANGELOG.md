@@ -4,6 +4,11 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## CSP 允許清單與 Service Worker 檢查（2026-12-18）
+
+- **CSP（仍是「只回報」模式，沒有改成強制）**：允許清單補上內嵌字型（`font-src data:`）與整個 `accounts.google.com`（腳本、樣式、frame、連線；原本只開 `/gsi/` 的路徑）。用 `node scripts/csp-audit.mjs` 在本機走過公開頁、登入後各頁、企業評測與作答頁，原本只有 1 項違規（`font-src data:`，約 490 次，每個畫面都有），補上後為 0。`app.js` 與兩份 Nginx 設定的 CSP 必須完全一致，有測試檢查。
+- **Service Worker**：本機用 dist 實測註冊成功（activated）、`/sw.js` 與它依賴的 workbox 檔都是 200 JavaScript，程式本身沒問題；正式站的失敗要看 Nginx／Traefik 那一層。`deploy/verify.sh` 新增檢查：`/sw.js` 必須 200、是 JavaScript、不被轉址，workbox 依賴檔也要 200，否則出 WARN 並點名原因。
+
 ## AI 小幫手錯誤處理與狀態頁（2026-12-18）
 
 - **學員看到的訊息**：金鑰、額度、模型有問題時，一律是「小幫手暫時無法使用，請稍後再試。」（503，代碼 `AI_UNAVAILABLE`），不再要求聯絡管理員，也不再回 `AI_AUTH_ERROR` 等細節；上游限流（429）是「目前使用人數較多，請稍後再試。」（`AI_RATE_LIMIT`）。
