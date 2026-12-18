@@ -161,6 +161,33 @@ describe('Google 登入', () => {
     assert.equal(okInvite.body.joinedGroup.id, 'g1');
   });
 
+  test('B3：新的 Google 使用者帶著已使用／過期／不存在的邀請碼：直接擋下、不建帳號（與 Email 註冊一致）；已有帳號的人照常登入並附上原因', async () => {
+    const { app, db } = await setup();
+    const past = new Date(Date.now() - 864e5).toISOString();
+    const future = new Date(Date.now() + 864e6).toISOString();
+    db.data.groups.push({ id: 'g1', name: '班', assessmentId: 'ai-competency', coachId: 'c', memberIds: [], startDate: past });
+    db.data.memberInvites = [
+      { id: 'u1', code: 'USEDCODE01', email: 'new@x.co', groupId: 'g1', status: 'joined', createdAt: past, expiresAt: future },
+      { id: 'u2', code: 'EXPIREDC01', email: 'new@x.co', groupId: 'g1', status: 'pending', createdAt: past, expiresAt: past },
+    ];
+    const post = (inviteCode, claims = {}) => request(app).post('/api/auth/google').send({ credential: idToken({ sub: 'g-b3', email: 'new@x.co', ...claims }), inviteCode, acceptPolicy: true, profile: { company: 'c', title: 't' } });
+    for (const [code, expected] of [['USEDCODE01', 'INVITE_USED'], ['EXPIREDC01', 'INVITE_EXPIRED'], ['NOSUCHCODE', 'INVITE_NOT_FOUND']]) {
+      const r = await post(code);
+      assert.ok(r.status >= 400, `${code} → ${r.status}`);
+      assert.equal(r.body.code, expected);
+      assert.equal(db.data.users.length, 0, `${code} 不該建立帳號`);
+      assert.equal((await request(app).get('/api/auth/me')).status, 401);
+    }
+    // Email 註冊對同樣的邀請碼也是擋下（行為一致）
+    const em = await request(app).post('/api/auth/register').send({ acceptPolicy: true, name: '甲', email: 'new@x.co', password: 'abcdef12', inviteCode: 'USEDCODE01' });
+    assert.ok(em.status >= 400);
+    // 已有帳號的人：照常登入，原因放在 inviteError（與 Email 登入相同）
+    db.data.users.push({ id: randomUUID(), name: '舊', email: 'old@x.co', role: 'user', passwordHash: null, googleSub: 'g-old', emailVerifiedAt: past, createdAt: past, consent: { version: POLICY_VERSION }, profile: { company: 'c', title: 't' } });
+    const old = await post('USEDCODE01', { sub: 'g-old', email: 'old@x.co' });
+    assert.equal(old.status, 200);
+    assert.equal(old.body.inviteError.code, 'INVITE_USED');
+  });
+
   test('停用帳號、Google 未設定', async () => {
     const { app, db } = await setup();
     db.data.users.push({ id: randomUUID(), name: 'x', email: 'boss@gmail.com', role: 'user', disabled: true, createdAt: new Date().toISOString() });

@@ -96,3 +96,22 @@ export async function requestPasswordReset(db, email, { now = Date.now(), send =
   db.persist();
   return { status: 'sent' };
 }
+
+/**
+ * 排進背景處理，呼叫端馬上回應（Sprint 53 B4）：不論有沒有這個帳號、是否在冷卻中，對外的回應時間都一樣，
+ * 不能用「回應比較慢＝有在寄信＝有帳號」來探測誰有註冊。寄信失敗只記在伺服器日誌。
+ * 回傳的 done 給測試等待用；正式路由不等它。
+ */
+export function queuePasswordReset(db, email, opts = {}) {
+  const done = Promise.resolve()
+    .then(() => requestPasswordReset(db, email, opts))
+    .then((out) => {
+      if (out.status === 'send_failed') console.error('[forgot-password] 寄信失敗');
+      return out;
+    })
+    .catch((err) => {
+      console.error('[forgot-password] 處理失敗', err?.message ?? err);
+      return { status: 'send_failed' };
+    });
+  return { done };
+}

@@ -18,7 +18,8 @@ import { refreshTrial } from '../lib/trial.js';
 import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
 import { sanitizeProfile, isProfileComplete } from '../lib/profile.js';
-import { requestPasswordReset } from '../lib/passwordReset.js';
+import { requestPasswordReset, queuePasswordReset } from '../lib/passwordReset.js';
+import { isMailConfigured } from '../lib/mailer.js';
 import { verifyGoogleIdToken, googleClientId } from '../lib/googleAuth.js';
 
 // register/login 回傳的「剛加入的班級」只給前端導頁需要的最小資訊，不含成員、
@@ -353,8 +354,12 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (inviteCode) {
       invite = findInviteByCode(db, inviteCode);
       const usable = checkInviteUsable(db, invite);
-      if (!usable.ok) inviteError = { code: usable.code, error: usable.error };
-      else if (invite.email !== email && invite.email !== user?.email) {
+      if (!usable.ok) {
+        // 新的 Google 使用者帶著不可用的邀請（已使用、過期、已撤銷、不存在）：與 Email 註冊一樣直接擋下、不建帳號，
+        // 免得人以為進班了其實變成試用帳號。已有帳號的人照常登入，原因放在 inviteError（與 Email 登入相同）。
+        if (!user) return res.status(usable.status).json({ code: usable.code, error: usable.error });
+        inviteError = { code: usable.code, error: usable.error };
+      } else if (invite.email !== email && invite.email !== user?.email) {
         const msg = `這個邀請是寄給 ${maskEmail(invite.email)}。請用那個 Google 帳號登入，或改用 Email 註冊。`;
         if (!user) return res.status(409).json({ code: 'INVITE_EMAIL_MISMATCH', error: msg });
         inviteError = { code: 'INVITE_EMAIL_MISMATCH', error: msg };
@@ -557,14 +562,15 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     res.json({ ok: true });
   });
 
-  // 忘記密碼：寄重設連結到 Email（見 lib/passwordReset.js）。對外回應不透露有沒有這個帳號；
+  // 忘記密碼：寄重設連結到 Email（見 lib/passwordReset.js）。對外回應與回應時間都不透露有沒有這個帳號；
   // 沒有設定寄信服務時回 503，前端改顯示聯絡信箱。
   router.post('/auth/forgot-password', sensitiveLimiter, asyncHandler(async (req, res) => {
     const email = String(req.body?.email ?? '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ code: 'VALIDATION_ERROR', error: 'Email 格式不正確' });
-    const out = await requestPasswordReset(db, email);
-    if (out.status === 'mail_not_configured') return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '系統目前無法寄信，請寫信到 info@rong-rise.com 請我們協助重設。' });
-    if (out.status === 'send_failed') return res.status(502).json({ code: 'MAIL_SEND_FAILED', error: '寄信失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    // 沒設定寄信：對所有人一樣（不是帳號相關的資訊）。
+    if (!isMailConfigured()) return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '系統目前無法寄信，請寫信到 info@rong-rise.com 請我們協助重設。' });
+    // 先回應、寄信放背景：回應時間與有沒有這個帳號無關（B4）。
+    queuePasswordReset(db, email);
     res.json({ ok: true });
   }));
 

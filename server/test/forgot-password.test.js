@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
-import { requestPasswordReset, RESET_TTL_MS, RESET_COOLDOWN_MS } from '../src/lib/passwordReset.js';
+import { requestPasswordReset, queuePasswordReset, RESET_TTL_MS, RESET_COOLDOWN_MS } from '../src/lib/passwordReset.js';
 
 // 自助忘記密碼（Sprint 53）。
 
@@ -126,5 +126,39 @@ describe('忘記密碼', () => {
     if (prev.h) process.env.SMTP_HOST = prev.h;
     if (prev.u) process.env.SMTP_USER = prev.u;
     if (prev.p) process.env.SMTP_PASS = prev.p;
+  });
+
+  test('B4：回應時間與有沒有帳號無關——寄信排進背景，存在、不存在、冷卻中都立刻回；信照樣寄出', async () => {
+    const { db } = await setup();
+    const sent = [];
+    const slowSend = async (m) => { await new Promise((r) => setTimeout(r, 300)); sent.push(m); return { ok: true }; };
+    const time = (fn) => { const t = performance.now(); fn(); return performance.now() - t; };
+    let q1; let q2; let q3;
+    const tNone = time(() => { q1 = queuePasswordReset(db, 'nobody@b.co', { send: slowSend, configured: true }); });
+    const tExist = time(() => { q2 = queuePasswordReset(db, 'a@b.co', { send: slowSend, configured: true }); });
+    assert.ok(tNone < 20 && tExist < 20, `排程呼叫要立刻返回：${tNone} / ${tExist}`);
+    assert.equal(sent.length, 0); // 信還在背景
+    assert.equal((await q1.done).status, 'skipped');
+    assert.equal((await q2.done).status, 'sent');
+    assert.equal(sent.length, 1);
+    const tCool = time(() => { q3 = queuePasswordReset(db, 'a@b.co', { send: slowSend, configured: true, now: Date.now() + 1000 }); });
+    assert.ok(tCool < 20);
+    assert.equal((await q3.done).status, 'skipped');
+  });
+
+  test('B4：路由層——存在的與不存在的 Email 回應內容一致、回應時間都很短（寄信失敗也不影響回應）', async () => {
+    const { db } = await setup();
+    const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
+    const prev = { h: process.env.SMTP_HOST, u: process.env.SMTP_USER, p: process.env.SMTP_PASS, port: process.env.SMTP_PORT };
+    // 設成連不上的寄信主機：寄信會在背景失敗，回應不應該等它
+    process.env.SMTP_HOST = '127.0.0.1'; process.env.SMTP_PORT = '1'; process.env.SMTP_USER = 'u'; process.env.SMTP_PASS = 'p';
+    const t = async (email) => { const s = performance.now(); const r = await request(app).post('/api/auth/forgot-password').send({ email }); return { ms: performance.now() - s, status: r.status, body: r.body }; };
+    const none = await t('nobody@b.co');
+    const exist = await t('a@b.co');
+    assert.deepEqual({ status: none.status, body: none.body }, { status: exist.status, body: exist.body });
+    assert.equal(exist.status, 200);
+    assert.ok(Math.abs(exist.ms - none.ms) < 150, `回應時間差 ${Math.abs(exist.ms - none.ms)} ms`);
+    await new Promise((r) => setTimeout(r, 300)); // 讓背景寄信失敗的日誌先跑完
+    for (const [k, v] of Object.entries({ SMTP_HOST: prev.h, SMTP_USER: prev.u, SMTP_PASS: prev.p, SMTP_PORT: prev.port })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   });
 });
