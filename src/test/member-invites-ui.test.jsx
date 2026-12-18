@@ -219,10 +219,12 @@ describe('邀請連結落地頁', () => {
     const original = window.location;
     Object.defineProperty(window, 'location', { configurable: true, value: { ...original, assign, search: '' } });
     render(<LoginPage />);
-    fireEvent.click(screen.getByRole('button', { name: '有教練給的邀請碼？' }));
+    // 邀請碼入口在註冊頁最上面（兩條路：我自己註冊／我有邀請碼），不再藏在最底下。
+    fireEvent.click(screen.getByRole('tab', { name: '註冊' }));
+    fireEvent.click(screen.getByRole('radio', { name: '我有邀請碼' }));
     fireEvent.change(screen.getByLabelText('邀請碼'), { target: { value: 'abcde-23456' } });
-    fireEvent.click(screen.getByRole('button', { name: '前往' }));
-    expect(assign).toHaveBeenCalledWith(expect.stringContaining('?invite=ABCDE23456'));
+    fireEvent.click(screen.getByRole('button', { name: '前往加入班級' }));
+    expect(assign).toHaveBeenCalledWith(expect.stringContaining('/join/ABCDE23456'));
     Object.defineProperty(window, 'location', { configurable: true, value: original });
   });
 });

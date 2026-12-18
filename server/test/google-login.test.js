@@ -101,6 +101,8 @@ describe('Google 登入', () => {
     const refused = await request(app).post('/api/auth/google').send({ credential: idToken(), acceptPolicy: true });
     assert.equal(refused.status, 409);
     assert.equal(refused.body.code, 'LINK_REQUIRES_VERIFIED_EMAIL');
+    assert.equal(refused.body.email, 'boss@gmail.com');
+    assert.match(refused.body.error, /忘記密碼/);
     assert.equal(db.data.users[0].googleSub, undefined);
     assert.equal(db.data.users.length, 1);
     // 設定裡連結：Email 不同的 Google 帳號不行；相同的可以，連結後信箱視為已驗證
@@ -117,6 +119,7 @@ describe('Google 登入', () => {
     db.data.users[0].emailVerifiedAt = new Date().toISOString();
     const r = await request(app).post('/api/auth/google').send({ credential: idToken() });
     assert.equal(r.status, 200);
+    assert.equal(r.body.linkedExisting, true);
     assert.equal(r.body.user.googleLinked, true);
     assert.equal(r.body.user.hasPassword, true);
     assert.equal(r.body.user.needsProfile, false);

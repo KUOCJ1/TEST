@@ -38,9 +38,9 @@ export function AuthProvider({ children }) {
     const res = await api.googleLogin(payload);
     // 新的 Google 使用者：伺服器還沒建帳號，要先同意政策（前端顯示同意畫面後再送一次）。
     if (res?.signupRequired) return { signupRequired: true, email: res.email, name: res.name };
-    const { user: u, joinedGroup, inviteError, created } = res;
+    const { user: u, joinedGroup, inviteError, created, linkedExisting } = res;
     setUser(u);
-    return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null, created: Boolean(created) };
+    return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null, created: Boolean(created), linkedExisting: Boolean(linkedExisting) };
   }, []);
 
   // 第一次登入的會員資料（含政策同意）。

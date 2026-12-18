@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './survey/auth/AuthContext';
 import { useAuth } from './survey/auth/useAuth';
 import { api } from './survey/api/client';
@@ -15,6 +15,7 @@ import ProfileGate from './survey/auth/ProfileGate';
 import DeletionPendingGate from './survey/account/DeletionPendingGate';
 import { needsConsentGate } from './survey/legal/policy';
 import { savePendingCompare } from './survey/compare/pendingCompare';
+import { parseAuthPath, codesFromPath } from './survey/utils/authPath';
 
 // 行銷頁不是首次進站的關鍵路徑（大多數訪客只會看到 LandingPage／登入頁），
 // 獨立拆成各自的 chunk，避免 ShowcasePage 引入的圖表元件（雷達圖／熱力圖）
@@ -48,15 +49,17 @@ function readResetToken() {
   return params.get('reset');
 }
 
-function readJoinCode() {
+// 報到碼：?join=碼（QR 報到連結），或 /join/碼（8 碼）。
+function readJoinCode(pathname) {
   const params = new URLSearchParams(window.location.search);
-  return params.get('join');
+  return params.get('join') ?? codesFromPath(pathname).joinCode;
 }
 
 // 邀請連結（Sprint 19）：?invite=邀請碼。每位學員一組專屬連結，綁定 Email、14 天有效、只能用一次。
-function readInviteCode() {
+// 也接受 /join/碼（10 碼）的寫法（Sprint 53）。
+function readInviteCode(pathname) {
   const params = new URLSearchParams(window.location.search);
-  return params.get('invite');
+  return params.get('invite') ?? codesFromPath(pathname).inviteCode;
 }
 
 // Email 驗證信的連結：?verify=token（推廣期，見 server/src/lib/emailVerification.js）。
@@ -78,7 +81,6 @@ function readPulseId() {
 }
 
 // 推廣用的專用連結：/start 直接打開註冊畫面（試用帳號）。
-const TRIAL_START_PATH = '/start';
 
 const MARKETING_TITLES = {
   '/about': '平台理念', '/how-it-works': '功能總覽', '/showcase': '範例報告', '/faq': '常見問題',
@@ -90,15 +92,16 @@ function AppRoutes() {
   const navigate = useNavigate();
   const location = useLocation();
   const [resetToken, setResetToken] = useState(readResetToken);
-  const [view, setView] = useState('landing');
-  const [joinCode] = useState(readJoinCode);
+  // 登入入口有自己的網址（/login、/register、/forgot-password、/join/:代碼、/start），用瀏覽器歷史紀錄，返回鍵行為正確。
+  const authRoute = parseAuthPath(location.pathname);
+  const [joinCode] = useState(() => readJoinCode(location.pathname));
   // null＝讀取中或無代碼；'invalid'＝代碼失效；否則為 { groupName, assessmentId, ... }
   const [joinInfo, setJoinInfo] = useState(null);
   const [joinResolved, setJoinResolved] = useState(false);
   const joining = Boolean(user && joinCode && !joinResolved);
 
   // 邀請連結：未登入時先查「誰邀請你加入哪個班」（null＝讀取中；{ error, code }＝失效；否則為邀請資訊）。
-  const [inviteCode] = useState(readInviteCode);
+  const [inviteCode] = useState(() => readInviteCode(location.pathname));
   const [inviteInfo, setInviteInfo] = useState(null);
   const [inviteResult, setInviteResult] = useState(null); // LoginPage 用邀請碼註冊／登入後回報
   const [inviteResolved, setInviteResolved] = useState(false);
@@ -138,6 +141,17 @@ function AppRoutes() {
     return () => { active = false; };
   }, [user, compareCode, compareResolved, navigate]);
 
+  // 登出（或登入過期）之後回到登入頁，而不是行銷首頁：剛登出的人多半是要換帳號再登入。
+  const wasLoggedIn = useRef(false);
+  const onMarketing = isMarketingPath(location.pathname);
+  useEffect(() => {
+    if (user) { wasLoggedIn.current = true; return; }
+    if (wasLoggedIn.current && ready) {
+      wasLoggedIn.current = false;
+      if (!onMarketing) navigate('/login', { replace: true });
+    }
+  }, [user, ready, onMarketing, navigate]);
+
   // 追蹤評分連結：登入後導到 360° 頁並打開那一份（未登入時先顯示登入畫面）。
   const [pulseId] = useState(readPulseId);
   const pulseHandled = useRef(false);
@@ -166,9 +180,10 @@ function AppRoutes() {
       .catch((e) => showToast(e?.message || '驗證連結無效或已過期', 'error'));
   }, [verifyToken, ready, user, refreshUser, showToast]);
 
+  // 重設完成（或按「返回登入」）：清掉網址上的 ?reset=，直接到登入頁。
   const clearReset = () => {
     setResetToken(null);
-    window.history.replaceState({}, '', window.location.pathname);
+    navigate('/login', { replace: true });
   };
 
   // 使用者只要「已登入」且網址帶著報到代碼，就自動加入該班並導向作答頁——不論這個
@@ -258,20 +273,17 @@ function AppRoutes() {
   const isMarketing = isMarketingPath(location.pathname);
   useEffect(() => {
     if (user && !isMarketing) return;
-    const name = MARKETING_TITLES[location.pathname] ?? (location.pathname.startsWith('/guide/') ? '評測說明' : null) ?? (!user && view === 'auth' ? '登入／註冊' : null);
+    const authTitle = { login: '登入', register: '註冊', forgot: '忘記密碼', join: '加入班級', start: '免費試用' }[authRoute?.kind];
+    const name = MARKETING_TITLES[location.pathname] ?? (location.pathname.startsWith('/guide/') ? '評測說明' : null) ?? (!user && (authTitle || joinCode || inviteCode) ? (authTitle ?? '加入班級') : null);
     document.title = name ? `${name}｜榕光評測` : '榕光評測｜職能評量與發展平台';
-  }, [user, isMarketing, location.pathname, view]);
+  }, [user, isMarketing, location.pathname, authRoute?.kind, joinCode, inviteCode]);
 
   // 行銷／說明頁（理念、功能總覽、範例報告、常見問題）不論登入與否都能直接用
   // 網址開啟——登入後導覽列的 CTA 會自動改成「前往我的評量」，不強制導回
   // AppShell，讓已登入的使用者也能把連結分享給還沒有帳號的同事。
   if (isMarketingPath(location.pathname)) {
-    // 登入畫面目前是首頁的一個 view 狀態，不是獨立路由，所以由行銷頁觸發登入時
-    // 要先導回首頁，再切換到 view === 'auth'，下一次渲染才會顯示 LoginPage。
-    const enterLogin = () => {
-      navigate('/');
-      setView('auth');
-    };
+    // 行銷頁的按鈕：預設去 /login；「立即開始」等要註冊的按鈕傳 'register'（onClick 直接綁會傳 event，視為登入）。
+    const enterLogin = (mode) => navigate(mode === 'register' ? '/register' : '/login');
     return (
       <Suspense fallback={<MarketingFallback />}>
         <Routes>
@@ -303,6 +315,8 @@ function AppRoutes() {
   // 第一次登入（或舊帳號）還沒填會員資料：一頁填完，政策同意也在同一頁（Sprint 52）。
   if (user?.needsProfile) return <ProfileGate />;
   if (user && needsConsentGate(user)) return <ConsentGate />;
+  // 已登入的人開到登入入口網址（例如從舊書籤、返回鍵）：回到系統首頁。報到碼／邀請碼已在上面處理完才會走到這裡。
+  if (user && authRoute) return <Navigate to="/" replace />;
   if (user) {
     return (
       <Suspense fallback={<LoadingState fullScreen />}>
@@ -310,13 +324,15 @@ function AppRoutes() {
       </Suspense>
     );
   }
-  const trialStart = location.pathname === TRIAL_START_PATH && !joinCode && !inviteCode;
-  if (view === 'auth' || joinCode || inviteCode || trialStart || compareCode || pulseId) {
+  const trialStart = authRoute?.kind === 'start' && !joinCode && !inviteCode;
+  if (authRoute || joinCode || inviteCode || compareCode || pulseId) {
     return (
       <LoginPage
+        route={authRoute?.kind ?? null}
+        onNavigate={(path, opts) => navigate(path, opts)}
         trialStart={trialStart}
         compareInfo={compareCode ? (compareInfo ?? {}) : null}
-        onBack={joinCode || inviteCode ? undefined : () => { if (trialStart) navigate('/', { replace: true }); setView('landing'); }}
+        onBack={joinCode || inviteCode ? undefined : () => navigate('/')}
         joinCode={joinCode}
         joinInfo={joinInfo}
         inviteCode={inviteCode}
@@ -325,7 +341,7 @@ function AppRoutes() {
       />
     );
   }
-  return <LandingPage onEnter={() => setView('auth')} />;
+  return <LandingPage onEnter={(mode) => navigate(mode === 'register' ? '/register' : '/login')} />;
 }
 
 export default function App() {

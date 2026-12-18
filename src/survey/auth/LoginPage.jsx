@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { useAuth } from './useAuth';
 import { api } from '../api/client';
 import GoogleSignInButton from './GoogleSignInButton';
 import { COMPANY_SIZE_OPTIONS } from './profileFields';
-import { useAuth } from './useAuth';
 import JoinClassBanner from '../components/JoinClassBanner';
 import InviteBanner from '../components/InviteBanner';
+import { ToastContext } from '../components/useToast';
 import { extractInviteCode } from '../utils/inviteCode';
 import { formatDate } from '../utils/format';
 
@@ -17,17 +18,45 @@ function readUrlParams() {
   };
 }
 
-export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null }) {
+/**
+ * 登入／註冊入口（Sprint 53）。網址就是狀態：/login、/register、/join（輸入邀請碼）、/join/:代碼、/forgot-password、/start。
+ * `onNavigate` 由 App 傳入（用瀏覽器歷史紀錄切換，返回鍵正確）；沒有傳時（單元測試單獨渲染）改用元件內的狀態。
+ * 有邀請碼／報到碼時網址不再變動（代碼要留在網址上），分頁切換用元件內的狀態。
+ */
+export default function LoginPage({ route = null, onNavigate = null, onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null }) {
   const { login, register, loginWithGoogle } = useAuth();
+  const showToast = useContext(ToastContext);
   const [{ fromAI, name: prefillName, email: prefillEmail }] = useState(readUrlParams);
   // 邀請連結（Sprint 19）：邀請有效時 Email 與姓名由邀請帶入（Email 鎖定，伺服器也會強制）；
   // 邀請失效時照一般登入／註冊處理，只多一則說明。inviteInfo 為 null 表示還在查詢。
   const inviteOk = Boolean(inviteCode && inviteInfo && !inviteInfo.error);
   const lockedEmail = inviteOk ? inviteInfo.email : null;
+  const hasCode = Boolean(joinCode || inviteCode);
+  const routed = Boolean(onNavigate) && !hasCode && ['login', 'register', 'join', 'forgot'].includes(route);
+
+  // 登入／註冊：有網址就看網址，否則看元件內狀態。
   const [modeOverride, setModeOverride] = useState(null);
-  const defaultMode = inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart || compareInfo ? 'register' : 'login');
-  const mode = modeOverride ?? defaultMode;
-  const setMode = setModeOverride;
+  const defaultMode = inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart || compareInfo || route === 'register' || route === 'join' ? 'register' : 'login');
+  const mode = (routed && route !== 'forgot' ? (route === 'login' ? 'login' : 'register') : null) ?? modeOverride ?? defaultMode;
+  const goMode = (next) => {
+    setError(''); setGoogleSignup(null);
+    if (routed) onNavigate(next === 'login' ? '/login' : '/register', { replace: true });
+    else setModeOverride(next);
+  };
+  // 註冊的兩條路：我自己註冊／我有邀請碼（邀請碼不再藏在最底下）。
+  const [entryOverride, setEntryOverride] = useState(null);
+  const entry = (routed ? (route === 'join' ? 'invite' : 'self') : null) ?? entryOverride ?? 'self';
+  const goEntry = (next) => {
+    setError('');
+    if (routed) onNavigate(next === 'invite' ? '/join' : '/register', { replace: true });
+    else setEntryOverride(next);
+  };
+  // 忘記密碼：有網址就看網址，否則看元件內狀態。
+  const [forgotLocal, setForgotLocal] = useState(false);
+  const forgot = route === 'forgot' || forgotLocal;
+  const openForgot = () => { setError(''); if (routed) onNavigate('/forgot-password'); else setForgotLocal(true); };
+  const closeForgot = () => { setError(''); if (routed && route === 'forgot') onNavigate('/login', { replace: true }); setForgotLocal(false); };
+
   const [form, setForm] = useState({ name: prefillName || undefined, email: prefillEmail, password: '' });
   const nameValue = form.name ?? (inviteOk ? inviteInfo.name : '') ?? '';
   const emailValue = lockedEmail ?? form.email;
@@ -42,6 +71,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   const [googleClientId, setGoogleClientId] = useState(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [googleCredential, setGoogleCredential] = useState(null); // 教練／管理員要輸入驗證碼時暫存
+  const [linkNeeded, setLinkNeeded] = useState(false); // Google 的 Email 已用密碼註冊、信箱沒驗證：引導先登入再連結
   useEffect(() => {
     let alive = true;
     Promise.resolve().then(() => api.authProviders?.())
@@ -54,17 +84,24 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
   // 新的 Google 使用者：建立帳號前先在這裡同意政策並填會員資料（Sprint 52-B）。
   const [googleSignup, setGoogleSignup] = useState(null); // { credential, email, name }
   const googleSignIn = async (credential, extra = {}) => {
-    setError('');
+    setError(''); setLinkNeeded(false);
     setBusy(true);
     try {
       const result = await loginWithGoogle({
         credential, ...extra, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
       });
       if (result?.signupRequired) { setGoogleSignup({ credential, email: result.email, name: result.name }); return; }
+      if (result?.linkedExisting) showToast?.('已把 Google 連結到你原本的帳號，之後可以直接用 Google 登入。', 'success');
       if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
     } catch (err) {
       if (err.code === 'TOTP_REQUIRED') { setGoogleCredential(credential); setError(''); }
-      else setError(err.message || 'Google 登入失敗，請再試一次');
+      else if (err.code === 'LINK_REQUIRES_VERIFIED_EMAIL') {
+        // 這個 Email 已經用密碼註冊：直接帶到 Email 登入，並說明怎麼連結（先登入，或忘記密碼先重設）。
+        setGoogleSignup(null); setLinkNeeded(true); setEmailOpen(true);
+        if (err.email) setForm((f) => ({ ...f, email: err.email }));
+        goMode('login');
+        setError(err.message);
+      } else setError(err.message || 'Google 登入失敗，請再試一次');
     } finally {
       setBusy(false);
     }
@@ -100,6 +137,24 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
     }
   };
 
+  // 卡片底部只顯示「一句」對應目前情境的說明（Google／Email 登入／Email 註冊／邀請碼），不同時出現互相矛盾的句子。
+  const hint = (() => {
+    if (forgot) return null;
+    if (mode === 'register' && entry === 'invite' && !hasCode) return '邀請碼在教練寄給你的邀請信或報到連結裡，不確定的話請向教練確認。';
+    if (inviteCode && inviteOk) {
+      return inviteInfo.accountExists
+        ? '這個 Email 已經有帳號，請登入，登入後會自動加入班級。'
+        : `邀請有效至 ${formatDate(inviteInfo.expiresAt)}。設定密碼並同意條款後，會自動加入班級。`;
+    }
+    if (!showEmailForm) return '第一次用 Google 登入，會先請你補充公司與職稱並同意條款，不用另外設定密碼。';
+    if (mode === 'register') return null; // 密碼規則與同意說明就在表單裡
+    return 'forgot';
+  })();
+
+  const BASE = import.meta.env.BASE_URL;
+  const showChooser = mode === 'register' && !hasCode && !forgot;
+  const inviteEntry = showChooser && entry === 'invite';
+
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
@@ -113,7 +168,7 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
         )}
         <header className="mb-7 text-center">
           <img
-            src={`${import.meta.env.BASE_URL}favicon.svg`}
+            src={`${BASE}favicon.svg`}
             alt=""
             className="mx-auto mb-4 h-14 w-14"
           />
@@ -158,18 +213,63 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
         )}
 
         <div className="rounded-md bg-paper-50 px-6 py-7 shadow-card ring-1 ring-paper-300">
-          {googleSignup ? (
-            <GoogleSignupForm
-              signup={googleSignup}
-              busy={busy}
-              error={error}
-              onCancel={() => { setGoogleSignup(null); setError(''); }}
-              onSubmit={(extra) => googleSignIn(googleSignup.credential, { acceptPolicy: true, ...extra })}
-            />
-          ) : googleClientId && (
+          {forgot ? (
+            <ForgotPasswordForm initialEmail={emailValue} onBack={closeForgot} />
+          ) : (<>
+          <div role="tablist" aria-label="登入或註冊" className="mb-6 grid grid-cols-2 gap-1 rounded-sm bg-paper-200 p-1 text-sm font-semibold">
+            {[
+              ['login', '登入'],
+              ['register', '註冊'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                onClick={() => goMode(key)}
+                className={`min-h-[44px] rounded-sm py-2 transition-colors ${
+                  mode === key ? 'bg-paper-50 text-ink-700 shadow-sm' : 'text-ink-100 hover:text-ink-400'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {showChooser && (
+            <div role="radiogroup" aria-label="註冊方式" className="mb-5 grid grid-cols-2 gap-2">
+              {[['self', '我自己註冊'], ['invite', '我有邀請碼']].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={entry === key}
+                  onClick={() => goEntry(key)}
+                  className={`min-h-[44px] rounded-sm border px-3 py-2 text-sm font-semibold transition-colors ${
+                    entry === key ? 'border-ink-700 bg-ink-700 text-paper-50' : 'border-[color:var(--border-strong)] bg-paper-50 text-ink-700 hover:bg-paper-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {inviteEntry ? (
+            <InviteCodeForm />
+          ) : (<>
+          {googleClientId && (
             <div className="mb-5 space-y-3">
+              {googleSignup ? (
+                <GoogleSignupForm
+                  signup={googleSignup}
+                  busy={busy}
+                  error={error}
+                  onCancel={() => { setGoogleSignup(null); setError(''); }}
+                  onSubmit={(extra) => googleSignIn(googleSignup.credential, { acceptPolicy: true, ...extra })}
+                />
+              ) : (<>
               <GoogleSignInButton clientId={googleClientId} onCredential={(c) => googleSignIn(c)} />
-              <p className="text-center text-xs text-ink-100">第一次使用會先請你填基本資料並同意條款，不用設定密碼。</p>
               {googleCredential && (
                 <form onSubmit={(e) => { e.preventDefault(); if (totp.trim()) googleSignIn(googleCredential, { totpCode: totp.trim() }); }} className="space-y-3">
                   <Field label="驗證碼" hint="打開驗證 App，輸入 6 位數驗證碼；手機不在身邊可以輸入備用碼">
@@ -184,32 +284,13 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
               <div className="flex items-center gap-3 text-xs text-ink-100" aria-hidden="true"><span className="h-px flex-1 bg-paper-300" />或<span className="h-px flex-1 bg-paper-300" /></div>
               {!emailOpen && (
                 <p className="text-center text-sm">
-                  <button type="button" onClick={() => { setEmailOpen(true); setError(''); }} className="font-semibold text-ink-700 underline underline-offset-2">沒有 Google 帳號？改用 Email 登入或註冊</button>
+                  <button type="button" onClick={() => { setEmailOpen(true); setError(''); }} className="min-h-[44px] font-semibold text-ink-700 underline underline-offset-2">沒有 Google 帳號？改用 Email 登入或註冊</button>
                 </p>
               )}
+              </>)}
             </div>
           )}
           {!googleSignup && showEmailForm && (<>
-          <div role="tablist" aria-label="登入或註冊" className="mb-6 grid grid-cols-2 gap-1 rounded-sm bg-paper-200 p-1 text-sm font-semibold">
-            {[
-              ['login', '登入'],
-              ['register', '註冊'],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={mode === key}
-                onClick={() => { setMode(key); setError(''); }}
-                className={`rounded-sm py-2 transition-colors ${
-                  mode === key ? 'bg-paper-50 text-ink-700 shadow-sm' : 'text-ink-100 hover:text-ink-400'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           <form onSubmit={submit} className="space-y-4">
             {mode === 'register' && (
               <Field label="姓名">
@@ -271,17 +352,20 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
                 />
                 <span>
                   我已閱讀並同意
-                  <a href={`${import.meta.env.BASE_URL}privacy`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">隱私權政策</a>
+                  <a href={`${BASE}privacy`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">隱私權政策</a>
                   與
-                  <a href={`${import.meta.env.BASE_URL}terms`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">服務條款</a>
+                  <a href={`${BASE}terms`} target="_blank" rel="noopener noreferrer" className="tap mx-0.5 font-semibold text-ink-700 underline underline-offset-2">服務條款</a>
                 </span>
               </label>
             )}
 
             {error && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
-                {error}
-              </p>
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
+                <p>{error}</p>
+                {linkNeeded && (
+                  <button type="button" onClick={openForgot} className="mt-2 min-h-[44px] font-semibold underline underline-offset-2">忘記密碼？寄重設連結到這個 Email</button>
+                )}
+              </div>
             )}
 
             <button type="submit" disabled={busy} className="btn-primary w-full py-3 text-base">
@@ -289,20 +373,83 @@ export default function LoginPage({ onBack, joinCode, joinInfo, inviteCode, invi
             </button>
           </form>
           </>)}
+          </>)}
 
-          <p className="mt-5 rounded-sm bg-paper-200 px-3 py-2.5 text-center text-xs leading-relaxed text-ink-100">
-            {inviteOk
-              ? (inviteInfo.accountExists
-                ? '這個 Email 已經有帳號，請登入，登入後會自動加入班級。'
-                : `邀請有效至 ${formatDate(inviteInfo.expiresAt)}。設定密碼並同意條款後，會自動加入班級。`)
-              : '第一次使用請先「註冊」建立帳號。'}
-            <br />
-            忘記密碼？請聯絡你的教練或管理員協助重設。
+          {hint && (
+            <p data-testid="mode-hint" className="mt-5 rounded-sm bg-paper-200 px-3 py-2.5 text-center text-xs leading-relaxed text-ink-100">
+              {hint === 'forgot'
+                ? <>忘記密碼？<button type="button" onClick={openForgot} className="mx-1 min-h-[44px] font-semibold text-ink-700 underline underline-offset-2">寄重設連結到我的 Email</button></>
+                : hint}
+            </p>
+          )}
+          </>)}
+          <p className="mt-4 text-center text-xs leading-relaxed text-ink-100">
+            繼續即代表你已閱讀並同意
+            <a href={`${BASE}privacy`} target="_blank" rel="noopener noreferrer" className="mx-0.5 font-semibold text-ink-700 underline underline-offset-2">隱私權政策</a>
+            與
+            <a href={`${BASE}terms`} target="_blank" rel="noopener noreferrer" className="mx-0.5 font-semibold text-ink-700 underline underline-offset-2">服務條款</a>
+            。
           </p>
-          {!inviteCode && <InviteCodeEntry />}
         </div>
       </div>
     </main>
+  );
+}
+
+/** 忘記密碼：輸入 Email，寄重設連結（1 小時有效）。沒有設定寄信時顯示聯絡信箱。 */
+function ForgotPasswordForm({ initialEmail = '', onBack }) {
+  const [email, setEmail] = useState(initialEmail);
+  const [state, setState] = useState({ status: 'idle', message: '' });
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setState({ status: 'busy', message: '' });
+    try {
+      await api.forgotPassword(email.trim());
+      setState({ status: 'sent', message: '' });
+    } catch (err) {
+      setState({ status: 'error', message: err.message || '寄送失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    }
+  };
+  return (
+    <form onSubmit={submit} aria-label="忘記密碼" className="space-y-4">
+      <div>
+        <h2 className="text-lg font-bold text-ink-700">忘記密碼</h2>
+        <p className="mt-1 text-sm text-ink-100">輸入註冊時的 Email，我們會寄一封重設密碼的連結給你（1 小時內有效）。</p>
+      </div>
+      {state.status === 'sent' ? (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          如果這個 Email 有註冊，重設連結已經寄出，請檢查收件匣與垃圾信件匣。沒收到可以 1 分鐘後再寄一次，或寫信到 info@rong-rise.com。
+        </p>
+      ) : (<>
+        <Field label="Email">
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="input" placeholder="you@example.com" />
+        </Field>
+        {state.status === 'error' && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{state.message}</p>}
+        <button type="submit" disabled={state.status === 'busy' || !email.trim()} className="btn-primary w-full py-3 text-base disabled:opacity-50">
+          {state.status === 'busy' ? '寄送中…' : '寄送重設連結'}
+        </button>
+      </>)}
+      <button type="button" onClick={onBack} className="btn-ghost min-h-[44px] w-full py-2 text-sm">回到登入</button>
+    </form>
+  );
+}
+
+/** 有邀請碼的人：輸入邀請碼（或貼上邀請連結）後前往 /join/:代碼，走和點連結一樣的流程。 */
+function InviteCodeForm() {
+  const [value, setValue] = useState('');
+  const go = (e) => {
+    e.preventDefault();
+    const code = extractInviteCode(value);
+    if (code) window.location.assign(`${import.meta.env.BASE_URL}join/${encodeURIComponent(code)}`);
+  };
+  return (
+    <form onSubmit={go} aria-label="輸入邀請碼" className="space-y-3">
+      <Field label="邀請碼" hint="教練寄給你的邀請信裡有，也可以直接貼上邀請連結">
+        <input id="login-invite-code" aria-label="邀請碼" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" autoCapitalize="characters" className="input" placeholder="例如 ABCD234567" />
+      </Field>
+      <button type="submit" disabled={!extractInviteCode(value)} className="btn-primary w-full py-3 text-base disabled:opacity-50">前往加入班級</button>
+    </form>
   );
 }
 
@@ -362,31 +509,6 @@ function GoogleSignupForm({ signup, busy, error, onCancel, onSubmit }) {
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
       <button type="submit" disabled={!ready || busy} className="btn-primary w-full py-3 text-base disabled:opacity-50">{busy ? '處理中…' : '同意並建立帳號'}</button>
       <button type="button" onClick={onCancel} disabled={busy} className="btn-ghost w-full py-2 text-sm">取消，換別的方式登入</button>
-    </form>
-  );
-}
-
-/** 沒有邀請連結、只拿到邀請碼的人：輸入後帶著碼重新載入頁面（走和點連結一樣的流程）。 */
-function InviteCodeEntry() {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
-  const go = (e) => {
-    e.preventDefault();
-    const code = extractInviteCode(value);
-    if (code) window.location.assign(`${import.meta.env.BASE_URL}?invite=${encodeURIComponent(code)}`);
-  };
-  if (!open) {
-    return (
-      <p className="mt-3 text-center text-xs">
-        <button type="button" onClick={() => setOpen(true)} className="font-semibold text-ink-700 underline underline-offset-2">有教練給的邀請碼？</button>
-      </p>
-    );
-  }
-  return (
-    <form onSubmit={go} className="mt-3 flex gap-2">
-      <label className="sr-only" htmlFor="login-invite-code">邀請碼</label>
-      <input id="login-invite-code" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" className="input min-w-0 flex-1" placeholder="輸入邀請碼" />
-      <button type="submit" className="btn-primary btn-sm">前往</button>
     </form>
   );
 }

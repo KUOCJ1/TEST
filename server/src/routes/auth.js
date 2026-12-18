@@ -18,6 +18,7 @@ import { refreshTrial } from '../lib/trial.js';
 import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
 import { sanitizeProfile, isProfileComplete } from '../lib/profile.js';
+import { requestPasswordReset } from '../lib/passwordReset.js';
 import { verifyGoogleIdToken, googleClientId } from '../lib/googleAuth.js';
 
 // register/login 回傳的「剛加入的班級」只給前端導頁需要的最小資訊，不含成員、
@@ -343,7 +344,9 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (user && !user.googleSub && !user.emailVerifiedAt && !user.disabled) {
       return res.status(409).json({
         code: 'LINK_REQUIRES_VERIFIED_EMAIL',
-        error: '這個 Email 已經有平台帳號，但信箱還沒驗證，為了安全不能直接用 Google 登入。請先用 Email 和密碼登入，再到「個人設定」按「連結 Google 帳號」。',
+        // 這是呼叫者自己 Google 帳號的 Email（已通過 Google 驗證），回傳讓前端帶入登入表單。
+        email,
+        error: '這個 Email 已經用密碼註冊過了。請先用 Email 和密碼登入（忘記密碼可以寄重設連結），登入後到「個人設定」按「連結 Google 帳號」，之後就能直接用 Google 登入。',
       });
     }
     let invite = null; let inviteGroup = null; let inviteError = null;
@@ -358,6 +361,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       } else inviteGroup = usable.group;
     }
     let created = false;
+    let linkedExisting = false;
     if (user) {
       if (user.disabled) return res.status(403).json({ code: 'ACCOUNT_DISABLED', error: '此帳號已停用，請聯絡管理員' });
       if (user.googleSub && user.googleSub !== sub) return res.status(409).json({ code: 'GOOGLE_ACCOUNT_MISMATCH', error: '這個 Email 已連結另一個 Google 帳號，請改用 Email 登入。' });
@@ -376,6 +380,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       }
       loginGuard.success(user.email);
       if (!user.googleSub) {
+        linkedExisting = true;
         user.googleSub = sub;
         user.googleLinkedAt = new Date().toISOString();
         auditLog({ ...req, user }, 'link_google_account', {});
@@ -417,7 +422,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     db.persist();
     setAuthCookie(res, user);
     res.status(created ? 201 : 200).json({
-      user: selfUser(user), created, joinedGroup: joinedGroupInfo(joinedGroup),
+      user: selfUser(user), created, ...(linkedExisting && { linkedExisting: true }), joinedGroup: joinedGroupInfo(joinedGroup),
       ...(inviteError && { inviteError }),
       ...(joinError && { joinError: { code: joinError.code, error: joinError.error } }),
     });
@@ -552,6 +557,17 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     res.json({ ok: true });
   });
 
+  // 忘記密碼：寄重設連結到 Email（見 lib/passwordReset.js）。對外回應不透露有沒有這個帳號；
+  // 沒有設定寄信服務時回 503，前端改顯示聯絡信箱。
+  router.post('/auth/forgot-password', sensitiveLimiter, asyncHandler(async (req, res) => {
+    const email = String(req.body?.email ?? '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ code: 'VALIDATION_ERROR', error: 'Email 格式不正確' });
+    const out = await requestPasswordReset(db, email);
+    if (out.status === 'mail_not_configured') return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '系統目前無法寄信，請寫信到 info@rong-rise.com 請我們協助重設。' });
+    if (out.status === 'send_failed') return res.status(502).json({ code: 'MAIL_SEND_FAILED', error: '寄信失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    res.json({ ok: true });
+  }));
+
   router.post('/auth/reset-password', sensitiveLimiter, asyncHandler(async (req, res) => {
     const { token, newPassword } = req.body ?? {};
     if (!token || (newPassword || '').length < MIN_PASSWORD_LENGTH) {
@@ -561,7 +577,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     const user = db.data.users.find(
       (u) => u.resetTokenHash === h && (u.resetTokenExpires || 0) > Date.now(),
     );
-    if (!user || user.disabled) return res.status(400).json({ code: 'INVALID_RESET_TOKEN', error: '重設連結無效或已過期，請向管理員重新索取' });
+    if (!user || user.disabled) return res.status(400).json({ code: 'INVALID_RESET_TOKEN', error: '重設連結無效或已過期，請回到登入頁按「忘記密碼」重新寄送' });
     const weakReset = passwordProblem(newPassword, user.email);
     if (weakReset) return res.status(400).json({ code: 'WEAK_PASSWORD', error: weakReset });
     user.passwordHash = await hashPassword(newPassword);
