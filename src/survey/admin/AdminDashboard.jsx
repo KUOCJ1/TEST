@@ -10,6 +10,7 @@ import ContentEditorTab from './ContentEditorTab';
 import AuditLogTab from './AuditLogTab';
 import RaterRevealTab from './RaterRevealTab';
 import CampaignLeadsTab from './CampaignLeadsTab';
+import CompanyMaturityTab from '../companyMaturity/CompanyMaturityTab';
 import ProjectTemplatesTab from './ProjectTemplatesTab';
 import { FRONTEND_BUILD, isVersionMismatch } from '../utils/buildInfo';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -25,6 +26,7 @@ const TABS = [
   { id: 'users', label: '用戶管理', hint: '調整角色、停用帳號、產生重設密碼連結。' },
   { id: 'groups', label: '班別與發佈', hint: '管理所有班別的負責教練、施測期間，並發佈成果。（評量要不要對學員開放，在「題庫啟用狀態」區塊。）' },
   { id: 'leads', label: '活動名單', hint: '「中小企業 AI 成熟度快速評估」（/ai-check）留下的名單：聯絡資料、成熟度、狀態追蹤，可匯出 CSV。' },
+  { id: 'companyMaturity', label: '企業成熟度', hint: '「企業 AI 成熟度評測」的作答：面談預備單、顧問聯繫名單、等級切點與追問規則設定。只有管理員看得到。' },
   { id: 'templates', label: '專案範本', hint: '客戶專案開班用的固定組合（評量、附加課後問卷、專屬班級）。教練開班選範本，評量就鎖定，不會選錯。' },
   { id: 'content', label: '題庫內容', hint: '修改題目、構面與評語的文字（草稿、預覽、發佈、還原）；不影響計分。' },
   { id: 'import', label: '批次上傳', hint: '用 CSV 匯入既有的作答與 360° 評分資料。' },
@@ -232,6 +234,7 @@ export default function AdminDashboard() {
         <GroupsTab groups={adminGroups} users={users} onGroupUpdated={handleGroupUpdated} />
       )}
       {tab === 'leads' && <CampaignLeadsTab />}
+      {tab === 'companyMaturity' && <CompanyMaturityTab />}
       {tab === 'templates' && <ProjectTemplatesTab />}
       {tab === 'content' && <ContentEditorTab />}
       {tab === 'reveal' && <RaterRevealTab users={users} />}

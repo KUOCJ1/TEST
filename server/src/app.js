@@ -21,6 +21,7 @@ import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
+import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
 import { createLearningResourcesRouter } from './routes/learningResources.js';
 import { createReadingListRouter } from './routes/readingList.js';
 import { deepHealthCheck } from './lib/health.js';
@@ -107,6 +108,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createGroupsRouter({ db, requireAuth }));
   app.use('/api', createGoalsRouter({ db, requireAuth }));
   app.use('/api', createPracticeRouter({ db, requireAuth }));
+  app.use('/api', createCompanyMaturityRouter({ db, requireAuth }));
   app.use('/api', createStyleCompareRouter({ db, requireAuth }));
   app.use('/api', createPulse360Router({ db, requireAuth }));
   app.use('/api', createMeRouter({ db, requireAuth }));
@@ -119,6 +121,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // admin router 的 requireAdmin 擋下）。
   app.use('/api', createCoachingRouter({ db, requireAuth, requireCoach }));
   app.use('/api/admin', createCampaignAdminRouter({ db, requireAuth, requireAdmin }));
+  app.use('/api/admin', createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/coach', createCoachRouter({ db, requireAuth, requireCoach }));
 

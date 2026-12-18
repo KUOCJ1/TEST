@@ -166,7 +166,7 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 
 ## 隱私升級：保存期限與帳號安全（Sprint 50，2026-12）
 
-- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-18.3`）**。
+- 完整的個資盤點、SOP 與每季檢查在 `docs/PRIVACY_COMPLIANCE.md`；**改了蒐集欄位、保存期限、第三方或安全措施，要同步改那份文件與 `policy.js` 並升 `POLICY_VERSION`（前後端各一份，目前 `2026-12-18.4`）**。
 - `lib/retention.js`：過期紀錄清理（天數常數寫在檔頭）＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。**新增「屬於使用者且會累積」的集合時，要決定它的保存期限並加進 `sweepStaleRecords`**。
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見合規手冊 §5）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。**`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。
@@ -174,6 +174,13 @@ docs/                 規格書（leadership-9d-spec.md / .pdf）
 ## 題庫下架（2026-12）
 
 - L9D 與八大構面 70 題因 IP 已交給掄元團隊而下架，計畫與階段在 `docs/RETIRE_L9D.md`。機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。**結案：只要平台上不再提供**，階段 2、3 不做；題庫程式碼與規格書保留但不對外。改到相關檔案時不要把 L9D 重新放回公開頁面、公開說明頁或使用手冊。新增題庫下架同理，不要另外寫一套。
+
+## 企業 AI 成熟度評測（2026-12-18）
+
+- 獨立題組 `company_ai_maturity`（登入後使用，**試用帳號可作答**），說明與驗收見 `docs/COMPANY_AI_MATURITY.md`。**不走通用的 `assessments`／`submissions`**：自成集合 `companyMaturityConfig`（一筆設定）與 `companyMaturityResponses`（每次作答一筆，草稿或已送出，逐題原始分數完整保存）。路由 `routes/companyMaturity.js`，純邏輯（計分、承受度、一致性、追問規則、報告、預備單）在 `lib/companyMaturity.js`（無 I/O，前端測試會 import），題庫 seed 由 `scripts/build-company-maturity-seed.py` 從 `docs/企業AI成熟度評測題庫_v1.xlsx` 產生（`lib/companyMaturitySeed.js`，勿手改；題庫文字以 Excel 為準，要改先回報）。
+- **權限在伺服器**：受測者端點只回「受測者版報告」（`respondentReport`：無旗標、無燈號、無追問）；預備單、一致性旗標、承受度燈號、N5 全文只有 `/api/admin/company-maturity/*`（`requireAdmin`，教練也不行）。給前端的題庫設定（`publicConfig`）不含反向、承受度標籤、配對。**新增任何回傳作答的端點，要確認不洩漏這些欄位**（有測試）。
+- 計分、區間與門檻全讀 `settings`（資料庫，`validateSettings` 通過才存）；程式內不寫死數字。追問規則是資料（`rules` 的 `all`／`any` 條件，`holds()` 固定判斷），不呼叫 AI。N6（同意預約）獨立勾選，預約按鈕與顧問聯繫名單只認 N6。
+- 隱私：已列入帳號刪除（搬移）、下載資料、定期清理（已送出 2 年、草稿 90 天）；政策版本 `2026-12-18.4`。答案不經過 AI 小幫手或任何第三方。
 
 ## 行銷活動：中小企業 AI 成熟度快速評估（2026-12-17）
 

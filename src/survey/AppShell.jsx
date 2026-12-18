@@ -38,6 +38,7 @@ import TrialLock from './trial/TrialLock';
 import { useIsTrial } from './trial/useIsTrial';
 import VerifyEmailBanner from './trial/VerifyEmailBanner';
 import NavBadge from './components/NavBadge';
+import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import { useNavBadges } from './hooks/useNavBadges';
 import { navLabel } from './utils/navBadges';
 
@@ -46,9 +47,10 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const CompanyMaturityApp = lazy(() => import('./companyMaturity/CompanyMaturityApp'));
 
 function DashboardFallback() {
   return <LoadingState />;
@@ -198,6 +200,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
           ))}
         </div>
       )}
+      <CompanyMaturityCard onOpen={() => navigate('/company-maturity')} />
     </main>
   );
 }
@@ -559,6 +562,8 @@ function AppShellInner() {
             )}
           />
         )}
+
+        <Route path="/company-maturity" element={<Suspense fallback={<DashboardFallback />}><CompanyMaturityApp /></Suspense>} />
 
         <Route path="/learning" element={<MyLearningPage />} />
 

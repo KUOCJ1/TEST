@@ -1,0 +1,169 @@
+import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import { auditLog } from '../lib/helpers.js';
+import { POLICY_VERSION } from '../lib/policy.js';
+import { bookingConfig } from '../lib/aiMaturity.js';
+import {
+  defaultSettings, validateSettings, publicConfig, sanitizeDraft, missingFields, scoreResponse,
+  respondentReport, prepSheet, listRow, adminGuide, VERSIONS,
+} from '../lib/companyMaturity.js';
+
+// 企業 AI 成熟度評測（company_ai_maturity）。自成一組集合，不走通用的 assessments／submissions：
+//   companyMaturityConfig    一筆設定（等級切點、燈號門檻、預算換算、一致性門檻、追問規則），管理員在後台調整
+//   companyMaturityResponses 每次作答一筆（草稿或已送出），逐題原始分數完整保存，可重新計分
+// 權限：受測者只拿得到自己的「受測者版報告」；預備單、一致性旗標、承受度燈號、N5 全文只有管理員的端點給。
+// 試用帳號可以作答（客群是剛註冊的中小企業主管）。答案不經過 AI 小幫手或任何第三方服務。
+
+export function getSettings(db) {
+  const rec = (db.data.companyMaturityConfig ?? []).find((c) => c.id === 'settings');
+  if (rec) {
+    const v = validateSettings(rec.settings);
+    if (v.ok) return v.settings;
+    console.error('[company-maturity] 資料庫裡的設定不合法，改用預設值：', v.errors.join('；'));
+  }
+  return defaultSettings();
+}
+
+const mine = (db, userId) => (db.data.companyMaturityResponses ?? []).filter((r) => r.userId === userId);
+const userOf = (db, id) => (db.data.users ?? []).find((u) => u.id === id) ?? null;
+
+export function createCompanyMaturityRouter({ db, requireAuth }) {
+  const router = Router();
+  const guard = (req, res, next) => {
+    if (!getSettings(db).enabled) return res.status(404).json({ code: 'DISABLED', error: '這份評測目前沒有開放' });
+    return next();
+  };
+
+  router.get('/company-maturity/config', requireAuth, (_req, res) => {
+    res.json(publicConfig(getSettings(db)));
+  });
+
+  router.get('/company-maturity/me', requireAuth, guard, (req, res) => {
+    const user = userOf(db, req.user.id);
+    const rows = mine(db, req.user.id);
+    const drafts = Object.fromEntries(VERSIONS.map((v) => {
+      const d = rows.filter((r) => r.status === 'draft' && r.version === v).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      return [v, d ? { version: d.version, g1: d.g1, p1: d.p1, p2: d.p2, answers: d.answers, n: d.n, sx: d.sx, updatedAt: d.updatedAt } : null];
+    }));
+    const submissions = rows.filter((r) => r.status === 'submitted').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+      .map((r) => ({ id: r.id, version: r.version, submittedAt: r.submittedAt, total: r.scoreAtSubmit?.total ?? null, level: r.scoreAtSubmit?.level ?? null }));
+    res.json({ drafts, submissions, noticeAccepted: user?.companyMaturityNotice?.version === POLICY_VERSION });
+  });
+
+  // 首次進入時的資料使用說明：記下看過的政策版本與時間。
+  router.post('/company-maturity/notice', requireAuth, guard, (req, res) => {
+    const user = userOf(db, req.user.id);
+    if (!user) return res.status(404).json({ error: '找不到帳號' });
+    user.companyMaturityNotice = { version: POLICY_VERSION, at: new Date().toISOString() };
+    db.persist();
+    res.json({ ok: true });
+  });
+
+  // 自動儲存：同一人同一版本只有一份草稿。
+  router.put('/company-maturity/draft', requireAuth, guard, (req, res) => {
+    const out = sanitizeDraft(req.body);
+    if (!out.ok) return res.status(400).json({ code: 'INVALID', error: out.error });
+    const { draft } = out;
+    const now = new Date().toISOString();
+    const list = (db.data.companyMaturityResponses ??= []);
+    let rec = list.find((r) => r.userId === req.user.id && r.status === 'draft' && r.version === draft.version);
+    if (!rec) {
+      rec = { id: randomUUID(), userId: req.user.id, status: 'draft', startedAt: now };
+      list.push(rec);
+    }
+    Object.assign(rec, { version: draft.version, g1: draft.g1, p1: draft.p1, p2: draft.p2, answers: draft.answers, n: draft.n, sx: draft.sx, updatedAt: now });
+    db.persist();
+    res.json({ ok: true, updatedAt: now });
+  });
+
+  router.post('/company-maturity/submit', requireAuth, guard, (req, res) => {
+    const version = req.body?.version;
+    if (!VERSIONS.includes(version)) return res.status(400).json({ code: 'INVALID', error: '版本不正確' });
+    const rec = (db.data.companyMaturityResponses ?? []).find((r) => r.userId === req.user.id && r.status === 'draft' && r.version === version);
+    if (!rec) return res.status(404).json({ code: 'NO_DRAFT', error: '找不到作答進度，請重新開始' });
+    const miss = missingFields(rec);
+    if (miss.length) return res.status(400).json({ code: 'INCOMPLETE', error: `還有沒填的：${miss.join('、')}`, missing: miss });
+    const settings = getSettings(db);
+    const user = userOf(db, req.user.id);
+    const score = scoreResponse(rec, settings);
+    rec.status = 'submitted';
+    rec.submittedAt = new Date().toISOString();
+    rec.policyVersion = POLICY_VERSION;
+    rec.profileSnapshot = { name: user?.name ?? null, company: user?.profile?.company ?? '', title: user?.profile?.title ?? '' };
+    rec.scoreAtSubmit = { total: score.total, level: score.level.label, at: rec.submittedAt };
+    db.persist();
+    res.status(201).json({ report: respondentReport(rec, settings, bookingConfig()) });
+  });
+
+  router.get('/company-maturity/results/:id', requireAuth, guard, (req, res) => {
+    // 只能看自己的；別人的 id 一律回 404，不透露存在與否。
+    const rec = mine(db, req.user.id).find((r) => r.id === req.params.id && r.status === 'submitted');
+    if (!rec) return res.status(404).json({ error: '找不到這份結果' });
+    res.json({ report: respondentReport(rec, getSettings(db), bookingConfig()) });
+  });
+
+  return router;
+}
+
+export function createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }) {
+  const router = Router();
+  router.use('/company-maturity', requireAuth, requireAdmin);
+  const submitted = () => (db.data.companyMaturityResponses ?? []).filter((r) => r.status === 'submitted');
+  const audit = (req, action, extra) => auditLog(req, action, extra);
+
+  router.get('/company-maturity/responses', (req, res) => {
+    const settings = getSettings(db);
+    const rows = submitted().sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
+    res.json({ responses: rows });
+  });
+
+  // 顧問聯繫名單：只有勾了 N6 的人。
+  router.get('/company-maturity/contacts', (_req, res) => {
+    const settings = getSettings(db);
+    const rows = submitted().filter((r) => r.n?.n6 === true).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
+    res.json({ contacts: rows });
+  });
+
+  router.get('/company-maturity/responses/:id', (req, res) => {
+    const rec = submitted().find((r) => r.id === req.params.id);
+    if (!rec) return res.status(404).json({ error: '找不到這份作答' });
+    audit(req, 'companyMaturity.viewSheet', { responseId: rec.id });
+    res.json({ sheet: prepSheet(rec, userOf(db, rec.userId), getSettings(db)) });
+  });
+
+  router.delete('/company-maturity/responses/:id', (req, res) => {
+    const list = db.data.companyMaturityResponses ?? [];
+    const i = list.findIndex((r) => r.id === req.params.id);
+    if (i < 0) return res.status(404).json({ error: '找不到這份作答' });
+    list.splice(i, 1);
+    db.persist();
+    audit(req, 'companyMaturity.delete', { responseId: req.params.id });
+    res.json({ ok: true });
+  });
+
+  router.get('/company-maturity/config', (_req, res) => {
+    res.json({ settings: getSettings(db), defaults: defaultSettings(), adminGuide: adminGuide() });
+  });
+
+  router.put('/company-maturity/config', (req, res) => {
+    const v = validateSettings(req.body?.settings);
+    if (!v.ok) return res.status(400).json({ code: 'INVALID', error: '設定沒有通過檢查，未儲存', errors: v.errors });
+    const list = (db.data.companyMaturityConfig ??= []);
+    const rec = list.find((c) => c.id === 'settings');
+    const now = new Date().toISOString();
+    if (rec) Object.assign(rec, { settings: v.settings, updatedAt: now, updatedBy: req.user.id });
+    else list.push({ id: 'settings', settings: v.settings, updatedAt: now, updatedBy: req.user.id });
+    db.persist();
+    audit(req, 'companyMaturity.config', {});
+    res.json({ settings: v.settings });
+  });
+
+  router.post('/company-maturity/config/reset', (req, res) => {
+    db.data.companyMaturityConfig = (db.data.companyMaturityConfig ?? []).filter((c) => c.id !== 'settings');
+    db.persist();
+    audit(req, 'companyMaturity.configReset', {});
+    res.json({ settings: defaultSettings() });
+  });
+
+  return router;
+}

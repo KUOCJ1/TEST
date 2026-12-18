@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-18.3');
+    expect(POLICY_VERSION).toBe('2026-12-18.4');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -80,6 +80,12 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('當次評測結果摘要會送往第三方 AI 服務');
     expect(terms).toContain('個人設定 → AI 小幫手');
+  });
+
+  it('企業 AI 成熟度評測（2026-12-18.4）：政策寫明蒐集的欄位、只有管理者看、同意聯繫另外勾選、保存期限、不傳第三方；條款列入服務內容', () => {
+    const p = textOf(PRIVACY_SECTIONS);
+    for (const k of ['企業 AI 成熟度評測', '預算區間', '只有管理者（榕耀顧問）看得到', '另外勾選同意由榕耀顧問聯繫', '面談預備單', '已送出的作答保存 2 年', '90 天沒更新就刪除', '不會傳給 AI 小幫手或其他第三方服務']) expect(p).toContain(k);
+    expect(textOf(TERMS_SECTIONS)).toContain('企業 AI 成熟度評測');
   });
 
   it('Google 登入說明（2026-12-18.2）：政策與條款都寫明只取得姓名與 Email、不取得其他 Google 資料、先同意才建帳號', () => {

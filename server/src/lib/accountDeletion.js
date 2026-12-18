@@ -44,6 +44,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 追蹤 360°：本人發起的追蹤與別人對本人的回覆搬走；本人替別人填的回覆留在原處，到期去識別化。
     pulseChecks: take('pulseChecks', (p) => p.rateeId === id),
     pulseResponses: take('pulseResponses', (r) => r.rateeId === id),
+    // 企業 AI 成熟度評測：本人的作答（草稿與已送出）。取消刪除時搬回，到期隨帳號永久刪除。
+    companyMaturityResponses: take('companyMaturityResponses', (r) => r.userId === id),
   };
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
@@ -54,7 +56,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -182,6 +184,11 @@ export function exportUserData(db, user) {
     })),
     pulseRatingsGivenToOthers: all('pulseResponses').filter((r) => r.raterUserId === id).map((r) => ({
       assessmentId: r.assessmentId, raterType: r.raterType, answers: r.answers ?? null, change: r.change ?? null, createdAt: r.createdAt,
+    })),
+    // 企業 AI 成熟度評測：本人自己填的內容（逐題分數、需求、同意聯繫與否）。顧問的面談預備單不屬於這份資料。
+    companyMaturity: all('companyMaturityResponses').filter((r) => r.userId === id).map((r) => ({
+      version: r.version, status: r.status, g1: r.g1, headcount: r.p1, industry: r.p2, answers: r.answers, needs: r.n, sx: r.sx ?? null,
+      startedAt: r.startedAt, submittedAt: r.submittedAt ?? null, consentContact: r.n?.n6 === true,
     })),
     coachingReflections: all('sessionReflections').filter((r) => r.userId === id).map(({ userId, ...r }) => {
       const s = (db.data.coachingSessions ?? []).find((x) => x.id === r.sessionId);

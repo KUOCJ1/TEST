@@ -15,6 +15,9 @@ export const INVITE_RETENTION_DAYS = 90;
 export const CLICK_RETENTION_DAYS = 365;
 // 行銷活動名單（AI 成熟度評估，campaignLeads）：留資料後 2 年刪除。
 export const CAMPAIGN_LEAD_RETENTION_DAYS = 730;
+// 企業 AI 成熟度評測（companyMaturityResponses）：已送出的保存 2 年；沒送出的草稿 90 天沒更新就刪。
+export const COMPANY_MATURITY_RETENTION_DAYS = 730;
+export const COMPANY_MATURITY_DRAFT_DAYS = 90;
 export const DEFAULT_AUDIT_RETENTION_DAYS = 365;
 export const INACTIVE_NOTICE_DAYS = 30;
 
@@ -36,6 +39,7 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   prune('groupInvites', (i) => !(i.status && i.status !== 'pending' && old(i.createdAt, INVITE_RETENTION_DAYS)));
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('campaignLeads', (l) => !old(l.createdAt, CAMPAIGN_LEAD_RETENTION_DAYS));
+  prune('companyMaturityResponses', (r) => (r.status === 'draft' ? !old(r.updatedAt ?? r.startedAt, COMPANY_MATURITY_DRAFT_DAYS) : !old(r.submittedAt, COMPANY_MATURITY_RETENTION_DAYS)));
   if (auditRetentionDays > 0) prune('auditLog', (e) => !old(e.ts, auditRetentionDays));
 
   // 過期的 Email 驗證／密碼重設權杖：留著沒用，清掉
