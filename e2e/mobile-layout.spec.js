@@ -347,9 +347,9 @@ test('管理者：任何分頁一步切得到、後台入口合併、電腦限�
   await page.goto('/admin');
   await expect(select).toBeVisible({ timeout: 20000 });
 
-  // 十一個分頁（含活動名單）每一頁都切得到，整頁不水平溢出。
+  // 十二個分頁（含活動名單、企業成熟度）每一頁都切得到，整頁不水平溢出。
   const labels = await select.locator('option').allTextContents();
-  expect(labels.length).toBe(11);
+  expect(labels.length).toBe(12);
   for (const label of labels) {
     await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label });
     await page.waitForTimeout(150);
