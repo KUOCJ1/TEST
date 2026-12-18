@@ -122,6 +122,6 @@ function PracticePanelInner({ offerFrom = null, compact = false }) {
 export default function PracticePanel(props) {
   const trial = useIsTrial();
   // 結果頁（有 offerFrom）已由「選一件事」的位置合併說明；這裡只在「我的學習」顯示。
-  if (trial) return props.offerFrom ? null : <TrialLock feature="practice" compact />;
+  if (trial) return props.offerFrom ? null : <TrialLock feature="practice" inline />;
   return <PracticePanelInner {...props} />;
 }

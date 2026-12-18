@@ -119,7 +119,20 @@ test('推廣連結 /start：直接到註冊畫面；註冊後是試用帳號（�
     await expect(main).toContainText('DISC');
     await expect(main).not.toContainText('九大構面');
     await page.goto('/360');
-    await expect(page.getByRole('region', { name: /360° 多元評測（試用帳號未開放）/ })).toBeVisible({ timeout: 20000 });
+    // 360° 頁：標題＋一行「加入班級後開放」（不再是一大塊鎖定卡）
+    const lock = page.getByRole('note', { name: /360° 多元評測（試用帳號未開放）/ });
+    await expect(lock).toBeVisible({ timeout: 20000 });
+    await expect(lock).toContainText('加入班級後開放');
+    await expect(page.getByRole('heading', { name: '360° 評測' })).toBeVisible();
+    // 「我的學習」：進行中目標在最上面，功能鎖只有一行小字
+    await page.goto('/learning');
+    await expect(page.getByRole('heading', { name: /進行中目標/ })).toBeVisible({ timeout: 20000 });
+    const practiceLock = page.getByRole('note', { name: /四週微練習（試用帳號未開放）/ });
+    await expect(practiceLock).toContainText('加入班級後開放');
+    expect((await practiceLock.boundingBox()).height).toBeLessThan(40); // 一行
+    const goalsY = (await page.getByRole('heading', { name: /進行中目標/ }).boundingBox()).y;
+    expect(goalsY).toBeLessThan(viewport.height * 0.75); // 進行中目標在第一屏
+    expect((await practiceLock.boundingBox()).y).toBeGreaterThan(goalsY); // 功能鎖在目標與清單之後
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await ctx.close();

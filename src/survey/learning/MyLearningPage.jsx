@@ -64,8 +64,6 @@ export default function MyLearningPage() {
 
       <ReflectionsPanel />
 
-      <PracticePanel />
-
       <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
         <h3 className="mb-4 flex items-center gap-1.5 text-base font-bold text-slate-700">
           <Target className="h-4 w-4 text-brass-500" /> 進行中目標（{inProgress.length}）
@@ -93,7 +91,7 @@ export default function MyLearningPage() {
         )}
       </section>
 
-      <section className="rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
+      <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
         <h3 className="mb-4 flex items-center gap-1.5 text-base font-bold text-slate-700">
           <BookOpen className="h-4 w-4 text-brass-500" /> 學習清單（未讀 {unread.length}）
         </h3>
@@ -141,6 +139,9 @@ export default function MyLearningPage() {
           </ul>
         )}
       </section>
+
+      {/* 四週微練習：進行中目標與學習清單之後（試用帳號只有一行「加入班級後開放」，不占第一屏）。 */}
+      <PracticePanel />
     </main>
   );
 }

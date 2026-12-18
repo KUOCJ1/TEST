@@ -25,9 +25,20 @@ const FEATURES = {
 
 const UNLOCK = '試用帳號目前開放 AI 職能與 DISC 評測。參加課程、透過教練提供的連結加入班級後，就能使用完整功能。';
 
-/** 整塊的鎖定說明卡。compact：放在報告或側欄裡的精簡版。 */
-export default function TrialLock({ feature, compact = false }) {
+/**
+ * 整塊的鎖定說明卡。compact：放在報告或側欄裡的精簡版。
+ * inline：一行淡色小字（「我的學習」與 360° 頁用，不占第一屏，新用戶先看到能用的東西）。
+ */
+export default function TrialLock({ feature, compact = false, inline = false }) {
   const f = FEATURES[feature] ?? { title: '完整版功能', body: '' };
+  if (inline) {
+    return (
+      <p role="note" aria-label={`${f.title}（試用帳號未開放）`} className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
+        <Lock className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+        <span>{f.title}・完整版功能，加入班級後開放</span>
+      </p>
+    );
+  }
   if (compact) {
     return (
       <div className="surface flex items-start gap-3 px-4 py-3" role="note" aria-label={`${f.title}（試用帳號未開放）`}>

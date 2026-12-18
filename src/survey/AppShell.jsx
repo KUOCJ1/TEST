@@ -224,7 +224,18 @@ function MultiRaterRoute({ user, refreshKey, onRateOthers }) {
   const { assessmentId = null } = useParams();
   // 試用帳號：360° 看得到介紹但不能用（伺服器也會擋）。
   const trial = useIsTrial();
-  if (trial) return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10"><TrialLock feature="360" /></main>;
+  // 試用帳號：360° 不能用，但不放一大塊鎖定卡——標題、一句說明、一行「加入班級後開放」。
+  if (trial) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <header>
+          <h2 className="text-2xl font-bold text-slate-900">360° 評測</h2>
+          <p className="mt-1 text-sm text-slate-500">邀請主管、同儕、部屬為你評分，比較自評與他評的落差，找出盲點與被低估的優勢。</p>
+        </header>
+        <TrialLock feature="360" inline />
+      </main>
+    );
+  }
   return (
     <MultiRaterHome
       key={`${refreshKey}-${assessmentId ?? ''}`}

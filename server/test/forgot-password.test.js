@@ -73,4 +73,58 @@ describe('忘記密碼', () => {
     if (prev.u) process.env.SMTP_USER = prev.u;
     if (prev.p) process.env.SMTP_PASS = prev.p;
   });
+
+  test('Google 帳號（沒有密碼）按忘記密碼：回應與一般帳號相同，但寄的是「請用 Google 登入」，沒有重設連結、也不留權杖', async () => {
+    const { db, sent, send } = await setup();
+    const out = await requestPasswordReset(db, 'g@b.co', { send, configured: true });
+    assert.equal(out.status, 'sent'); // 對外與一般帳號相同
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].subject, /Google/);
+    assert.match(sent[0].text, /使用 Google 帳號繼續/);
+    assert.doesNotMatch(sent[0].text, /\?reset=/);
+    const u = db.data.users.find((x) => x.email === 'g@b.co');
+    assert.equal(u.resetTokenHash, undefined);
+    assert.ok(u.resetSentAt); // 冷卻照常
+    assert.equal((await requestPasswordReset(db, 'g@b.co', { send, configured: true, now: Date.now() + 1000 })).status, 'skipped');
+  });
+
+  test('已登入的 Google 帳號按「設定密碼」：寄帶連結的信，點連結設定後可以用密碼登入；已有密碼的不能用這支', async () => {
+    const { db, sent, send } = await setup();
+    const out = await requestPasswordReset(db, 'g@b.co', { send, configured: true, purpose: 'set-password' });
+    assert.equal(out.status, 'sent');
+    assert.match(sent[0].subject, /設定/);
+    const token = /\?reset=([0-9a-f]+)/.exec(sent[0].text)[1];
+    const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
+    assert.equal((await request(app).post('/api/auth/reset-password').send({ token, newPassword: 'NewPass987x' })).status, 200);
+    assert.equal((await request(app).post('/api/auth/login').send({ email: 'g@b.co', password: 'NewPass987x' })).status, 200);
+    // 路由：需要登入；已經有密碼的回 400
+    assert.equal((await request(app).post('/api/auth/password/set-request')).status, 401);
+    const agent = request.agent(app);
+    await agent.post('/api/auth/login').send({ email: 'g@b.co', password: 'NewPass987x' });
+    const r = await agent.post('/api/auth/password/set-request');
+    assert.equal(r.status, 400);
+    assert.equal(r.body.code, 'HAS_PASSWORD');
+  });
+
+  test('沒有密碼的 Google 帳號：設定密碼的路由在沒有寄信服務時回 503 並提示聯絡信箱；變更密碼的說明不再要人找管理員', async () => {
+    const { db } = await setup();
+    const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
+    // 用 Google 登入拿到 session：直接簽 cookie 太繁，改由 token 驗證用的測試金鑰流程已在 google-login.test.js；這裡直接改 DB 並登入用密碼設定前的帳號
+    db.data.users.push({ id: randomUUID(), name: '乙', email: 'g2@b.co', role: 'user', passwordHash: null, googleSub: 'g2', emailVerifiedAt: new Date().toISOString(), createdAt: new Date().toISOString(), consent: { version: 'x' } });
+    const { signToken } = await import('../src/auth.js');
+    const u = db.data.users.find((x) => x.email === 'g2@b.co');
+    const cookie = `aiassess_token=${signToken({ sub: u.id, v: 0 }, 'test-secret-please-change')}`;
+    const prev = { h: process.env.SMTP_HOST, u: process.env.SMTP_USER, p: process.env.SMTP_PASS };
+    delete process.env.SMTP_HOST; delete process.env.SMTP_USER; delete process.env.SMTP_PASS;
+    const r = await request(app).post('/api/auth/password/set-request').set('Cookie', cookie);
+    assert.equal(r.status, 503);
+    assert.match(r.body.error, /info@rong-rise\.com/);
+    const change = await request(app).post('/api/auth/password').set('Cookie', cookie).send({ currentPassword: '', newPassword: 'NewPass987x' });
+    assert.equal(change.body.code, 'NO_PASSWORD');
+    assert.doesNotMatch(change.body.error, /管理員/);
+    assert.match(change.body.error, /設定密碼/);
+    if (prev.h) process.env.SMTP_HOST = prev.h;
+    if (prev.u) process.env.SMTP_USER = prev.u;
+    if (prev.p) process.env.SMTP_PASS = prev.p;
+  });
 });

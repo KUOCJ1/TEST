@@ -482,7 +482,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (weakNew) return res.status(400).json({ code: 'WEAK_PASSWORD', error: weakNew });
     // 改密碼要輸入目前密碼：被偷走的 session 不能拿這個端點無限次猜，同樣套用帳號鎖定。
     if (!req.user.passwordHash) {
-      return res.status(400).json({ code: 'NO_PASSWORD', error: '你是用 Google 登入，沒有設定密碼，之後繼續用 Google 登入即可。需要密碼登入時，請管理員產生重設密碼連結。' });
+      return res.status(400).json({ code: 'NO_PASSWORD', error: '你是用 Google 登入，還沒有設定密碼。要設定密碼，請到「個人設定 → 變更密碼」按「設定密碼」，我們會寄一封信給你。' });
     }
     const guardKey = `pw:${req.user.id}`;
     const lockedMs = loginGuard.lockedFor(guardKey);
@@ -565,6 +565,17 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     const out = await requestPasswordReset(db, email);
     if (out.status === 'mail_not_configured') return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '系統目前無法寄信，請寫信到 info@rong-rise.com 請我們協助重設。' });
     if (out.status === 'send_failed') return res.status(502).json({ code: 'MAIL_SEND_FAILED', error: '寄信失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    res.json({ ok: true });
+  }));
+
+  // Google 登入、還沒有密碼的人，在個人設定按「設定密碼」：寄帶連結的信到自己的 Email，點連結後自己設定（不必管理員幫忙）。
+  router.post('/auth/password/set-request', requireAuth, sensitiveLimiter, asyncHandler(async (req, res) => {
+    if (req.user.passwordHash) return res.status(400).json({ code: 'HAS_PASSWORD', error: '你已經有密碼了，要修改請用「變更密碼」。' });
+    const out = await requestPasswordReset(db, req.user.email, { purpose: 'set-password' });
+    if (out.status === 'mail_not_configured') return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '系統目前無法寄信，請寫信到 info@rong-rise.com 請我們協助設定密碼。' });
+    if (out.status === 'send_failed') return res.status(502).json({ code: 'MAIL_SEND_FAILED', error: '寄信失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    if (out.status === 'skipped') return res.status(429).json({ code: 'RESET_COOLDOWN', error: '剛寄出一封，請 1 分鐘後再試，也請檢查垃圾信件匣。' });
+    auditLog(req, 'request_set_password', {});
     res.json({ ok: true });
   }));
 

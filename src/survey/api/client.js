@@ -59,6 +59,7 @@ export const api = {
   updateProfile: (payload) => request('/auth/profile', { method: 'PATCH', body: payload }).then((d) => d.user),
   changePassword: (payload) => request('/auth/password', { method: 'POST', body: payload }),
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email } }),
+  requestSetPassword: () => request('/auth/password/set-request', { method: 'POST' }),
   resetPassword: (payload) => request('/auth/reset-password', { method: 'POST', body: payload }),
 
   assessments: () => request('/assessments').then((d) => d.assessments),

@@ -349,7 +349,7 @@ export default function ProfilePage() {
 
       <Card title="變更密碼">
         {user.hasPassword === false ? (
-          <p className="text-sm text-slate-500">你是用 Google 帳號登入，沒有設定密碼，之後繼續用 Google 登入即可。需要用密碼登入時，請管理員產生重設密碼連結。</p>
+          <SetPasswordPrompt email={user.email} />
         ) : (
         <div className="space-y-3">
           <div>
@@ -380,5 +380,35 @@ export default function ProfilePage() {
 
       <MyDataCard />
     </main>
+  );
+}
+
+/** Google 登入、還沒有密碼的帳號：寄一封信到自己的 Email，點信裡的連結自己設定密碼（不需要管理員）。 */
+export function SetPasswordPrompt({ email }) {
+  const [state, setState] = useState({ status: 'idle', message: '' });
+  const send = async () => {
+    setState({ status: 'busy', message: '' });
+    try {
+      await api.requestSetPassword();
+      setState({ status: 'sent', message: '' });
+    } catch (e) {
+      setState({ status: 'error', message: e.message || '寄送失敗，請稍後再試，或寫信到 info@rong-rise.com。' });
+    }
+  };
+  return (
+    <div className="space-y-3 text-sm text-slate-500">
+      <p>你是用 Google 帳號登入，目前沒有密碼，繼續用 Google 登入就可以。想同時能用 Email 和密碼登入，可以自己設定密碼：我們會寄一封信到 {email}，點信裡的連結就能設定。</p>
+      {state.status === 'sent' ? (
+        <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">已寄出，請到信箱點連結（1 小時內有效）。沒收到的話，檢查垃圾信件匣，或 1 分鐘後再按一次。</p>
+      ) : (
+        <button type="button" onClick={send} disabled={state.status === 'busy'} className="btn-primary min-h-[44px] disabled:opacity-50">
+          {state.status === 'busy' ? '寄送中…' : '設定密碼（寄信到我的 Email）'}
+        </button>
+      )}
+      {state.status === 'sent' && (
+        <button type="button" onClick={send} className="min-h-[44px] font-semibold text-ink-700 underline underline-offset-2">再寄一次</button>
+      )}
+      {state.status === 'error' && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-600">{state.message}</p>}
+    </div>
   );
 }

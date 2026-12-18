@@ -164,7 +164,7 @@ docs/                             規格、手冊、計畫
 - 註冊要勾同意隱私權政策（伺服器強制 `acceptPolicy: true`）；政策升版後既有使用者登入會先看到同意畫面。
 - 入班方式：邀請碼（`memberInvites`，10 碼、14 天、單次、綁定 Email）、QR 報到碼（`joinCode`）、教練發班級邀請（`groupInvites`，本人接受才入班）。
   **不依 Email 自動入班**（未驗證信箱可能被搶先註冊）。
-- 忘記密碼：管理員產生重設連結（`POST /api/admin/users/:id/reset-token`）；只有一位管理員時用 `server/scripts/reset-admin-password.mjs`（VPS 本機，先停服務）。
+- 忘記密碼：本人在登入頁按「忘記密碼」寄重設連結（`POST /api/auth/forgot-password`，需要 SMTP；Google 帳號改寄「請用 Google 登入」）；也可由管理員產生重設連結（`POST /api/admin/users/:id/reset-token`）；只有一位管理員時用 `server/scripts/reset-admin-password.mjs`（VPS 本機，先停服務）。
 - 自助下載與刪除：`/api/me/export`、`/api/me/deletion`（有等待期，期間只能做少數動作，到期永久刪除；他評去識別化保留）。
 
 ## 4. 資料模型
