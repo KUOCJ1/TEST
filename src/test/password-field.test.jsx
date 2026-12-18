@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
 import PasswordField from '../survey/auth/PasswordField';
 import { passwordChecks, passwordOk } from '../survey/auth/passwordRules';
-import { passwordProblem } from '../../server/src/auth.js';
+import { passwordProblem } from '../../server/src/lib/passwordPolicy.js';
 
 describe('密碼規則', () => {
   it('與伺服器的 passwordProblem 一致（長度、全同字元、等於 Email 帳號）', () => {

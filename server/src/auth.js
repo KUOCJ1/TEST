@@ -2,7 +2,10 @@ import bcrypt from 'bcryptjs';
 import { isProfileComplete, needsProfile } from './lib/profile.js';
 import jwt from 'jsonwebtoken';
 
-export const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH, passwordProblem } from './lib/passwordPolicy.js';
+
+// 規則本體在 lib/passwordPolicy.js（前端測試也用）；這裡維持原本的匯出位置。
+export { MIN_PASSWORD_LENGTH, passwordProblem };
 
 export function hashPassword(pw) {
   return bcrypt.hash(pw, 10);
@@ -25,25 +28,6 @@ export function verifyToken(token, secret) {
   } catch {
     return null;
   }
-}
-
-// 常見弱密碼（刻意只放最常被撞的一小批；長度夠但太好猜的密碼，在 8 碼底線之外多擋一道）。
-const COMMON_PASSWORDS = new Set([
-  'password', 'password1', 'password123', '12345678', '123456789', '1234567890', '11111111', '00000000', 'qwertyui', 'qwerty123',
-  'iloveyou', 'admin1234', 'admin123', 'letmein1', 'welcome1', 'abc12345', 'a1234567', 'aa123456', '88888888', '66666666',
-]);
-
-/**
- * 密碼太弱時回傳原因（給使用者看的一句話），沒問題回傳 null。
- * 規則：在最短長度之外，不能是常見弱密碼、全部同一個字元，或等於 Email 的帳號部分。
- */
-export function passwordProblem(password, email = '') {
-  const p = String(password ?? '');
-  const lower = p.toLowerCase();
-  if (COMMON_PASSWORDS.has(lower) || /^(.)\1+$/.test(p)) return '這個密碼太常見，很容易被猜到，請換一個';
-  const local = String(email).trim().toLowerCase().split('@')[0];
-  if (local && local.length >= 4 && lower === local) return '密碼不能和 Email 的帳號部分相同';
-  return null;
 }
 
 /** 與前端一致的註冊驗證；不通過時 throw Error(message)。 */
