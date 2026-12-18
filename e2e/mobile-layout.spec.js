@@ -70,9 +70,12 @@ async function newLearner(browser, name, { submit = true } = {}) {
 
 test('訪客：首頁與登入頁不水平溢出', async ({ page }) => {
   await page.goto('/welcome');
-  await expect(page.getByRole('button', { name: '登入平台' }).first()).toBeVisible({ timeout: 20000 });
+  // 手機首頁的入口是底部固定的「登入／開始使用」（頂部只留漢堡選單，不重複放「登入平台」）。
+  const bar = page.getByRole('region', { name: '登入或開始使用' });
+  await expect(bar).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '登入平台' })).toBeHidden();
   await expectNoHorizontalOverflow(page, '公開首頁');
-  await page.getByRole('button', { name: '登入平台' }).first().click();
+  await bar.getByRole('button', { name: '登入' }).click();
   await expect(page.getByPlaceholder('you@example.com')).toBeVisible();
   await expectNoHorizontalOverflow(page, '登入頁');
   await expectMinHeight(page.getByRole('button', { name: '登入帳號' }), '登入帳號按鈕');

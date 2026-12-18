@@ -80,7 +80,7 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
 
   return (
     <div className={`min-h-screen bg-paper-100 font-sans text-ink-700 ${loggedIn ? '' : 'pb-24 md:pb-0'}`}>
-      <MarketingNav loggedIn={loggedIn} onEnter={onEnter} />
+      <MarketingNav loggedIn={loggedIn} onEnter={onEnter} enterOnMobile={false} />
 
       {/* Hero — 報告式排版：左文右數據欄 */}
       <section className="px-6 pt-10 pb-4 sm:pt-20">

@@ -7,8 +7,10 @@ import { MARKETING_LINKS } from './links';
  * 讓 /about、/how-it-works、/showcase、/faq 之間可以互相跳轉。
  * 手機（md 以下）有漢堡選單（Sprint 53-B）：原本窄螢幕完全沒有導覽連結。
  * `onEnter(mode)`：'login'＝登入平台、'register'＝開始使用。
+ * `enterOnMobile={false}`：手機不顯示頂部的「登入平台」（首頁底部已有固定的登入／開始使用，小螢幕不重複）；
+ * 沒有底部按鈕的其他行銷頁維持顯示，選單裡也有登入／開始使用。
  */
-export default function MarketingNav({ loggedIn = false, onEnter }) {
+export default function MarketingNav({ loggedIn = false, onEnter, enterOnMobile = true }) {
   // 選單記著「在哪個網址打開的」：換頁後自然收起，不必在 effect 裡重設狀態。
   const { pathname } = useLocation();
   const [openAt, setOpenAt] = useState(null);
@@ -56,7 +58,7 @@ export default function MarketingNav({ loggedIn = false, onEnter }) {
               前往我的評量
             </Link>
           ) : (
-            <button type="button" onClick={() => onEnter?.('login')} className="btn-primary shrink-0 px-5 py-2 text-sm">
+            <button type="button" onClick={() => onEnter?.('login')} className={`btn-primary shrink-0 px-5 py-2 text-sm ${enterOnMobile ? '' : 'hidden md:inline-flex'}`}>
               登入平台
             </button>
           )}

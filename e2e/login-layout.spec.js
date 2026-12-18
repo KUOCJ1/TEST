@@ -46,6 +46,8 @@ test('手機 375：首頁有漢堡選單（四個導覽連結）、固定的登�
   });
   for (const l of lines.lines) expect(l.replace(/[，。\s]/g, '').length, `標題行「${l}」`).toBeGreaterThanOrEqual(3);
 
+  // 頂部只留漢堡選單：「登入平台」不重複（底部固定列已有登入／開始使用）
+  await expect(page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '登入平台' })).toBeHidden();
   // 漢堡選單
   const menuBtn = page.getByRole('button', { name: '開啟選單' });
   await minHeight(menuBtn, '漢堡按鈕');
