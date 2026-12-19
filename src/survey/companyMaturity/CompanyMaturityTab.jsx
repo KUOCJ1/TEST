@@ -108,15 +108,15 @@ function PrepSheet({ id, onBack }) {
   );
 }
 
-function ResponseList({ contactsOnly, onOpen }) {
+function ResponseList({ contactsOnly, onOpen, showTest = false }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
-    (contactsOnly ? api.adminCompanyMaturityContacts() : api.adminCompanyMaturityResponses()).then((x) => alive && setRows(x)).catch((e) => alive && setError(e.message || '載入失敗'));
+    (contactsOnly ? api.adminCompanyMaturityContacts(showTest) : api.adminCompanyMaturityResponses(showTest)).then((x) => alive && setRows(x)).catch((e) => alive && setError(e.message || '載入失敗'));
     return () => { alive = false; };
-  }, [contactsOnly]);
+  }, [contactsOnly, showTest]);
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500">載入中…</p>;
   const remove = async (r) => {
@@ -135,7 +135,7 @@ function ResponseList({ contactsOnly, onOpen }) {
           {rows.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <div className="min-w-0">
-                <p className="font-semibold text-slate-900">{r.company || '（未填公司）'}・{r.name}<span className="ml-2 font-normal text-slate-500">{r.title}</span></p>
+                <p className="font-semibold text-slate-900">{r.company || '（未填公司）'}・{r.name}<span className="ml-2 font-normal text-slate-500">{r.title}</span>{r.isTest && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">測試資料</span>}</p>
                 <p className="text-slate-600">{formatDate(r.submittedAt)}・{r.version === 'starter' ? '起步版' : '完整版'}・{r.total}/{r.max}・{r.stage.label}{r.stage.sub ? `（${r.stage.sub}）` : ''}・{r.headcount}・{r.industry}</p>
                 <p className="text-xs text-slate-500">{r.consentContact ? '同意預約' : '先看報告'}{r.flagCount ? `・一致性旗標 ${r.flagCount}` : ''}</p>
               </div>
@@ -200,7 +200,7 @@ function AdminGuide() {
   );
 }
 
-export default function CompanyMaturityTab() {
+export default function CompanyMaturityTab({ showTest = false }) {
   const [view, setView] = useState('responses');
   const [sheetId, setSheetId] = useState(null);
   if (sheetId) return <PrepSheet id={sheetId} onBack={() => setSheetId(null)} />;
@@ -211,8 +211,8 @@ export default function CompanyMaturityTab() {
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold ${view === id ? 'bg-ink-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>{label}</button>
         ))}
       </div>
-      {view === 'responses' && <ResponseList key="all" onOpen={setSheetId} />}
-      {view === 'contacts' && <ResponseList key="contacts" contactsOnly onOpen={setSheetId} />}
+      {view === 'responses' && <ResponseList key={`all-${showTest}`} showTest={showTest} onOpen={setSheetId} />}
+      {view === 'contacts' && <ResponseList key={`contacts-${showTest}`} showTest={showTest} contactsOnly onOpen={setSheetId} />}
       {view === 'settings' && <SettingsEditor />}
       {view === 'guide' && <AdminGuide />}
     </section>

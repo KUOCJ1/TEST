@@ -1,3 +1,4 @@
+import { possibleDuplicates } from '../lib/testData.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { publicUser } from '../auth.js';
@@ -209,7 +210,10 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   router.get('/overview', (_req, res) => {
     res.json({
       // 管理員看得到會員資料（公司、職稱等）；教練的成員清單用 publicUser，看不到。
-      users: db.data.users.map((u) => ({ ...publicUser(u), profile: u.profile ?? null, googleLinked: Boolean(u.googleSub) })),
+      users: (() => {
+        const dup = possibleDuplicates(db.data.users);
+        return db.data.users.map((u) => ({ ...publicUser(u), profile: u.profile ?? null, googleLinked: Boolean(u.googleSub), isTest: u.isTest === true, possibleDuplicate: dup.has(u.id) }));
+      })(),
       // 嚴格隱私題庫（領導力羅盤）的他評同樣去識別化：管理員要還原評分者身分，
       // 只能走 /submissions/ratee/:id?deanonymize=1&reason=…（要填理由並留稽核）。
       submissions: stripRaterDetails(db.data.submissions.map((s) => ({
@@ -324,6 +328,18 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     db.persist();
     auditLog(req, 'end_trial', { targetUserId: user.id });
     res.json({ user: publicUser(user) });
+  });
+
+  // 手動標記／取消「測試資料」（A5）：只影響統計與名單的預設顯示，不刪任何資料。
+  router.patch('/users/:id/test', (req, res) => {
+    if (typeof req.body?.isTest !== 'boolean') return res.status(400).json({ error: 'isTest 必須是 true 或 false' });
+    const user = db.data.users.find((u) => u.id === req.params.id);
+    if (!user) return res.status(404).json({ error: '使用者不存在' });
+    user.isTest = req.body.isTest;
+    for (const r of db.data.companyMaturityResponses ?? []) if (r.userId === user.id) r.isTest = req.body.isTest;
+    db.persist();
+    auditLog(req, 'mark_test_user', { targetUserId: user.id, isTest: user.isTest });
+    res.json({ user: { id: user.id, isTest: user.isTest } });
   });
 
   router.patch('/users/:id/disabled', (req, res) => {

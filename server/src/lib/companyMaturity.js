@@ -440,6 +440,7 @@ export function listRow(response, user, settings) {
     stage: score.stage,
     flagCount: consistencyFlags(draft, settings).length,
     consentContact: response.n.n6 === true,
+    isTest: response.isTest === true,
   };
 }
 

@@ -1,3 +1,4 @@
+import { markTestData } from './lib/testData.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
@@ -48,6 +49,8 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
 
   // 題庫下架（lib/retired.js）：依 RETIRED_ASSESSMENT_IDS 標記並停用，資料保留。
   syncRetiredAssessments(db);
+  // 測試資料隔離（lib/testData.js）：舊資料依規則回填 isTest 標記（只補沒有標記的，不刪任何資料）。
+  markTestData(db);
   const app = express();
 
   // 本站架構為 Traefik → Nginx → 這支 Express（VPS 上兩層反向代理，皆走 loopback，

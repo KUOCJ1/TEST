@@ -64,13 +64,21 @@ export default function AdminDashboard() {
     return () => { active = false; };
   }, []);
 
-  const submissions = useMemo(() => overview?.submissions ?? [], [overview]);
-  const users = useMemo(() => overview?.users ?? [], [overview]);
+  // 測試資料隔離（A5）：預設不含測試帳號與他們的作答；統計、名單、漏斗數字都用這份。
+  const [showTest, setShowTest] = useState(false);
+  const allUsers = useMemo(() => overview?.users ?? [], [overview]);
+  const testIds = useMemo(() => new Set(allUsers.filter((u) => u.isTest).map((u) => u.id)), [allUsers]);
+  const users = useMemo(() => (showTest ? allUsers : allUsers.filter((u) => !u.isTest)), [allUsers, showTest]);
+  const submissions = useMemo(() => {
+    const all = overview?.submissions ?? [];
+    return showTest ? all : all.filter((s) => !testIds.has(s.userId) && !testIds.has(s.rateeId));
+  }, [overview, showTest, testIds]);
+  const testCount = testIds.size;
 
   const handleUserChanged = (updated) => {
     setOverview((prev) => ({
       ...prev,
-      users: prev.users.map((x) => (x.id === updated.id ? updated : x)),
+      users: prev.users.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)),
     }));
   };
 
@@ -140,6 +148,13 @@ export default function AdminDashboard() {
           以每位填答者「最新一筆」作答為母體，依題庫分別彙整能力落點。
         </p>
       </header>
+
+      {['analytics', 'users', 'leads', 'companyMaturity'].includes(tab) && (
+        <label className="mb-4 flex min-h-[44px] w-fit cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} className="h-4 w-4" />
+          顯示測試資料{testCount > 0 ? `（${testCount} 個測試帳號；預設不計入統計與名單）` : '（目前沒有標記的測試帳號）'}
+        </label>
+      )}
 
       {isVersionMismatch(FRONTEND_BUILD, backendVersion) && (
         <p role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -233,8 +248,8 @@ export default function AdminDashboard() {
       {tab === 'groups' && (
         <GroupsTab groups={adminGroups} users={users} onGroupUpdated={handleGroupUpdated} />
       )}
-      {tab === 'leads' && <CampaignLeadsTab />}
-      {tab === 'companyMaturity' && <CompanyMaturityTab />}
+      {tab === 'leads' && <CampaignLeadsTab showTest={showTest} />}
+      {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
       {tab === 'content' && <ContentEditorTab />}
       {tab === 'reveal' && <RaterRevealTab users={users} />}

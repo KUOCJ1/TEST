@@ -86,6 +86,7 @@ export function createCompanyMaturityRouter({ db, requireAuth }) {
     const settings = getSettings(db);
     const user = userOf(db, req.user.id);
     const score = scoreResponse(rec, settings);
+    if (user?.isTest === true) rec.isTest = true; // 測試資料隔離：跟著帳號
     rec.status = 'submitted';
     rec.submittedAt = new Date().toISOString();
     rec.policyVersion = POLICY_VERSION;
@@ -111,16 +112,19 @@ export function createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin
   const submitted = () => (db.data.companyMaturityResponses ?? []).filter((r) => r.status === 'submitted');
   const audit = (req, action, extra) => auditLog(req, action, extra);
 
+  // 預設不含測試資料；?includeTest=1 才一起列出（每列帶 isTest，前端可標示）。
+  const visibleTo = (req) => (r) => req.query.includeTest === '1' || r.isTest !== true;
+
   router.get('/company-maturity/responses', (req, res) => {
     const settings = getSettings(db);
-    const rows = submitted().sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
+    const rows = submitted().filter(visibleTo(req)).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
     res.json({ responses: rows });
   });
 
   // 顧問聯繫名單：只有勾了 N6 的人。
-  router.get('/company-maturity/contacts', (_req, res) => {
+  router.get('/company-maturity/contacts', (req, res) => {
     const settings = getSettings(db);
-    const rows = submitted().filter((r) => r.n?.n6 === true).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
+    const rows = submitted().filter(visibleTo(req)).filter((r) => r.n?.n6 === true).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).map((r) => listRow(r, userOf(db, r.userId), settings));
     res.json({ contacts: rows });
   });
 

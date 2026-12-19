@@ -1,3 +1,4 @@
+import { looksLikeTest, testKeyOk } from '../lib/testData.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
@@ -147,6 +148,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       createdAt: new Date().toISOString(),
       consent: { version: POLICY_VERSION, acceptedAt: new Date().toISOString() },
     };
+    if (looksLikeTest(user) || testKeyOk(req.body?.testKey)) user.isTest = true; // 測試資料隔離（lib/testData.js）
     // 會員資料（Sprint 52）：註冊表單一起填；沒帶或不完整時，第一次登入會被要求補完（伺服器強制）。
     const prof = sanitizeProfile({ ...req.body, ...(req.body?.profile ?? {}) });
     if (prof.profile && Object.keys(prof.profile).length) {
@@ -412,6 +414,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
         user.profile = prof.profile;
         if (isProfileComplete(user)) user.profile.completedAt = user.createdAt;
       }
+      if (looksLikeTest(user)) user.isTest = true;
       db.data.users.push(user);
       created = true;
     }

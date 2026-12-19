@@ -112,8 +112,8 @@ export const api = {
   saveCompanyMaturityDraft: (body) => request('/company-maturity/draft', { method: 'PUT', body }),
   submitCompanyMaturity: (version) => request('/company-maturity/submit', { method: 'POST', body: { version } }).then((d) => d.report),
   companyMaturityResult: (id) => request(`/company-maturity/results/${encodeURIComponent(id)}`).then((d) => d.report),
-  adminCompanyMaturityResponses: () => request('/admin/company-maturity/responses').then((d) => d.responses ?? []),
-  adminCompanyMaturityContacts: () => request('/admin/company-maturity/contacts').then((d) => d.contacts ?? []),
+  adminCompanyMaturityResponses: (includeTest = false) => request(`/admin/company-maturity/responses${includeTest ? '?includeTest=1' : ''}`).then((d) => d.responses ?? []),
+  adminCompanyMaturityContacts: (includeTest = false) => request(`/admin/company-maturity/contacts${includeTest ? '?includeTest=1' : ''}`).then((d) => d.contacts ?? []),
   adminCompanyMaturitySheet: (id) => request(`/admin/company-maturity/responses/${encodeURIComponent(id)}`).then((d) => d.sheet),
   adminDeleteCompanyMaturity: (id) => request(`/admin/company-maturity/responses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   adminCompanyMaturityConfig: () => request('/admin/company-maturity/config'),
@@ -149,6 +149,7 @@ export const api = {
   adminOverview: () => request('/admin/overview'),
   health: () => request('/health'),
   adminSystemStatus: () => request('/admin/system-status'),
+  adminMarkTestUser: (id, isTest) => request(`/admin/users/${id}/test`, { method: 'PATCH', body: { isTest } }),
   adminArchivedGroups: () => request('/admin/archived-groups').then((d) => d.groups ?? []),
   adminTestAi: () => request('/admin/ai-status/test', { method: 'POST' }),
   // 稽核紀錄（只讀）與管理員還原嚴格隱私題庫的評分者身分（要填理由，會寫入稽核紀錄）。

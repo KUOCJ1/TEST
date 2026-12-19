@@ -6,7 +6,7 @@ import { formatDate, toDateInputValue } from '../utils/format';
 import { useConfirm } from '../components/useConfirm';
 
 // 行銷活動名單（中小企業 AI 成熟度快速評估，/ai-check）。只有管理員看得到。
-export default function CampaignLeadsTab() {
+export default function CampaignLeadsTab({ showTest = false }) {
   const confirm = useConfirm();
   const [leads, setLeads] = useState(null);
   const [error, setError] = useState('');
@@ -18,7 +18,9 @@ export default function CampaignLeadsTab() {
   }, []);
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!leads) return <p className="text-sm text-slate-500">載入中…</p>;
-  const shown = filter === 'all' ? leads : leads.filter((l) => l.status === filter);
+  // 測試資料（isTest）預設不計入名單與數字；管理後台上方的「顯示測試資料」打開才一起列出。
+  const real = showTest ? leads : leads.filter((l) => !l.isTest);
+  const shown = filter === 'all' ? real : real.filter((l) => l.status === filter);
   const update = async (id, body) => {
     const lead = await api.updateCampaignLead(id, body);
     setLeads((xs) => xs.map((x) => (x.id === id ? lead : x)));
@@ -31,7 +33,7 @@ export default function CampaignLeadsTab() {
   return (
     <section aria-label="活動名單" className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm">共 {leads.length} 筆{Object.entries(STATUS).map(([k, v]) => `・${v} ${leads.filter((l) => l.status === k).length}`).join('')}</p>
+        <p className="text-sm">共 {real.length} 筆{Object.entries(STATUS).map(([k, v]) => `・${v} ${real.filter((l) => l.status === k).length}`).join('')}{!showTest && leads.length > real.length ? `（另有 ${leads.length - real.length} 筆測試資料未計入）` : ''}</p>
         <select aria-label="依狀態篩選" value={filter} onChange={(e) => setFilter(e.target.value)} className="input w-auto text-sm">
           <option value="all">全部</option>
           {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -44,7 +46,7 @@ export default function CampaignLeadsTab() {
           {shown.map((l) => (
             <li key={l.id} className="surface rounded-xl px-4 py-3 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-semibold">{l.contact.company}・{l.contact.name}（{l.contact.title}）</p>
+                <p className="font-semibold">{l.contact.company}・{l.contact.name}（{l.contact.title}）{l.isTest && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">測試資料</span>}</p>
                 <span className="text-xs text-slate-500">{formatDate(l.createdAt)}</span>
               </div>
               <p className="mt-1">{l.contact.size}・{l.contact.email}・{l.contact.phone}{l.contact.industry ? `・${l.contact.industry}` : ''}</p>
@@ -56,6 +58,7 @@ export default function CampaignLeadsTab() {
                   {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
                 <input aria-label={`${l.contact.company} 的備註`} defaultValue={l.note ?? ''} onBlur={(e) => { if (e.target.value !== (l.note ?? '')) update(l.id, { note: e.target.value }); }} placeholder="備註（例如預約時間）" className="input min-w-0 flex-1 text-sm" />
+                <button type="button" onClick={() => update(l.id, { isTest: !l.isTest })} className="text-xs font-semibold text-slate-600 hover:underline">{l.isTest ? '取消測試標記' : '標記為測試'}</button>
                 <button type="button" onClick={() => remove(l)} className="text-xs font-semibold text-red-700 hover:underline">刪除</button>
               </div>
             </li>

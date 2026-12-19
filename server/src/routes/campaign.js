@@ -58,7 +58,8 @@ export function createCampaignAdminRouter({ db, requireAuth, requireAdmin }) {
   router.patch('/campaign-leads/:id', (req, res) => {
     const lead = (db.data.campaignLeads ?? []).find((l) => l.id === req.params.id);
     if (!lead) return res.status(404).json({ error: '找不到這筆名單' });
-    const { status, note } = req.body ?? {};
+    const { status, note, isTest } = req.body ?? {};
+    if (typeof isTest === 'boolean') lead.isTest = isTest; // 手動標記或取消「測試資料」
     if (status !== undefined) {
       if (!LEAD_STATUSES.includes(status)) return res.status(400).json({ error: '狀態不正確' });
       lead.status = status;

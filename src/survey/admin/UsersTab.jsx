@@ -235,6 +235,8 @@ export default function UsersTab({ users, onUserChanged }) {
                       </span>
                       {u.disabled && <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">已停用</span>}
                       {u.trial && <span className="inline-block rounded-full bg-brass-50 px-2.5 py-0.5 text-xs font-semibold text-brass-600">試用</span>}
+                      {u.isTest && <span className="inline-block rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">測試資料</span>}
+                      {u.possibleDuplicate && <span title="有同名帳號，且其中一個是 placeholder 網域；不會自動合併或刪除" className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">可能重複帳號</span>}
                     </p>
                     <p className="truncate text-sm text-slate-500 sm:hidden">{u.email}</p>
                   </div>
@@ -260,6 +262,9 @@ export default function UsersTab({ users, onUserChanged }) {
                       aria-label={`${u.disabled ? '重新啟用' : '停用'} ${u.name}`}
                     >
                       {u.disabled ? '重新啟用' : '停用'}
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => run(u, async () => { await api.adminMarkTestUser(u.id, !u.isTest); return { ...u, isTest: !u.isTest }; }, u.isTest ? `已取消 ${u.name} 的測試標記` : `已把 ${u.name} 標記為測試資料`)} className="btn-secondary btn-sm whitespace-nowrap" aria-label={`${u.isTest ? '取消測試標記' : '標記為測試資料'} ${u.name}`}>
+                      {u.isTest ? '取消測試標記' : '標記為測試'}
                     </button>
                     {u.trial && (
                       <button

@@ -6,6 +6,7 @@
 //
 // 題目結構（題號 → 面向）與等級門檻在這裡；題目文字在前端 src/survey/data/aiMaturity.js。
 // 兩邊的一致性由 src/test/ai-maturity.test.jsx 檢查，改一邊要改另一邊。
+import { looksLikeTest, looksLikeTestName, testKeyOk } from './testData.js';
 import { randomUUID } from 'node:crypto';
 import { isMailConfigured, sendMail, appBaseUrl } from './mailer.js';
 
@@ -70,6 +71,7 @@ export function createLead(db, body, { policyVersion, now = Date.now() } = {}) {
     source: sourceOf(body?.source),
     status: 'new',
   };
+  if (looksLikeTest(c.contact) || looksLikeTestName(c.contact?.company) || testKeyOk(body?.testKey)) lead.isTest = true; // 測試資料隔離
   (db.data.campaignLeads ??= []).push(lead);
   db.persist();
   return { ok: true, lead };
