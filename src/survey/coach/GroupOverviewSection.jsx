@@ -1,3 +1,4 @@
+import { coachingLine } from '../utils/groupSummary.js';
 import { OTHERS_BELOW_MIN_TEXT } from '../utils/privacyThreshold.js';
 import { useState } from 'react';
 import { AlertTriangle, Eye, FileText, Plus, X } from 'lucide-react';
@@ -122,7 +123,7 @@ function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTota
 
 export default function GroupOverviewSection({
   group, members, groupStats, memberRows, strongestWeakest, commentedCount,
-  submissions, onGroupUpdated, showToast, confirm, onOpenMember, pendingInviteCount = 0, sharedGoals = [], goalSummary = null, mailConfigured = false, warnings = [],
+  submissions, onGroupUpdated, showToast, confirm, onOpenMember, pendingInviteCount = 0, sharedGoals = [], goalSummary = null, coachingSummary = null, mailConfigured = false, warnings = [],
 }) {
   const has360 = memberRows.some((r) => r.others);
   const mobile = useIsMobile();
@@ -390,6 +391,12 @@ export default function GroupOverviewSection({
 
       <ThreeSixtyCoveragePanel group={group} memberRows={memberRows} mailConfigured={mailConfigured} showToast={showToast} />
       <GoalActivityPanel group={group} summary={goalSummary} mailConfigured={mailConfigured} showToast={showToast} />
+      {coachingSummary?.sessions > 0 && (
+        <section aria-label="教練會談彙總" className="mt-4 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200">
+          <h3 className="text-sm font-bold text-slate-700">教練會談</h3>
+          <p className="mt-1 text-sm text-slate-600">{coachingLine(coachingSummary)}</p>
+        </section>
+      )}
       <SharedGoalsPanel goals={sharedGoals} />
 
       {/* 班級整體評語（教練撰寫，學員在分析頁看得到）：預設收起，標題列顯示有沒有寫過。 */}

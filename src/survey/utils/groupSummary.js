@@ -46,6 +46,11 @@ export function buildPrePostChapter(prepost) {
 
 // 教練會談的彙總（Sprint 40）：只有場次、繳交率與會談回饋平均（≥3 份才有平均），沒有姓名與內容。
 export function coachingLine(c) {
+  // 隱私門檻（A1）：參與人次少於 MIN_GROUP，繳交率與回饋就等於個人的行為，只給場次。
+  if ((c.assigned ?? 0) < MIN_GROUP) {
+    const k = [c.oneOnOne ? `一對一 ${c.oneOnOne} 場` : '', c.team ? `團隊 ${c.team} 場` : ''].filter(Boolean).join('、');
+    return `共 ${c.sessions} 場（${k}）；參與人次少於 ${MIN_GROUP}，為保護個人資料不顯示繳交率與回饋。`;
+  }
   const kinds = [c.oneOnOne ? `一對一 ${c.oneOnOne} 場` : '', c.team ? `團隊 ${c.team} 場` : ''].filter(Boolean).join('、');
   return `共 ${c.sessions} 場（${kinds}），會後反思繳交 ${c.submitted}／${c.assigned} 份（${c.rate ?? 0}%）`
     + (c.avgRating != null ? `，學員對會談的回饋平均 ${c.avgRating}／5（${c.ratingCount} 份）。` : '。');

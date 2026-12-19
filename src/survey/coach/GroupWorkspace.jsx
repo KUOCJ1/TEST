@@ -83,8 +83,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
     setError('');
     setCommentPatch({});
     try {
-      const { group, submissions: subs, members, invites, memberInvites, mailConfigured, sharedGoals, goalSummary, warnings } = await api.getGroup(id);
-      setGroupDetail({ group, warnings: warnings ?? [], submissions: subs, members: members ?? [], invites: invites ?? [], memberInvites: memberInvites ?? [], mailConfigured: Boolean(mailConfigured), sharedGoals: sharedGoals ?? [], goalSummary: goalSummary ?? null });
+      const { group, submissions: subs, members, invites, memberInvites, mailConfigured, sharedGoals, goalSummary, coachingSummary, warnings } = await api.getGroup(id);
+      setGroupDetail({ group, warnings: warnings ?? [], submissions: subs, members: members ?? [], invites: invites ?? [], memberInvites: memberInvites ?? [], mailConfigured: Boolean(mailConfigured), sharedGoals: sharedGoals ?? [], goalSummary: goalSummary ?? null, coachingSummary: coachingSummary ?? null });
     } catch (e) {
       setError(e.message || '載入失敗');
     }
@@ -128,8 +128,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const refreshSubmissions = async () => {
     if (!selectedGroupId) return;
     try {
-      const { submissions: subs, members, invites, memberInvites, mailConfigured, sharedGoals, goalSummary, warnings } = await api.getGroup(selectedGroupId);
-      setGroupDetail((prev) => (prev ? { ...prev, warnings: warnings ?? [], submissions: subs, members: members ?? prev.members, invites: invites ?? [], memberInvites: memberInvites ?? [], mailConfigured: Boolean(mailConfigured), sharedGoals: sharedGoals ?? [], goalSummary: goalSummary ?? null } : prev));
+      const { submissions: subs, members, invites, memberInvites, mailConfigured, sharedGoals, goalSummary, coachingSummary, warnings } = await api.getGroup(selectedGroupId);
+      setGroupDetail((prev) => (prev ? { ...prev, warnings: warnings ?? [], submissions: subs, members: members ?? prev.members, invites: invites ?? [], memberInvites: memberInvites ?? [], mailConfigured: Boolean(mailConfigured), sharedGoals: sharedGoals ?? [], goalSummary: goalSummary ?? null, coachingSummary: coachingSummary ?? null } : prev));
       setCommentPatch({});
     } catch {
       // 靜默失敗即可：使用者仍看得到已儲存的名單，只是分析要等下次重新整理。
@@ -303,7 +303,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 pendingInviteCount={(groupDetail.memberInvites ?? []).filter((i) => i.state === 'invited').length}
                 sharedGoals={groupDetail.sharedGoals ?? []}
                 goalSummary={groupDetail.goalSummary ?? null}
-          coachingSummary={groupDetail.coachingSummary ?? null}
+                coachingSummary={groupDetail.coachingSummary ?? null}
                 mailConfigured={groupDetail.mailConfigured ?? false}
                 warnings={groupDetail.warnings ?? []}
               />
@@ -385,6 +385,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           submissions={selfSubs}
           users={users}
           goalSummary={groupDetail.goalSummary ?? null}
+          coachingSummary={groupDetail.coachingSummary ?? null}
           onClose={() => setShowGroupReport(false)}
         />
       )}

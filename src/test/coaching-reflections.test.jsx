@@ -86,6 +86,8 @@ describe('教練：會談分頁', () => {
 describe('班級報告的會談彙總文字', () => {
   it('有平均才說平均；沒有姓名', () => {
     expect(coachingLine({ sessions: 3, oneOnOne: 2, team: 1, assigned: 10, submitted: 8, rate: 80, avgRating: 4.2, ratingCount: 8 })).toBe('共 3 場（一對一 2 場、團隊 1 場），會後反思繳交 8／10 份（80%），學員對會談的回饋平均 4.2／5（8 份）。');
-    expect(coachingLine({ sessions: 1, oneOnOne: 1, team: 0, assigned: 1, submitted: 1, rate: 100, avgRating: null, ratingCount: 1 })).toBe('共 1 場（一對一 1 場），會後反思繳交 1／1 份（100%）。');
+    // 參與人次少於門檻（A1）：繳交率與回饋等於個人的行為，只給場次。
+    expect(coachingLine({ sessions: 1, oneOnOne: 1, team: 0, assigned: 1, submitted: 1, rate: 100, avgRating: null, ratingCount: 1 })).toBe('共 1 場（一對一 1 場）；參與人次少於 3，為保護個人資料不顯示繳交率與回饋。');
+    expect(coachingLine({ sessions: 1, oneOnOne: 1, team: 0, assigned: 3, submitted: 1, rate: 33, avgRating: null, ratingCount: 1 })).toBe('共 1 場（一對一 1 場），會後反思繳交 1／3 份（33%）。');
   });
 });
