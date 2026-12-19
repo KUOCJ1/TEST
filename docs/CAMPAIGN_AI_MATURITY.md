@@ -76,3 +76,9 @@ function doPost(e) {
 題目、面向說明、建議與等級說明都在 `src/survey/data/aiMaturity.js`，改文字不用改伺服器。
 **題號、面向、等級門檻**（平均 <2 觀望期、2–2.9 試用期、3–3.9 導入期、≥4 擴展期）在 `server/src/lib/aiMaturityItems.js`，
 兩邊要一致（`src/test/ai-maturity.test.jsx` 會擋）。
+
+## 程式備忘（原 CLAUDE.md，2026-12-17）
+
+- 公開頁 `/ai-check`（`marketing/AiMaturityPage.jsx`，在 `App.jsx` 的 `MARKETING_PATHS`）：免註冊作答 → 簡要結果 → 留資料 → 完整報告＋預約諮詢；報告連結 `?report=<id>`。
+- 題號／面向／門檻在 `server/src/lib/aiMaturityItems.js`（純模組，前端測試會 import），題目文字在 `src/survey/data/aiMaturity.js`，兩邊一致由 `src/test/ai-maturity.test.jsx` 擋。伺服器送出時自己重算結果。
+- 名單集合 `campaignLeads`（不連結帳號，保存 2 年由 `sweepStaleRecords` 清）；公開端點 `/api/public/ai-maturity/*`（有 rate limit 與機器人陷阱），管理端 `/api/admin/campaign-leads`。新名單寄通知（`CAMPAIGN_NOTIFY_EMAIL`）、寄報告給填答者、可選 webhook（`CAMPAIGN_WEBHOOK_URL`）。匯出 CSV 要用 `csvSafe` 防公式注入（名單來自公開表單）。對象是企業主，稱呼用「您」。

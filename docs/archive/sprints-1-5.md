@@ -169,7 +169,7 @@
 5. 匯出班級 CSV → 檔案可開啟、欄位正確，且不再匯入 `xlsx` 套件。
 
 ### 風險
-- 成效報告的「配對樣本」邏輯要與 `groupId` 歸屬規則（見 `CLAUDE.md` 班級管理章節）一致，舊資料 `groupId=null` 的相容邏輯需一併考慮。
+- 成效報告的「配對樣本」邏輯要與 `groupId` 歸屬規則（見 `docs/PLATFORM_MANUAL.md` 第 9 節）一致，舊資料 `groupId=null` 的相容邏輯需一併考慮。
 
 ---
 

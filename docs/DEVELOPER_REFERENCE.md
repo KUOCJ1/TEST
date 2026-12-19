@@ -380,7 +380,7 @@ docs/                             規格、手冊、計畫
   匯錯了用「移除已匯入的作答」（先預覽再確認）。驗證在 `admin/batchValidation.js`。
 - **課後問卷**（`classOnly`）：提交寫 `surveyGroupId` 而非 `groupId`；結果與標準答案只在伺服器（`lib/courseSurvey.js`）；
   30／60 天追蹤信只寄給同意者（`lib/courseFollowUp.js`）。
-- **學員端延伸**：報告一分鐘版、四週微練習、發展目標與提醒、成長時間軸、複測前回顧（細節見 `CLAUDE.md`）。
+- **學員端延伸**：報告一分鐘版、四週微練習、發展目標與提醒、成長時間軸、複測前回顧（細節見 `docs/PLATFORM_MANUAL.md` 第 6 節「學員與教練端近期功能備忘」）。
 
 ## 11. 報告
 

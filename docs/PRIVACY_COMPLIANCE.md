@@ -124,3 +124,12 @@
 3. 跨境傳輸（OpenRouter／LINE）的告知與同意方式。
 4. 他評匿名門檻（同類 ≥3 位）對企業客戶的說明文字。
 5. 閒置帳號自動清理要不要啟用、期限幾個月。
+
+## 10. 程式實作備忘（Sprint 50，原 CLAUDE.md）
+
+- **改了蒐集欄位、保存期限、第三方或安全措施**，要同步改本文件與 `src/survey/legal/policy.js`，並升 `POLICY_VERSION`（前後端各一份：`server/src/lib/policy.js`、`src/survey/legal/policy.js`，必須一致；目前 `2026-12-18.4`）。
+- **新增「屬於使用者」的集合時**：要同步加進帳號刪除與匯出（`server/src/lib/accountDeletion.js` 的 `requestDeletion`／`cancelDeletion`／`exportUserData`），並決定它的保存期限、加進 `lib/retention.js` 的 `sweepStaleRecords`（天數常數寫在檔頭；「屬於使用者且會累積」的集合都要有期限）。
+- `lib/retention.js`：過期紀錄清理＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。
+- 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見本文第 5 節）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。
+- **`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**（給本人的回應用 `selfUser`，見 `docs/GOOGLE_LOGIN.md`）。
+- 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。

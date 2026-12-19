@@ -22,4 +22,4 @@
 
 ## 出事時的第一步
 
-`sudo systemctl is-active nginx ai-assessment-api`，再看 專案根目錄 `CLAUDE.md` 的「疑難排解（VPS）」的 502 條目。
+`sudo systemctl is-active nginx ai-assessment-api`，再看 `docs/PLATFORM_MANUAL.md` 第 14 節「排查『502 Bad Gateway』與『整站 502、Nginx 沒在執行』」。

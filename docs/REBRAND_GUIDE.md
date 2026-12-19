@@ -56,7 +56,7 @@
 
 ## 6. 評量題庫與報告文字
 
-- 題庫設定在 `src/survey/data/assessments/`，每個評量一個檔。結構（題數、構面、子能力、反向題、量表）改動前先讀 `docs/` 與 `CLAUDE.md` 的「評量定義固定與防呆」：
+- 題庫設定在 `src/survey/data/assessments/`，每個評量一個檔。結構（題數、構面、子能力、反向題、量表）改動前先讀 `docs/` 與 `docs/PLATFORM_MANUAL.md` 5.0000「評量定義固定與防呆（Sprint 21）」：
   改結構要升版該題庫的 `ITEM_VERSION` 並更新結構指紋 `src/test/fixtures/assessment-fingerprints.json`（`node scripts/print-fingerprints.mjs`），測試會擋。純文字修改不用。
 - 可由管理者在後台覆寫的只有文字（名稱、題目、評語、等級說明），不含計分（`docs/PLATFORM_MANUAL.md` 第 4.4 節）。
 - 報告用語、構面定義與子能力說明：`leadership-9d.js` 的 `COMMENTARY`、`DIMENSION_COMMENTARY`、`DIMENSION_DEFINITIONS`、`SUB_DEFINITIONS`。

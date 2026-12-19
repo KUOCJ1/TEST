@@ -48,3 +48,10 @@
 ## 需要人工確認的文字
 
 Excel 沒有寫、由開發補的文字（上線前請顧問看過）：報告的「建議的第一步」句型（依受測者自己勾的 N1 第一項與 N2 第一項組成）、起步版 SX 的治理提醒句、首次進入的資料使用說明。
+
+## 開發守則（原 CLAUDE.md，2026-12-18）
+
+- 獨立題組 `company_ai_maturity`（登入後使用，**試用帳號可作答**）。**不走通用的 `assessments`／`submissions`**：自成集合 `companyMaturityConfig`（一筆設定）與 `companyMaturityResponses`（每次作答一筆，草稿或已送出，逐題原始分數完整保存）。路由 `routes/companyMaturity.js`，純邏輯（計分、承受度、一致性、追問規則、報告、預備單）在 `lib/companyMaturity.js`（無 I/O，前端測試會 import），題庫 seed 由 `scripts/build-company-maturity-seed.py` 從 `docs/企業AI成熟度評測題庫_v1.xlsx` 產生（`lib/companyMaturitySeed.js`，勿手改；題庫文字以 Excel 為準，要改先回報）。
+- **權限在伺服器**：受測者端點只回「受測者版報告」（`respondentReport`：無旗標、無燈號、無追問）；預備單、一致性旗標、承受度燈號、N5 全文只有 `/api/admin/company-maturity/*`（`requireAdmin`，教練也不行）。給前端的題庫設定（`publicConfig`）不含反向、承受度標籤、配對。**新增任何回傳作答的端點，要確認不洩漏這些欄位**（有測試）。
+- 計分、區間與門檻全讀 `settings`（資料庫，`validateSettings` 通過才存）；程式內不寫死數字。追問規則是資料（`rules` 的 `all`／`any` 條件，`holds()` 固定判斷），不呼叫 AI。N6（同意預約）獨立勾選，預約按鈕與顧問聯繫名單只認 N6。
+- 隱私：已列入帳號刪除（搬移）、下載資料、定期清理（已送出 2 年、草稿 90 天）；政策版本 `2026-12-18.4`。答案不經過 AI 小幫手或任何第三方。

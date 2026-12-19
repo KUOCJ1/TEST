@@ -54,3 +54,8 @@
 - 前端 `auth/GoogleSignInButton.jsx` 只在登入頁、有設定 Client ID 時才載入 `accounts.google.com/gsi/client`；CSP 已允許。
 - 會員資料：`server/src/lib/profile.js`（欄位、必填、`PROFILE_ALLOWED`）、`auth.js` 的 `selfUser`（給本人；`publicUser` 不含會員資料）、
   `routes/auth.js` 的 `/auth/onboarding`、`/auth/google`、`/auth/providers`；前端 `auth/ProfileGate.jsx`、`profile/MemberProfileCard.jsx`。
+
+## 開發備忘（原 CLAUDE.md，Sprint 52）
+
+- `GOOGLE_CLIENT_ID` 設定才顯示 Google 按鈕（`/api/auth/providers`）；`/api/auth/google` 驗 ID token（`lib/googleAuth.js`，不另裝套件），**新使用者先回 `signupRequired`、帶 `acceptPolicy` 再送一次才建帳號**；同 Email 的帳號**只有信箱已驗證才自動連結**，否則回 `LINK_REQUIRES_VERIFIED_EMAIL`，改由登入後 `/auth/google/link` 連結；邀請 Email 不符不建帳號、有 2FA 照樣要驗證碼。
+- 會員資料（`lib/profile.js`）：公司、職稱必填，其餘選填；`needsProfile`（管理員除外）時 `requireAuth` 只放行 `PROFILE_ALLOWED`（`createApp({ enforceProfile })`，`server.js` 開啟、測試預設關閉；`PROFILE_GATE=off` 緊急關閉）。前端 `ProfileGate`（含政策同意）在 `App.jsx` 的 ConsentGate 之前。**給本人的回應用 `selfUser`（含 profile），給別人看的用 `publicUser`（不含）**。E2E 透過 API 註冊要帶 `company`／`title`（`acceptConsentIfAsked` 會順手填會員資料頁）。

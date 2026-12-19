@@ -9,7 +9,7 @@
 > |------|------|
 > | **本檔（`docs/PLATFORM_MANUAL.md`）** | 架構、功能全貌、維運機制、系統目的——給**接手工程師**看 |
 > | [`docs/user-manual.md`](./user-manual.md) | 畫面上每個按鈕做什麼——給**最終使用者**（學員／教練／管理者）看 |
-> | [`CLAUDE.md`](../CLAUDE.md) | 給 Claude Code 這類 AI 協作工具的精簡速查表（指令、目錄結構、已知陷阱） |
+> | [`CLAUDE.md`](../CLAUDE.md) | 給 Claude Code 這類 AI 協作工具的精簡速查表（指令、目錄結構、不可破壞的規則、文件索引）；細節都在本檔與模組文件 |
 > | [`README.md`](../README.md) | 專案首頁，給第一次接觸的人 30 秒版本 |
 > | [`DEPLOYMENT.md`](../DEPLOYMENT.md) | **從零開始**在一台全新 VPS 上架站的逐步操作手冊 |
 > | [`docs/leadership-9d-spec.md`](./leadership-9d-spec.md) | L9D 評量的心理計量規格書（構面定義、計分公式、題目來源） |
@@ -277,6 +277,10 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - `buildSuggestions(result, config)`（`utils/suggestions.js`）：依構面分數
   給「優先強化」「發揮優勢」的客製建議，不依賴 `COMMENTARY`，L9D 以外的
   題庫也有。
+- **構面說明與落差提示（Sprint 22）**：
+  - 題庫的 `DIMENSION_COMMENTARY`（構面 × high／mid／low，`bandOf` 同一組門檻 4.5／3.5）給報告顯示構面專屬說明；`COMMENTARY` 仍是子能力語句。L9D 與 70 題 360° 共用同一套（70 題多「應變與創新」）。文字修改不影響結構指紋與 `ITEM_VERSION`。構面名稱以系統名稱為準（領導影響力、建立關係、應變與創新、人才發展、自我成長）。
+  - 題庫的 `DIMENSION_DEFINITIONS`（構面 id → 一句話定義）給 360° 報告最前面的「評量項目與定義」用（`utils/report360.js` 的 `buildFramework`，數字與等級全從題庫設定算）；新增構面要補定義（有測試檢查 L9D 與八大構面都有）。
+  - 構面落差提示在 `utils/dimensionInsights.js`（規則＋學員可讀文字＋建議課程），目前只有「任務管理低、執行力高」，門檻暫定。新增規則要補測試（`src/test/dimension-text.test.js`）。
 
 ### 4.4 題庫文字的後台覆寫（Sprint 10）
 
@@ -319,6 +323,8 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 **已知限制**：目前只有文字層；要增刪題目、改反向題或分數門檻，仍是改程式碼並視為新版本題庫（見第 14 節）。
 覆寫是「蓋在程式碼上」的——程式碼裡的題庫文字之後若被工程師改了，沒有被覆寫的欄位會跟著變、被覆寫的欄位維持管理者的版本。
 
+**改題庫設定檔時的守則**：不要在模組載入時把這些文字（名稱、題目、評語、等級說明）複製到別處快取，否則覆寫不會生效；要用就在使用當下從設定物件讀。
+
 ---
 
 ## 5. 四套評量題庫
@@ -334,16 +340,22 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 
 `assessments` 紀錄帶 `hidden: true`（`db.js` 種子）：`GET /assessments` 對教練與管理員一律回傳；對一般學員只有在「自己的班級使用它（主要或附加評量）」時才回傳；前端題庫設定另有 `LIBRARY_HIDDEN = true`，不列入公開評測工具庫與說明頁。`hidden` 與 `classOnly`（課後問卷，只能附加、不能當班級主要評量）不同：hidden 的題庫可以當班級的主要評量。框架沿用 L9D（構面、子能力、圈層、等級、敘事評語），對照與差異見 `docs/leadership-360-70-mapping.md`。題號 `l1`–`l70` 對應客戶表單的題號，批次上傳（管理後台，`POST /admin/batch-import`）的欄位就是 `ratee_email, ratee_name, rater_type, rater_email, rater_name, l1…l70`；匯入的帳號沒有密碼（`source: 'imported'`），只能由管理員加入班級。測試：`server/test/batch-import-360.test.js`、`hidden-assessment.test.js`、`src/test/leadership-360-70.test.js`。
 
+**來源與公開條件**：`leadership-360-70`（經贏® 領導力八大構面行為評量，70 題 l1–l70，框架沿用 L9D，對照見 `docs/leadership-360-70-mapping.md`）是目前唯一的 hidden 題庫，森永專案專用。2026-11 曾短暫公開，但題目與公開的商用 360° 工具的架構與內容高度相似，**授權與歸屬確認前先改回專案專用**（要公開時：拿掉 `KNOWN_ASSESSMENTS` 與設定檔的 hidden／`LIBRARY_HIDDEN`，並補回首頁摘要 `ASSESSMENT_SUMMARIES` 與說明頁 `GUIDES`）。hidden 旗標以 `server/src/db.js` 的 `KNOWN_ASSESSMENTS` 為準，雙向同步（啟動時設定或清除資料庫裡的旗標）。與 `classOnly`（課後問卷，只能附加）是兩回事。批次匯入進來的帳號沒有密碼，教練不能直接加入班級（只能發邀請），要由管理員加入。2026-12 起此題庫與 L9D 已下架，見 `docs/RETIRE_L9D.md`。
+
 ### 5.0000 評量定義固定與防呆（Sprint 21）
 
 - **版本與指紋**：每份評量設定檔匯出 `ITEM_VERSION`；`utils/assessmentFingerprint.js` 取「結構」（構面、子能力、題號、反向題、subId、量表、等級門檻；不含任何顯示文字）的雜湊，登記在 `src/test/fixtures/assessment-fingerprints.json`。改結構時：先升版 `ITEM_VERSION`，再 `node scripts/print-fingerprints.mjs > src/test/fixtures/assessment-fingerprints.json`。已有人作答的評量，舊結果是快照，不會跟著變，所以結構變更一律開新版本。
-- **批次上傳驗證**：`admin/batchValidation.js`（`validateAndScore`、`columnReport`）。伺服器 `POST /admin/batch-import` 另外拒絕 `result.assessmentId` 與目標不一致的列。「移除已匯入的作答」先 `GET /admin/batch-import/:id` 預覽筆數與受評者。
+- **批次上傳驗證**：`admin/batchValidation.js`（`validateAndScore`、`columnReport`）。伺服器 `POST /admin/batch-import` 另外拒絕 `result.assessmentId` 與目標不一致的列。「移除已匯入的作答」先 `GET /admin/batch-import/:id` 預覽筆數與受評者。選填 `phase` 欄（pre／post）標記課前課後，沒標記視為前測；缺題的列預設不匯入、欄位與評量對不上整檔擋下；匯錯了用「移除已匯入的作答」（先預覽再確認）。
 - **專案範本**：集合 `projectTemplates`（`lib/projectTemplates.js`），管理後台「專案範本」維護；教練 `GET /coach/project-templates`；`POST /coach/groups` 帶 `templateId` 時評量與專屬班級以範本為準，另選評量回 400 `TEMPLATE_LOCKED`，班級存 `templateId`，`PUT /coach/groups/:id` 不能改評量（範本被刪就不再鎖）。
 - **班級一致性警告**：`lib/groupConsistency.js`，`GET /coach/groups/:id` 回 `warnings`，班級總覽最上方顯示。
 
 ### 5.000 360° 完整報告（PDF）
 
 `utils/report360.js`（純函式 `build360Report`）整理資料、`components/ThreeSixtyReport.jsx` 負責版面（沿用 `#report-portal` 與列印樣式）。入口：班級總覽成員表的「360° 報告」（該成員有他評時）、`MultiRaterDashboard` 的「產出 360° 完整報告（PDF）」。適用非嚴格隱私的 360° 題庫（`SUPPORTS_360` 且非 `STRICT_RATER_PRIVACY`；領導力羅盤有專屬匿名報告）。規則：自評取最新一筆；每位評分者（類別＋填答者）取最新一筆；「他評合計」是所有他評評分者的等權重平均；差距＝自評 − 他評合計，≥ 0.5 為盲點、≤ −0.5 為被低估的優勢；他評落點用題庫的 `LEVELS` 門檻；沒有他評時報告以自評為依據。目前不含逐題層級（教練端 API 不回傳 `answers`）。
+
+**圖表與門檻**：`utils/report360.js` 算出 `subRanking`、各子能力的各類評分者平均與群組間差距；`components/threesixty/GroupCharts.jsx` 畫圖（自有配色，群組用中文名稱）。參考區間帶 `REF_BAND` ＝ 子能力語句的「中」段（3.5–4.5）；群組間差距旗標：構面 ≥ 1.0、子能力 ≥ 1.5。改門檻改 `report360.js` 的常數即可。
+
+**匿名門檻**：同儕／部屬少於 `MIN_GROUP_SHOWN`（3）位不單獨呈現分數，只併入「他評合計」（`shownTypes`／`hiddenTypes`；A4 與手機閱讀版都用它）；改報告畫面時用 `r.shownTypes`，不要自己用 `r.counts[t] > 0` 判斷。完整規則（`planVisibility`）見 `docs/DEVELOPER_REFERENCE.md` 9.2。
 
 ### 5.0000a 客戶版成效報告（Sprint 24）
 
@@ -364,6 +376,8 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - **彙總不能被用來回推個人**：彙總的對象是「已交問卷的人」，之後的排除或退班不改變它（否則教練可以排除某人再重新查詢，用前後差回推個人答案）；追蹤同意數與到期日只在人數 ≥ 3 時提供；全站基準（benchmark）對這份問卷一律回空；課後問卷不能設成班級的主要評量。
 - **30／60 天追蹤**：目前只實作「**同意與到期日**」——題目 D7 取得明確同意（預設不勾），彙總顯示同意人數與 30／60 天到期日；學員可在結果頁撤回（`PATCH /course-survey/follow-up`，寫稽核）。**追蹤問卷本身與寄信排程尚未實作**（需要先確認 SMTP）；60 天後建議請學員重做 48 題（既有的課前／課後比較）。
 - 設計稿與題目全文：`docs/post-course-survey-design.md`。
+- **前後端題目結構的一致性**由 `src/test/course-post.test.jsx` 檢查；改題目要兩邊一起改。
+- **30／60 天追蹤（Sprint 23，已實作；上面「30／60 天追蹤」一條寫「尚未實作」的部分以本條為準）**：`server/src/lib/courseFollowUp.js`，同意者在交問卷後滿 30／60 天收信（每人每階段一封、撤回即停），答案存 `courseFollowUps`；教練只看到完成人數與比例（到期 ≥ 3 人）。前後端題目一致性由 `src/test/course-follow-up.test.jsx` 檢查。
 
 > 識己® 不開放 360°：測的是「天生比較自在的內在傾向」，屬自陳量表，讓
 > 別人代填猜測的效度遠不如本人自陳，故 `SUPPORTS_360 = false`。
@@ -394,6 +408,11 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - **組織診斷**（班級分頁）的匿名分級：≥5 位完整、3–4 位只有平均、<3 位只有完成率；只用自評（他評落差的群體分布尚未提供）。
 - **已知限制**：L9D 與 DISC 的比較基準（`/assessments/:id/benchmark`）仍會把他評提交算進去，領導力羅盤已修正；後台題庫文字編輯尚未涵蓋羅盤的敘事文字與他評版題目文字；管理員還原身分只有 API。
 - **隱私政策**：新增「職涯意向資料」「上級評分顯示同意」並更新可見對象；版本 `2026-10-18`。
+- **定位與計分設計**：原創的領導力評量（取代 L9D 是長期方向，**目前 L9D 不動、兩者並存**）與獨立的接班準備度評測；設計、決策與實作紀錄在 `docs/leadership-new/`（`04-platform-spec-v0.1.md` 第 16–22 節最重要）。計分是各自獨立的純函式（`utils/compassScoring.js`、`utils/successionScoring.js`），**不走共用的 `scoring.js`**，題庫以 `SCORING`／`selectForm`／`REPORT` 讓 `SurveyApp`、`ResultPanel`、`PrintableReport` 分派到專屬元件。沒有總分與排名；切分點（`THRESHOLDS`、`NARRATIVE_BANDS`、`STANCE_BANDS`）都是暫定值，試測後校準。
+- **360° 隱私補充**：「他評合計」不得被相減還原；教練看不到評分者身分；**他評須先有邀請**（`routes/invites.js`：受評者或班級教練邀請同班成員，`raterInvites`），教練對已有帳號的人只能發班級邀請（`groupInvites`），本人接受才入班。**改動這些規則要同步改政策文字與測試。**
+- **稽核**：用 `auditLog(req, action, extra)`（`lib/helpers.js`）：同時寫日誌與資料庫 `auditLog` 集合，管理後台可查；**新增敏感操作時記得呼叫**。
+- **啟用前提**：後端 `KNOWN_ASSESSMENTS` 預設 `enabled: false`；啟用前要先部署新版隱私權政策（`POLICY_VERSION` `2026-12-05.1` 起；政策目前為「暫定版」`POLICY_META.provisional`，法務審閱後移除旗標）。備份還原演練：`bash deploy/restore-drill.sh`（不動正式資料庫）。
+- **生成檔**：`compass-items.generated.js` 勿手改，改 `docs/leadership-new/items-candidates-*.json` 後重跑 `scripts/build-compass-config.mjs`。
 
 ## 6. 前端功能地圖（依角色）
 
@@ -471,7 +490,31 @@ return config.PROFILES[key] ?? config.PROFILES.default;
   各構面傾向強度與風格人數分佈（沿用第 4.2 節「風格沒有高低」的原則）
 - AI 平台助理
 
+### 學員與教練端近期功能備忘（Sprint 19–47、51，2026-11～12）
+
+> 改這些功能時要知道的規則與檔案位置，原本寫在 `CLAUDE.md`。計畫與決策見 `docs/IMPROVEMENT_PLAN_2026-11.md`、`-11-B`、`-11-C`、`IMPROVEMENT_PLAN_2026-12.md`。
+
+- **邀請制入班（Sprint 19）**：後台匯入 Email → 每位未註冊者一筆 `memberInvites`（`server/src/lib/memberInvites.js`；10 碼碼、14 天、單次、綁定 Email）。連結 `?invite=碼`；註冊／登入帶 `inviteCode`，或登入後 `POST /api/invites/redeem`。規格：`docs/onboarding-invitations-spec.md`。**不再依 Email 自動入班**（沒驗證信箱會被搶先註冊）；舊 `pendingMembers` 在啟動時轉成邀請。公開註冊與 QR 報到保留。教練端 `coach/MemberInvitesPanel.jsx`；寄信走 `lib/inviteMail.js`＋`sendMail`（SMTP 未設定回 503，前端停用按鈕）。
+- **發展目標與專屬班級（Sprint 20）**：目標（`routes/goals.js`）預設只有本人看得到；單一目標可 `sharedWithCoach`，教練在 `GET /coach/groups/:id` 的 `sharedGoals` 看到（不含追蹤筆記，見 `sharedGoalForCoach`）。追蹤紀錄 `checkins`、延後 `snooze`、檢視日可改。前端 `components/GoalItem.jsx` 為共用元件；站內提醒 `utils/goalReminders.js`；起手行動 `data/goal-starters.js`（新增構面要補，有測試）。專屬班級：班級欄位 `exclusive`，`GET /assessments` 對一般學員只回本班評量；客戶專案流程見 `docs/CUSTOMER_PROJECT_PLAYBOOK.md`。
+- **客戶版報告與報告後行動（Sprint 24–26）補充**：客戶版／教練版與管理者摘要見 5.0000a，資料整理在 `utils/groupSummary.js`；手機閱讀版（`MobileReportViews.jsx`）要同步；計畫與決策見 `docs/IMPROVEMENT_PLAN_2026-11.md`。結果頁 `FirstActionCard`、第 3／10／24 天回報提醒、回訪紀錄見 10.3a。**教練不得看到「誰沒設定目標」的名單**，班級行動概況（`lib/goalActivity.js`）只有人數。
+- **課堂模式與他評匿名門檻（Sprint 30–36）**：教練「課堂模式」（`coach/ClassroomMode.jsx`、`utils/classroom.js`）只有班級彙總，少於 3 位完成不給數字；**不得加入姓名或個人分數**。他評匿名門檻 `planVisibility`：每類（含主管）≥3 位才單獨呈現；剩下的合計 1–2 位時把人數最少的已呈現類別併入；他評合計 < 3 位整份不顯示（`othersSuppressed`）。教練端 `coverage360.js`／`coachWorkbench.js` 的「他評不足」同步（合計 < 3 或同儕／部屬 1–2 位）。
+- **日期輸入**：一律用 `utils/format.js` 的 `toDateInputValue`（當地日期）；不要用 `toISOString().slice(0, 10)`（台灣會少一天）。
+- **走查與入口連結**：`npm run audit:mobile`（390 寬）、`npm run audit:desktop`（1280 寬），輸出 `mobile-audit-out/`、`desktop-audit-out/`（不進版控）；**要逐屏看截圖**，數字全綠不代表好用。新增入口（信件連結、導覽）要補 `e2e/entry-links.spec.js`。計畫：`docs/IMPROVEMENT_PLAN_2026-11-C.md`。
+- **學員端（Sprint 37–39）**：報告一分鐘版 `utils/oneMinute.js`；四週微練習存在 `user.practice`（`routes/practice.js`，只有本人，第 2–4 週提醒信 `sendPracticeNudges`）；自助下載／刪除 `routes/me.js` + `lib/accountDeletion.js`——申請時把本人資料搬到 `user.deletionHold`（**新增任何「屬於某位使用者」的集合時，要同步加進 `requestDeletion`／`cancelDeletion`／`exportUserData`**），等待期間 `requireAuth` 只放行 `DELETION_ALLOWED` 的路徑，到期由 `purgeDueDeletions`（每小時）永久刪除，他評去識別化保留。
+- **學員旅程（Sprint 41）**：課後複測提示要課前滿 21 天或班級結束前 7 天（`nextStep.js` `retestDueAt`），之前是 `keep-going`；全站焦點構面只用 `utils/focus.js` 的 `focusDimension`（不要自己排序）；微練習與目標的行動用文字相同連結（`routes/practice.js` `links`，單一事實來源是目標行動的 done）；首頁只有一張 `ThisWeekCard`，新增學員待辦要加進 `utils/thisWeek.js` 而不是再加一條 chip；走查 `npm run audit:journey`。
+- **教練會談與會後反思（Sprint 40）**：集合 `coachingSessions`、`sessionReflections`（`lib/coaching.js`、`routes/coaching.js`、`coach/CoachingSessionsSection.jsx`、`components/ReflectionsPanel.jsx`）。反思全文只有該場會談的教練與管理者看得到；班級報告只放 `coachingSummaryForGroup` 的彙總（回饋 < 3 份不給平均）。期限預設 3 天、第 2 天提醒（`sendReflectionReminders`）。已列入刪除帳號的搬移與下載資料。
+- **成長紀錄時間軸（Sprint 42）**：`utils/growthTimeline.js` 把本人的目標／微練習／會談／反思整理成事件，穿插進 `JourneyTimeline`（分析頁）。新增「屬於使用者的活動」想進時間軸要改這支；只放本人資料，不放教練回覆全文與分數。
+- **複測前回顧（Sprint 43）**：`components/SinceLastCard.jsx` 在 `SurveyApp` 課後複測作答前顯示，資料來自 `summarizeSince`（與時間軸同一套事件）。
+- **DISC 同事風格對照（2026-12-01）**：`server/src/lib/styleCompare.js`、`routes/styleCompare.js`；集合 `styleCompareLinks`（每人一條有效連結，14 天、可收回）、`styleComparePairs`（兩人一組）。連結 `?compare=碼`：`App.jsx` 先把碼記在 localStorage（`compare/pendingCompare.js`），登入後依有無 DISC 導到作答或分析頁，結果頁的 `compare/StyleComparePanel.jsx` 自動接受。試用帳號可用。只分享 DISC 主要／次要風格與四面向比例（`discStyleOf`），不回 Email 與帳號 id；任一方可取消。公開查詢 `GET /api/public/style-compare/:code` 只回邀請人姓名。已列入帳號刪除的搬移、下載資料與隱私權政策。合作建議文字在 `data/disc-compare.js`。
+- **發展活動庫、360° 開放題、教練帶人指南（Sprint 45–47）**：計畫 `docs/IMPROVEMENT_PLAN_2026-12.md`。
+  - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
+  - 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
+  - 追蹤 360°（Sprint 51）：`server/src/lib/pulse360.js`（規則與寄信）、`routes/pulse360.js`；集合 `pulseChecks`、`pulseResponses`（已列入刪除與下載資料）。30 天一次、學員挑評分者（預設上一輪的人）、匿名門檻同 `planVisibility` 且**全部回覆或截止後才給結果**；教練看彙總。題目由前端依題庫送題號（`utils/pulse.js`），伺服器不帶前端題庫。前端 `analysis/PulseSection.jsx`、`components/PulseResultCard.jsx`、`coach/CoachPulseSummary.jsx`；入口 `?pulse=id`。`PULSE_INTERVAL_DAYS` 環境變數只給 E2E 用。
+  - 教練帶人指南（Sprint 47）：`coach/CoachingGuide.jsx`（在 `MemberDrawer`），文字在 `data/coaching-guide.js`（每個構面帶人重點＋3 個提問，**新增構面要補**，有測試）；盲點只用 `build360Report` 的 `blind`（他評不足時自然為空），不得顯示個別評分者。
+
 ### 共用介面規範（Sprint 8）
+
+> 2026-12 更新：品牌色與狀態色已換成榕耀管顧設計系統 v1.0，**色值以下方「榕耀管顧設計系統 v1.0」一節為準**（本節「色票與對比」的榕光色值已過時）；本節的元件規範（頁首、表面、不斷字…）仍有效。
 
 改 UI 前先看這一節，這些是「全站一致」靠的東西，零散改動很容易打破：
 
@@ -522,6 +565,18 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - **動畫**：`animate-menu-in`／`animate-page-in` 都有 `prefers-reduced-motion`
   防護；Playwright 以 `contextOptions: { reducedMotion: 'reduce' }` 執行（寫在
   頂層 `use.reducedMotion` 不會生效），否則自動捲動的平滑動畫會讓 E2E 慢 3 倍以上。
+- **報告 PDF 檔名**：報告列印／存 PDF 的檔名由 `utils/reportFilename.js` 統一產生（`[班級]_[評量簡稱]_[類型]_[對象]_[YYYYMMDD]`），報告元件用 `useReportFilename(filename)` 把 `document.title` 設成檔名（瀏覽器另存 PDF 以它為預設檔名）。**新增任何可列印的報告都要接這個 hook，不要直接 `window.print()`**；新評量要有 `ABBR`（有測試檢查）。
+
+### 榕耀管顧設計系統 v1.0（UX-1～UX-7，2026-11～12）
+
+> 品牌已換成榕耀管顧設計系統 v1.0。舊榕光的說明與樣張在 `docs/design/`（僅供對照）。UX 規劃（UX-1 至 UX-6）在設計畫布，順序與驗收見 CHANGELOG。
+
+- **品牌 token（UX-2，2026-12）**：token 在 `tailwind.config.js`（沿用 `ink`／`brass`／`paper`／`slate` 名稱、只改色值：`ink-700`＝榕森綠 #153F36、`paper-100`＝頁面底 #F7F5EF、`brass-200`＝榕金 #D4A24C 填色用）；圓角只有 4／8／12／pill 四級，按鈕是藥丸形；`btn-sun` 是深底上的新芽綠按鈕。深色模式在 `src/styles/dark.css`（CSS 變數、無 `!important`）。卡片用 `.surface`／`.surface-hero`，落點徽章用 `LevelBadge`（螢幕去 emoji，A4 列印報告不動）。桌機 lg 以上是左側導覽 `SideNav`。
+- **互動元件對比（UX-1）**：值取自榕耀管顧設計系統 v1.0。`index.css` 的 `--border-strong`（操作元件邊框）、`--border`（容器邊界）、`--focus`（焦點）三個 token，深色版在 `styles/dark.css`。**焦點樣式只由 `:focus-visible` 一條全域規則接管，元件不要再自訂 `focus:ring-*`／`focus:outline-none`**；新的可操作元件邊框用 `border-[color:var(--border-strong)]`，不要用 `border-slate-*`。視覺隱藏（sr-only）的單選／勾選，焦點會畫在包住它的 `<label>`。`src/test/ux-contrast.test.js` 會擋不達標的值。
+- **狀態色（UX-3）**：`tailwind.config.js` 的 emerald／amber／red 對映榕耀 success／warning／danger。**紅色只給錯誤**，分數下降與待辦數字不用紅（用中性色加符號／新芽綠）；src/survey 內不要寫死冷色 slate 色碼（`src/test/ux-status-colors.test.js` 會擋），要用 token 或暖色值（#26332F 正文、#56635E 輔助、#D3DAD4 線）。
+- **深色與標題字體（UX-7）**：深色色值是 `styles/dark.css` 開頭的 `--d-*` 變數（午夜藍／榕森綠），改色只動那一段；`.bg-ink-700` 在深色反轉成 `--d-block`（米白），亮綠 `--d-mint` 只給 `.btn-primary`。襯線標題（`font-serif`／`font-display`）只在官網、登入與政策頁、報告敘事，操作介面不用（`src/test/ux-serif.test.js` 擋）。
+- **標誌（UX-6）**：`public/` 的 `logo-mark*.svg`、`favicon.svg`、`icons/*.png` 來自榕耀設計系統的「決策榕樹」；UI 只引用 `favicon.svg`（小圖示）與 `logo-mark-reverse.svg`（深底），要換標誌就換這幾個檔，不要在元件裡內嵌 SVG。PNG 圖示用 Playwright 把 `logo-mark-small.svg` 置中到米白底後截圖產生。
+- **語氣與符號（UX-5）**：稱呼——**您**＝結果頁與報告敘事、A4／客戶版報告、給客戶的邀請信、教練與管理後台；**你**＝操作介面、通知信、目標／練習／反思、問卷等學員端。新增文字照這條選。**畫面與報告不用 emoji**（落點徽章 `badge` 不帶 emoji，顯示前仍經 `badgeText()` 處理舊快照）；`src/test/ux-tone.test.js` 會擋。
 
 ### 手機與安裝（PWA，手機 App 化 M1–M5）
 
@@ -541,6 +596,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
   `window.print()` 不一定可用，`useReportFilename` 會改顯示說明。手機上個人報告與班級報告預設是**閱讀版**（`MobileReportViews.jsx`：單欄、正常字級；工具列「看 A4 原版」切回縮放預覽；列印一律印 A4 原版，`.report-read` 不印）；其他三種報告仍是縮放預覽。
 - **雷達圖**：`RadarChart` 的 `friendly` 屬性（中文標籤、較大字、較小留白）只給螢幕版用；列印報告不要開。
   表格／圖表的構面名稱用 `utils/dimensionLabel.js` 的 `dimLabel()`（英文副標改中文）。
+- **手機字級**：加大在 `index.css`（639px 以下基準 17px）；雷達圖手機版只標百分比＋圖例。
 - **斷線提示**：`OfflineBanner`（頁首下方）依 `navigator.onLine`；作答草稿本來就存在瀏覽器，提示文字說「連線後再送出」。
 - **安裝引導**：`src/survey/pwa/`（`installPrompt.js` 平台判斷與 30 天不再提示、`InstallPrompt.jsx`）。
 - **測試與量測**：`e2e/mobile-layout.spec.js`（390×844，會擋 CI）檢查整頁不水平溢出、底部導覽、按鈕尺寸、
@@ -634,6 +690,10 @@ return config.PROFILES[key] ?? config.PROFILES.default;
     第一次登入的每個既有用戶都會看到一次**。
   - **資料外洩修正（同 Sprint）**：`GET /groups/mine`（學員端）以前整包回傳班級物件，同班學員讀得到教練登記的
     「待加入名單」（尚未註冊者的姓名與 Email）、報到代碼與催交信時間；現在只回學員需要的欄位。
+- **推廣期試用帳號與 Email 驗證（2026-11-24）**：推廣連結 `/start`（`App.jsx` 的 `TRIAL_START_PATH`）直接開註冊畫面。沒帶邀請碼／報到碼的註冊 → `user.trial = true`（`server/src/lib/trial.js`）：只看得到與作答 `TRIAL_ASSESSMENT_IDS`（AI 職能、DISC），他評、發展目標、微練習、邀請他評由伺服器回 403 `TRIAL_LOCKED`；前端用 `trial/TrialLock.jsx` 顯示「看得到但不能用」（`useIsTrial()`，元件外層包一層）。加入任何班級後由 `refreshTrial`（在 `currentUser` 裡）永久清掉旗標；管理員 `PATCH /admin/users/:id/trial`。**新增「學員功能」時要決定試用帳號能不能用，並在伺服器端擋。**
+  Email 驗證（`lib/emailVerification.js`）：註冊時寄信、`?verify=token`（72 小時）、`POST /auth/verify-email`（不需登入）、`POST /auth/verify-email/send`（重寄，1 分鐘冷卻）。驗證完成時自動兌換寄到這個 Email 的 `memberInvites`（等同用了邀請連結）。不擋使用；提醒只給試用帳號（`trial/VerifyEmailBanner.jsx`）。
+- **Google 登入與會員資料（Sprint 52）**：說明、規則與設定全在 `docs/GOOGLE_LOGIN.md`。
+- **隱私升級：保存期限與帳號安全（Sprint 50）**：個資盤點、保存期限、兩步驟驗證與程式實作備忘在 `docs/PRIVACY_COMPLIANCE.md`（第 10 節）；改了蒐集欄位、保存期限、第三方或安全措施，要同步改該文件與 `policy.js` 並升 `POLICY_VERSION`。
 - **密碼**：bcryptjs 雜湊，絕不明文儲存或記錄。
 - **Rate limiting**（`express-rate-limit`）：
   - 註冊/登入：預設每 5 分鐘 10 次；帶有效 `joinCode` 時放寬到 100 次。
@@ -654,7 +714,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 
 ## 9. 班級與 QR Code 報到機制
 
-（完整實作細節見 `CLAUDE.md` 對應段落，這裡摘要設計意圖給第一次接手的人。）
+（這裡給設計意圖，並列出完整的端點與前端清單。）
 
 - 每筆作答提交都記錄提交當下所屬的 `groupId`，班級報告優先以 `groupId`
   精準歸屬；只有 `groupId` 為 `null` 的舊資料才退回「用當下成員名單反查」的
@@ -668,6 +728,15 @@ return config.PROFILES[key] ?? config.PROFILES.default;
   `GET /api/public/join/:code` 只回班級/評量顯示資訊，不含成員或成績。
   已登入使用者掃到另一班的 QR 會直接加入（`POST /api/groups/join`），
   不需要重新註冊/登入。
+- **端點與前端（完整清單）**：班別欄位 `joinCode`／`joinCodeCreatedAt`（單一代碼，重新產生會讓舊代碼立即失效；撤銷＝設為 `null`，可逆）。
+  - `POST /api/coach/groups/:id/join-code`　產生／重新產生（限本班教練或 admin）。若班級尚未設定 `startDate` 會自動設為現在，避免學員掃碼後看到「尚未開放作答」。
+  - `DELETE /api/coach/groups/:id/join-code`　撤銷。
+  - `GET /api/public/join/:code`　**免登入**查詢班級／評量顯示資訊（不含成員或成績），代碼無效回 404，有獨立 rate limit。
+  - `POST /api/groups/join`（需登入）　已登入使用者掃到另一個班級的 QR 時直接加入，不必重新註冊/登入。
+  - `POST /api/auth/register`、`POST /api/auth/login` 可帶 `joinCode`，成功後自動加入對應班級，回應內含 `joinedGroup` 供前端導向該評量的作答頁。
+  - 前端：`App.jsx` 讀取 `?join=CODE` 導向對應流程；`LoginPage.jsx` 顯示班級橫幅並把 `joinCode` 併入註冊/登入請求；教練端 `GroupTab.jsx` → `QrCodeCard.jsx` 提供產生／重新產生／撤銷、複製連結、全螢幕投影（`qrcode` 套件以 `await import()` 動態載入，避免灌進教練後台共用 chunk）。
+- 帶有效 `joinCode` 的註冊/登入請求，rate limit 會放寬（預設每 5 分鐘 10 次 → 100 次），讓整班同時掃碼註冊不會被擋；額度仍有界，且綁定「持有教練發出的代碼」。
+- 班級報告（`GET /api/coach/groups/:id`）優先以 `groupId` 歸屬；同班同階段重複提交擋 409、舊資料相容邏輯，見上面兩條。
 
 ---
 
@@ -838,6 +907,12 @@ URL」的邏輯，那是脆弱且已被證明會壞的做法。
   行政通知，**不受這兩個開關影響**，設定頁有寫明。
 - 未設定 SMTP 時整個略過、不留紀錄；之後設定好了，已到期的複測提醒會照常補寄。
 
+**自動提醒中樞與 LINE（Sprint 49，2026-12）**：
+- `server/src/lib/reminders.js`：所有自動提醒的共同出口。**新增任何自動提醒都要用 `createSender(kind)`（`senderFactory`）寄，不要直接 `sendMail`**，才會吃到「每人每 7 天 1 則」與 LINE／Email 通道選擇；在 `server.js` 的 `steps` 陣列裡排位置（順序＝優先順序）。交易型通知（教練新評語、會後反思、教練手動催交）刻意不走這裡。
+- 新提醒在 `lib/autoReminders.js`（班級作答期限、選目標、360° 評分者）與 `lib/courseFollowUp.js`（`sendFollowUpNudges`）。班級開關 `group.autoRemind`（新班級預設 true、舊班級 undefined＝關閉）；教練只拿 `groupReminderSummary` 的次數。**360° 提醒只能寄給評分者本人，不可寄給受評者**（會洩漏誰完成了）。
+- `reminderLog` 與 `lineLinkCodes` 是屬於使用者的集合：已加進帳號刪除（purge）與下載資料；`user.line = { userId, linkedAt }` 同理。
+- LINE（`lib/line.js`、`routes/line.js`）預設停用，env 兩個值齊全才啟用；webhook 用 `req.rawBody` 驗簽（`app.js` 的 `express.json verify` 只對 `/api/line/webhook` 保留）。政策已在 `2026-12-05.1` 加入 LINE；啟用步驟見 `docs/LINE_SETUP.md`。
+
 ## 11. 部署架構與維運
 
 完整逐步指令見 [`DEPLOYMENT.md`](../DEPLOYMENT.md)，這裡整理「為什麼」與
@@ -866,6 +941,13 @@ Traefik（host 網路，80/443，Cloudflare DNS challenge 自動簽 TLS）
 | 前端靜態檔（build 產物） | `/var/www/ai-assessment` |
 | 資料檔（SQLite） | `/var/lib/ai-assessment/db.json.sqlite3`，擁有者 `www-data` |
 | systemd 服務 | `ai-assessment-api` |
+
+部署設定檔（repo 內 `deploy/`）：
+- `deploy/deploy.sh` — 一鍵重新部署腳本
+- `deploy/ai-assessment-api.service` — systemd unit
+- `deploy/nginx/ai-assessment-behind-traefik.conf` — 本站使用（Traefik 後方）
+- `deploy/nginx/ai-assessment.conf` — 獨立 Nginx + certbot 方案（非本站）
+- `deploy/traefik/ai-assessment.yml` — Traefik 路由（需併入既有 dynamic.yml）
 
 ### 11.3 環境變數（`server/.env`）
 
@@ -912,6 +994,8 @@ bash deploy/verify.sh
 > 這個部署腳本**必須在 VPS 本機執行**（內含 `sudo systemctl`、`rsync` 等
 > 本機操作）。雲端開發容器（例如這個 Claude Code 工作環境）無法直接 SSH
 > 部署到 VPS，只能準備好 commit 並推送，實際部署動作要在 VPS 上跑。
+
+手動部署流程的 GitHub Actions 工作流程是 `.github/workflows/deploy-vps.yml`（說明見 `docs/AUTO_DEPLOY.md`，需自行設定 Secrets）。
 
 ### 11.5 備份與還原
 
@@ -1094,6 +1178,13 @@ Chromium 後跑 `npm run test:e2e`，失敗時上傳 trace 當 artifact）→ `n
 
 檢查 `.env` 的 `TRUST_PROXY` 是否已正確設定（見第 8 節）。未設定時所有
 使用者的請求都會被 rate limiter 當成同一個 IP，導致整班一起觸發限流。
+
+### 排查「502 Bad Gateway」與「整站 502、Nginx 沒在執行」
+
+- 後端日誌：`sudo journalctl -u ai-assessment-api -f`；Nginx 錯誤：`sudo tail -f /var/log/nginx/error.log`。
+- `502 Bad Gateway`：後端未啟動或埠不符 → 檢查服務與 `.env` 的 `PORT`。
+- **整站 502、`verify.sh` 說 Nginx 沒在執行**（2026-12-05 事故）：`sudo journalctl -u nginx -n 30`。若是 `bind() to 0.0.0.0:80 failed (98: Address already in use)`，代表有某個 Nginx 站台設定在聽 80／443，和 Traefik 搶埠（本機同時有其他專案，例如 stock-watch 的舊 `listen 80`）。處理：用 `grep -rnE "^\s*listen" /etc/nginx/sites-available/` 找出來（注意 `grep -r` 不跟 symlink，要查 `sites-available` 或用 `-R`），移除該站台在 `sites-enabled` 的捷徑（原檔保留）、`nginx -t` 通過才啟動。**本機所有站台只能聽 127.0.0.1 的高埠，80／443 只給 Traefik**；也不要啟動別專案宣告發布 80／443 的容器（如 calendar-caddy）。教訓：Nginx「reload 成功」不代表設定生效，改完要看 `systemctl is-active nginx`，並建議加外部監控。
+- 備份：`bash deploy/backup.sh`（線上備份 + 完整性驗證 + 自動清舊檔，可排 cron）；**不要**直接 `cp` 資料庫檔案——WAL 模式下服務執行中直接複製主檔案可能漏掉尚未 checkpoint 的內容，細節見第 11.5 節與 `DEPLOYMENT.md`「備份與還原」。
 
 ### 排查延伸閱讀「顯示純文字、點了沒反應」
 
