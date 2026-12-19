@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 AI 協作速查表：只放「每次改程式都要知道的事」，細節在 `docs/`（見文末對照表）。
-完整架構與維運：`docs/PLATFORM_MANUAL.md`；接手開發：`docs/DEVELOPER_REFERENCE.md`。
+完整架構與維運：`docs/PLATFORM_MANUAL.md`；接手開發：`docs/DEVELOPER_REFERENCE.md`；正式環境規格、路徑、埠與備份：`docs/INFRASTRUCTURE.md`。
 
 ## 專案概述
 
