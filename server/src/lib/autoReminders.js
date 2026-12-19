@@ -5,6 +5,7 @@
 // 每個提醒只挑「目前到期的最新節點」，伺服器停機後恢復不會一次補寄好幾封。
 import { appBaseUrl, formatTaipeiDate, isMailConfigured } from './mailer.js';
 import { isLineConfigured } from './line.js';
+import { isGroupArchived } from './groupArchive.js';
 
 const DAY = 86400000;
 const hasChannel = () => isMailConfigured() || isLineConfigured();
@@ -44,7 +45,7 @@ export async function sendGroupDeadlineReminders(db, { now = Date.now(), createS
   if (!configured) return { sent: 0, failed: 0, deferred: 0 };
   let sent = 0; let failed = 0; let deferred = 0;
   for (const group of db.data.groups ?? []) {
-    if (group.autoRemind !== true) continue;
+    if (group.autoRemind !== true || group.archivedAt) continue; // 封存班一律不寄
     const end = Date.parse(group.endDate ?? '');
     if (Number.isFinite(end) && now > end) continue;
     const due = groupMoments(group).filter((m) => m.at <= now);
@@ -89,6 +90,7 @@ export async function sendNoGoalNudges(db, { now = Date.now(), createSender, con
     if (!(age >= NO_GOAL_AFTER_DAYS * DAY && age <= NO_GOAL_WINDOW_DAYS * DAY)) continue;
     const user = db.data.users.find((u) => u.id === s.userId);
     if (!wants(user) || user.trial || user.role === 'admin') continue;
+    if (isGroupArchived(db, s.groupId)) continue; // 封存班的作答不再提醒（學員自己的目標不受影響）
     const aid = s.assessmentId ?? 'ai-competency';
     if ((db.data.goals ?? []).some((g) => g.userId === user.id && (g.assessmentId ?? 'ai-competency') === aid)) continue;
     const ref = `no-goal:${s.id}`;
@@ -114,9 +116,9 @@ export async function sendRaterNudges(db, { now = Date.now(), createSender, conf
   let sent = 0; let failed = 0; let deferred = 0;
   const send = createSender('rater-nudge');
   for (const inv of db.data.raterInvites ?? []) {
-    if (inv.status === 'revoked' || (inv.usedPhases ?? []).length > 0) continue;
+    if (inv.status === 'revoked' || inv.status === 'cancelled' || (inv.usedPhases ?? []).length > 0) continue;
     const group = (db.data.groups ?? []).find((g) => g.id === inv.groupId);
-    if (!group || (group.endDate && now > Date.parse(group.endDate))) continue;
+    if (!group || group.archivedAt || (group.endDate && now > Date.parse(group.endDate))) continue;
     const created = Date.parse(inv.createdAt);
     if (!Number.isFinite(created)) continue;
     const dueDays = RATER_NUDGE_DAYS.filter((d) => now >= created + d * DAY);

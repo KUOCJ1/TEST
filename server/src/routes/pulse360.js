@@ -1,3 +1,4 @@
+import { archivedConflict } from '../lib/groupArchive.js';
 import { Router } from 'express';
 import { auditLog } from '../lib/helpers.js';
 import { isTrialUser, trialLocked } from '../lib/trial.js';
@@ -47,9 +48,11 @@ export function createPulse360Router({ db, requireAuth }) {
   router.get('/pulse360/ratee/:rateeId', requireAuth, (req, res) => {
     const assessmentId = String(req.query.assessmentId ?? '');
     const { rateeId } = req.params;
-    const isCoach = req.user.role === 'admin' || (db.data.groups ?? []).some((g) => g.coachId === req.user.id
-      && (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(rateeId));
+    const rateeGroups = (db.data.groups ?? []).filter((g) => (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(rateeId));
+    const isCoach = req.user.role === 'admin' || rateeGroups.some((g) => g.coachId === req.user.id && !g.archivedAt);
     if (req.user.id !== rateeId && !isCoach) return res.status(403).json({ error: '無權限' });
+    // 封存班（題庫下架）：教練與管理員不能再取得這位學員的追蹤結果（本人的資料權利另計）。
+    if (req.user.id !== rateeId && rateeGroups.length > 0 && rateeGroups.every((g) => g.archivedAt)) return archivedConflict(res);
     res.json({ pulses: pulsesFor(db, rateeId, assessmentId || null) });
   });
 

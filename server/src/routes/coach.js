@@ -27,6 +27,7 @@ import { buildWorkbench } from '../lib/coachWorkbench.js';
 import { groupReminderSummary } from '../lib/reminders.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
+import { isArchived, archivedConflict } from '../lib/groupArchive.js';
 
 // 同一班寄一次催交信後的冷卻時間：避免誤觸連按、把學員信箱洗版。
 export const REMINDER_COOLDOWN_MS = 60 * 60 * 1000;
@@ -55,13 +56,21 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
   const router = Router();
   router.use(requireAuth, requireCoach);
 
+  // 封存班（題庫下架，見 lib/groupArchive.js）：所有 /groups/:id/* 端點——報告資料、CSV 匯出、課堂模式、催交與各種提醒信、
+  // 成員邀請、報到碼、編輯、刪除——一律回 409。放在 router.param，之後新增的 /groups/:id/* 端點也自動擋下。
+  router.param('id', (req, res, next, id) => {
+    const g = (db.data.groups ?? []).find((x) => x.id === id);
+    if (isArchived(g)) return archivedConflict(res);
+    return next();
+  });
+
   // 這位教練「看得到成績」的對象：自己名下班別的所有成員。admin 不受限。
   // 評測分數屬敏感資料，教練不應看到別的教練所帶學員的成績。
   function visibleUserIds(reqUser) {
     if (reqUser.role === 'admin') return null; // null = 不設限
     const ids = new Set();
     for (const g of db.data.groups ?? []) {
-      if (g.coachId !== reqUser.id) continue;
+      if (g.coachId !== reqUser.id || isArchived(g)) continue; // 封存班的成員不再列入教練可見範圍
       for (const id of g.memberIds ?? []) ids.add(id);
     }
     return ids;
@@ -104,7 +113,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
 
   router.get('/groups', (req, res) => {
     const groups = (db.data.groups ?? [])
-      .filter((g) => g.coachId === req.user.id || req.user.role === 'admin')
+      .filter((g) => (g.coachId === req.user.id || req.user.role === 'admin') && !isArchived(g)) // 封存班改由管理後台「封存班級」唯讀清單查看
       .map((g) => ({ ...g, phase: getGroupPhase(g) }));
     res.json({ groups });
   });

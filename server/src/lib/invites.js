@@ -9,7 +9,8 @@ import { randomUUID } from 'node:crypto';
 export const RATER_INVITE_TYPES = new Set(['peer', 'subordinate', 'manager']);
 export const MAX_INVITES_PER_RATEE = 30;
 
-export const isActiveInvite = (inv) => inv.status !== 'revoked';
+// 已撤銷（revoked）與班級封存時取消（cancelled）的邀請都不再有效。
+export const isActiveInvite = (inv) => inv.status !== 'revoked' && inv.status !== 'cancelled';
 
 /** 找出同時包含受評者與評分者、且評量相同的班級。 */
 export function findSharedGroup(db, { assessmentId, rateeId, raterUserId, groupId }) {
@@ -17,7 +18,8 @@ export function findSharedGroup(db, { assessmentId, rateeId, raterUserId, groupI
     (g.assessmentId ?? 'ai-competency') === assessmentId
     && (!groupId || g.id === groupId)
     && g.memberIds.includes(rateeId)
-    && g.memberIds.includes(raterUserId));
+    && g.memberIds.includes(raterUserId)
+    && !g.archivedAt); // 封存班不能再邀請他評
 }
 
 export function newRaterInvite({ assessmentId, groupId, rateeId, raterUserId, raterType, createdBy }) {

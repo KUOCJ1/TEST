@@ -27,13 +27,13 @@ export function createGroupsRouter({ db, requireAuth }) {
     // （尚未註冊者的姓名與 Email）、報到代碼、催交信時間——以前整包 {...g} 回傳，同班的任何
     // 學員都讀得到其他人登記的 Email。
     const myGroups = (db.data.groups ?? [])
-      .filter((g) => g.memberIds.includes(req.user.id))
+      .filter((g) => g.memberIds.includes(req.user.id) && !g.archivedAt) // 封存班不再出現在學員的班級清單
       .map(({ pendingMembers, joinCode, joinCodeCreatedAt, lastReminderSentAt, ...g }) => ({ ...g, phase: getGroupPhase(g) }));
     res.json({ groups: myGroups });
   });
 
   router.get('/groups/mine/members', requireAuth, (req, res) => {
-    const myGroups = (db.data.groups ?? []).filter((g) => g.memberIds.includes(req.user.id));
+    const myGroups = (db.data.groups ?? []).filter((g) => g.memberIds.includes(req.user.id) && !g.archivedAt);
     const memberIds = [...new Set(myGroups.flatMap((g) => g.memberIds))].filter((id) => id !== req.user.id);
     const members = memberIds
       .map((id) => {

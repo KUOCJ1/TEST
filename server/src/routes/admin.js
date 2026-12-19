@@ -8,6 +8,7 @@ import {
 import { getBuildInfo } from '../lib/buildInfo.js';
 import { deepHealthCheck } from '../lib/health.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
+import { archivedGroupsView, archivedConflict, isArchived } from '../lib/groupArchive.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { stripRaterDetails } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
@@ -180,6 +181,10 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     res.json({ result, status: aiStatusView(db) });
   }));
 
+  // 封存班級（唯讀）：題庫下架時自動封存的班級。只有班名、公司、題庫、人數、封存日期與原因，成員只給作答筆數；
+  // 不提供報告、匯出或寄信，也沒有「解除封存」（還原流程見 docs/RETIRE_L9D.md）。
+  router.get('/archived-groups', (_req, res) => res.json({ groups: archivedGroupsView(db) }));
+
   router.get('/overview', (_req, res) => {
     res.json({
       // 管理員看得到會員資料（公司、職稱等）；教練的成員清單用 publicUser，看不到。
@@ -321,6 +326,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   router.patch('/groups/:id/coach', (req, res) => {
     const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
     if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (isArchived(group)) return archivedConflict(res);
     const target = db.data.users.find((u) => u.id === req.body?.coachId);
     if (!target) return res.status(404).json({ error: '找不到指定的教練' });
     if (target.role !== 'coach' && target.role !== 'admin') return res.status(400).json({ error: '只能轉給教練或管理員' });

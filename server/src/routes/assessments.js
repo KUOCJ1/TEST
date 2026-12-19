@@ -11,20 +11,20 @@ export function createAssessmentsRouter({ db, requireAuth }) {
     let list = (db.data.assessments ?? []).filter((a) => a.enabled);
     // classOnly（課後問卷）：只有「班級附加了這份問卷」的成員看得到，其他人（包含教練、管理員）清單裡都不出現。
     const attached = new Set(
-      (db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(req.user.id)).flatMap((g) => g.extraAssessmentIds ?? []),
+      (db.data.groups ?? []).filter((g) => !g.archivedAt && (g.memberIds ?? []).includes(req.user.id)).flatMap((g) => g.extraAssessmentIds ?? []),
     );
     list = list.filter((a) => !a.classOnly || attached.has(a.id));
     // hidden（客戶專案專用題庫）：教練與管理員看得到；一般學員只有在自己的班級使用它（主要或附加）時才看得到。
     if (req.user.role === 'user') {
       const usedByMyGroups = new Set(
-        (db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(req.user.id)).map((g) => g.assessmentId ?? 'ai-competency'),
+        (db.data.groups ?? []).filter((g) => !g.archivedAt && (g.memberIds ?? []).includes(req.user.id)).map((g) => g.assessmentId ?? 'ai-competency'),
       );
       list = list.filter((a) => !a.hidden || usedByMyGroups.has(a.id) || attached.has(a.id));
     }
     // 專屬班級（客戶專案）：屬於任何「專屬班級」的學員只看得到那些班指定的評量，
     // 首頁不會出現其他評量。只影響一般學員；教練與管理員不受限。
     if (req.user.role === 'user') {
-      const exclusive = (db.data.groups ?? []).filter((g) => g.exclusive && (g.memberIds ?? []).includes(req.user.id));
+      const exclusive = (db.data.groups ?? []).filter((g) => !g.archivedAt && g.exclusive && (g.memberIds ?? []).includes(req.user.id));
       if (exclusive.length > 0) {
         // 專屬班級除了主要評量，也要放行班級附加的問卷（extraAssessmentIds）。
         const allowed = new Set(exclusive.flatMap((g) => [g.assessmentId ?? 'ai-competency', ...(g.extraAssessmentIds ?? [])]));

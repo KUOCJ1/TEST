@@ -66,6 +66,6 @@ export const todoTotal = (w) => w.notDone + (w.ratersLow ?? 0) + w.uncommented +
 
 /** 這位教練（或管理員）名下的班；已發佈（結案）的班不列入。待辦多的排前面。 */
 export function buildWorkbench(db, user) {
-  const groups = (db.data.groups ?? []).filter((g) => (g.coachId === user.id || user.role === 'admin') && getGroupPhase(g) !== 'published');
+  const groups = (db.data.groups ?? []).filter((g) => (g.coachId === user.id || user.role === 'admin') && !g.archivedAt && getGroupPhase(g) !== 'published');
   return groups.map((g) => workbenchForGroup(db, g, user.id)).sort((a, b) => todoTotal(b) - todoTotal(a));
 }

@@ -11,6 +11,7 @@ import { FOLLOW_UP_STAGES, sanitizeFollowUpAnswers } from './courseFollowUpQuest
 
 export { FOLLOW_UP_STAGES, FOLLOW_UP_QUESTIONS, sanitizeFollowUpAnswers } from './courseFollowUpQuestions.js';
 import { randomUUID } from 'node:crypto';
+import { isGroupArchived } from './groupArchive.js';
 
 const DAY = 864e5;
 // 到期後超過這麼多天才開始寄（例如伺服器停了很久）就不寄了：過了太久的「30 天追蹤」沒有意義。
@@ -65,6 +66,7 @@ export async function sendDueCourseFollowUps(db, { now = Date.now(), send = send
   let failed = 0;
   for (const [userId, sub] of latestCourseSubmissions(db)) {
     if (!sub.result?.course?.followUpConsent) continue;
+    if (isGroupArchived(db, sub.surveyGroupId)) continue; // 封存班：課後 30／60 天追蹤信停止
     const user = db.data.users.find((u) => u.id === userId);
     if (!mailable(user)) continue;
     for (const stage of FOLLOW_UP_STAGES) {
@@ -97,6 +99,7 @@ export async function sendFollowUpNudges(db, { now = Date.now(), send = sendMail
     if (!mailable(user)) continue;
     const sub = db.data.submissions.find((s) => s.id === rec.courseSubmissionId);
     if (!sub || !sub.result?.course?.followUpConsent) continue; // 已撤回同意就不再提醒
+    if (isGroupArchived(db, sub.surveyGroupId ?? rec.groupId)) continue; // 封存班不再提醒
     const mail = buildMail(user, sub, rec.stage);
     const res = await send({ to: user.email, subject: `【提醒】${mail.subject}`, text: `${mail.text}` });
     if (res.ok) { rec.nudgedAt = new Date(now).toISOString(); sent += 1; } else if (res.deferred) deferred += 1; else failed += 1;

@@ -1,3 +1,4 @@
+import { isGroupArchived, archivedConflict } from '../lib/groupArchive.js';
 import { Router } from 'express';
 import { isRetiredAssessment } from '../lib/retired.js';
 import { randomUUID } from 'node:crypto';
@@ -16,6 +17,12 @@ const VALID_RATER_TYPES = new Set(['self', 'manager', 'peer', 'subordinate']);
 /** @param {{db, requireAuth, requireCoach}} deps */
 export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
   const router = Router();
+
+  // 這位受評者在這份評量的班級是否「有，而且全部都已封存」（沒有班級或還有進行中的班級＝否）。
+  const onlyArchivedFor = (rateeId, assessmentId) => {
+    const gs = (db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(rateeId) && (g.assessmentId ?? 'ai-competency') === assessmentId);
+    return gs.length > 0 && gs.every((g) => g.archivedAt);
+  };
 
   router.post('/submissions', requireAuth, (req, res) => {
     const { answers, result, assessmentId, phase, rateeId, raterType } = req.body || {};
@@ -81,6 +88,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     // 評量必須存在且已啟用：停用的評量（例如預設停用的領導力羅盤、接班準備度）不能直接打 API 提交。
     const assessmentRecord = (db.data.assessments ?? []).find((a) => a.id === effectiveAssessmentId);
     if (!assessmentRecord) return res.status(400).json({ code: 'UNKNOWN_ASSESSMENT', error: '評量不存在' });
+    // 已下架的題庫（含評分者點到舊邀請連結）：寫明「已結束」，不是「未開放」。
+    if (assessmentRecord.retired) return res.status(403).json({ code: 'ASSESSMENT_DISABLED', error: '這份評量已結束' });
     if (!assessmentRecord.enabled) return res.status(403).json({ code: 'ASSESSMENT_DISABLED', error: '這份評量目前未開放' });
     // 高敏感評量：伺服器端確認已同意現行版政策。
     if (CONSENT_REQUIRED_ASSESSMENTS.has(effectiveAssessmentId) && req.user.consent?.version !== POLICY_VERSION) {
@@ -94,6 +103,9 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
         && i.raterUserId === req.user.id && i.rateeId === finalRateeId
         && i.assessmentId === effectiveAssessmentId && i.raterType === effectiveRaterType);
       if (!invite) {
+        // 班級封存時被取消的邀請：評分者看到「這份評量已結束」，不是「需要邀請」。
+        const cancelled = (db.data.raterInvites ?? []).some((i) => i.status === 'cancelled' && i.raterUserId === req.user.id && i.rateeId === finalRateeId && i.assessmentId === effectiveAssessmentId);
+        if (cancelled) return res.status(409).json({ code: 'GROUP_ARCHIVED', error: '這份評量已結束' });
         return res.status(403).json({ code: 'NO_INVITE', error: '需要受評者或教練的邀請才能評這位成員' });
       }
       if ((invite.usedPhases ?? []).includes(effectivePhase ?? 'none')) {
@@ -209,9 +221,10 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     const { rateeId } = req.params;
     const assessmentId = typeof req.query.assessmentId === 'string' ? req.query.assessmentId : '';
     const allowed = req.user.role === 'admin' || req.user.id === rateeId || (db.data.groups ?? []).some(
-      (g) => g.coachId === req.user.id && g.memberIds.includes(rateeId),
+      (g) => g.coachId === req.user.id && g.memberIds.includes(rateeId) && !g.archivedAt,
     );
     if (!allowed) return res.status(403).json({ error: '無權限查看此評測資料' });
+    if (req.user.id !== rateeId && assessmentId && onlyArchivedFor(rateeId, assessmentId)) return archivedConflict(res);
     if (!assessmentId || isStrictPrivacy(assessmentId)) return res.json({ comments: [], suppressed: false });
     res.json(visibleRaterComments(db, rateeId, assessmentId));
   });
@@ -222,11 +235,13 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     const isAdmin = req.user.role === 'admin';
     const isSelf = req.user.id === rateeId;
     const isCoachOfRatee = !isAdmin && !isSelf && (db.data.groups ?? []).some(
-      (g) => g.coachId === req.user.id && g.memberIds.includes(rateeId),
+      (g) => g.coachId === req.user.id && g.memberIds.includes(rateeId) && !g.archivedAt,
     );
     if (!isSelf && !isCoachOfRatee && !isAdmin) {
       return res.status(403).json({ error: '無權限查看此評測資料' });
     }
+    // 封存班（題庫下架）：這位受評者在這份評量的班級都已封存時，教練與管理員都不能再取得報告資料（本人的資料權利另計）。
+    if (!isSelf && assessmentId && onlyArchivedFor(rateeId, String(assessmentId))) return archivedConflict(res);
     const canDeanonymize = isAdmin || isCoachOfRatee;
     // 已下架題庫（lib/retired.js）：本人不再看得到自己的報告；教練與管理員為了管理與交接仍可查。
     if (isSelf && !isAdmin && assessmentId && isRetiredAssessment(db, String(assessmentId))) {
@@ -314,8 +329,10 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     // 「教練只看得到自己班上學員」的範圍一致。以前只檢查身分是教練，任何教練只要
     // 拿到作答 id 就能對別班學員留言（Sprint 7 起還會因此寄通知信給對方學員）。
     const { rateeId, userId } = normalizeSubmission(submission);
-    const coachesThem = (db.data.groups ?? []).some((g) => g.coachId === req.user.id
+    const coachesThem = (db.data.groups ?? []).some((g) => g.coachId === req.user.id && !g.archivedAt
       && ((g.memberIds ?? []).includes(rateeId) || (g.memberIds ?? []).includes(userId)));
+    // 封存班的作答不能再留評語（留評語會寄通知信）。
+    if (isGroupArchived(db, submission.groupId)) return archivedConflict(res);
     if (req.user.role !== 'admin' && !coachesThem) {
       return res.status(403).json({ error: '只能對自己班上的學員留評語' });
     }

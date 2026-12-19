@@ -1,3 +1,4 @@
+import { isArchived, archivedConflict } from '../lib/groupArchive.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { auditLog } from '../lib/helpers.js';
@@ -58,6 +59,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   router.get('/coach/groups/:id/sessions', requireAuth, requireCoach, (req, res) => {
     const group = groupOf(req.params.id);
     if (!canCoach(req.user, group)) return res.status(403).json({ error: '無權限' });
+    if (isArchived(group)) return archivedConflict(res);
     const list = sessions().filter((s) => s.groupId === group.id).sort((a, b) => new Date(b.sessionDate) - new Date(a.sessionDate));
     res.json({ sessions: list.map(forCoach) });
   });
@@ -65,6 +67,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   router.post('/coach/groups/:id/sessions', requireAuth, requireCoach, (req, res) => {
     const group = groupOf(req.params.id);
     if (!canCoach(req.user, group)) return res.status(403).json({ error: '無權限' });
+    if (isArchived(group)) return archivedConflict(res);
     const { type, sessionDate, dueAt } = req.body ?? {};
     const title = clean(req.body?.title, MAX.title);
     const ids = [...new Set(Array.isArray(req.body?.participantIds) ? req.body.participantIds : [])];
@@ -92,6 +95,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   const ownSession = (req, res) => {
     const s = sessions().find((x) => x.id === req.params.sid);
     if (!s || !canCoach(req.user, groupOf(s.groupId))) { res.status(404).json({ error: '找不到這場會談' }); return null; }
+    if (isArchived(groupOf(s.groupId))) { archivedConflict(res); return null; } // 封存班唯讀（回覆反思也會寄信）
     return s;
   };
 

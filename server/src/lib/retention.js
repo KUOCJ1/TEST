@@ -35,7 +35,8 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
 
   // 邀請：已加入、已撤銷或已過期，且超過 90 天
   prune('memberInvites', (i) => !((i.status === 'joined' || i.status === 'revoked' || old(i.expiresAt, 0)) && old(i.expiresAt ?? i.createdAt, INVITE_RETENTION_DAYS)));
-  prune('raterInvites', (i) => !(i.status === 'revoked' && old(i.revokedAt ?? i.createdAt, INVITE_RETENTION_DAYS)));
+  // 已撤銷或因班級封存而取消的他評邀請，同樣超過保存期限就清掉（封存班不因為封存而跳過清理）。
+  prune('raterInvites', (i) => !((i.status === 'revoked' || i.status === 'cancelled') && old(i.revokedAt ?? i.cancelledAt ?? i.createdAt, INVITE_RETENTION_DAYS)));
   prune('groupInvites', (i) => !(i.status && i.status !== 'pending' && old(i.createdAt, INVITE_RETENTION_DAYS)));
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('campaignLeads', (l) => !old(l.createdAt, CAMPAIGN_LEAD_RETENTION_DAYS));
@@ -65,7 +66,8 @@ export function lastActivityAt(db, user) {
   return candidates.length ? Math.max(...candidates) : 0;
 }
 
-const inActiveGroup = (db, user, now) => (db.data.groups ?? []).some((g) => (g.memberIds ?? []).includes(user.id) && (!g.endDate || Date.parse(g.endDate) > now));
+// 封存班不算「進行中的班級」：閒置帳號生命週期不能因為班級被封存（沒有結束日）就永遠跳過這些成員。
+const inActiveGroup = (db, user, now) => (db.data.groups ?? []).some((g) => !g.archivedAt && (g.memberIds ?? []).includes(user.id) && (!g.endDate || Date.parse(g.endDate) > now));
 const mailable = (u) => Boolean(u?.email) && !/\.invalid$/i.test(u.email);
 
 export async function runInactiveAccounts(db, { now = Date.now(), months = Number(process.env.INACTIVE_ACCOUNT_MONTHS) || 0, send = sendMail, configured = isMailConfigured() } = {}) {

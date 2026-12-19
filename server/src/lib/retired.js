@@ -9,6 +9,9 @@
 // 從 .env 移除某個 id 並重啟：`retired` 標記會被清掉，但 `enabled` 維持停用，要管理者手動再啟用，不會自動復活。
 export const retiredIdsFromEnv = (env = process.env) => new Set(String(env.RETIRED_ASSESSMENT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean));
 
+import { archiveRetiredGroups } from './groupArchive.js';
+
+// 下架的題庫同時把用到它的班級封存（lib/groupArchive.js）：資料保留、班級唯讀、停止寄信。
 export function syncRetiredAssessments(db, env = process.env) {
   const ids = retiredIdsFromEnv(env);
   let changed = 0;
@@ -18,7 +21,8 @@ export function syncRetiredAssessments(db, env = process.env) {
     } else if (a.retired) { delete a.retired; changed += 1; }
   }
   if (changed) db.persist();
-  return { ids: [...ids], changed };
+  const { archived } = archiveRetiredGroups(db, ids);
+  return { ids: [...ids], changed, archived };
 }
 
 export const isRetiredAssessment = (db, id) => Boolean((db.data.assessments ?? []).find((a) => a.id === id)?.retired);

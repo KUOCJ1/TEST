@@ -1,3 +1,4 @@
+import { isArchived, archivedConflict } from '../lib/groupArchive.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { getGroupPhase, auditLog } from '../lib/helpers.js';
@@ -86,6 +87,7 @@ export function createInvitesRouter({ db, requireAuth }) {
     const group = (db.data.groups ?? []).find((g) => g.id === req.params.groupId);
     if (!group) return res.status(404).json({ error: '班別不存在' });
     if (!isCoachOf(req.user, group)) return res.status(403).json({ error: '無權限' });
+    if (isArchived(group)) return archivedConflict(res);
     const invites = (db.data.raterInvites ?? [])
       .filter((i) => i.groupId === group.id && isActiveInvite(i))
       .map((i) => ({
@@ -146,7 +148,7 @@ export function createInvitesRouter({ db, requireAuth }) {
       .filter((i) => i.userId === req.user.id && i.status === 'pending')
       .map((i) => {
         const g = (db.data.groups ?? []).find((x) => x.id === i.groupId);
-        return g ? {
+        return g && !g.archivedAt ? {
           id: i.id, groupId: g.id, groupName: g.name, companyName: g.companyName || '',
           assessmentId: g.assessmentId, coachName: g.coachName || '', createdAt: i.createdAt,
         } : null;
@@ -172,6 +174,11 @@ export function createInvitesRouter({ db, requireAuth }) {
       inv.status = 'void';
       db.persist();
       return res.status(404).json({ code: 'GROUP_GONE', error: '這個班級已不存在' });
+    }
+    if (isArchived(group)) {
+      inv.status = 'void';
+      db.persist();
+      return res.status(410).json({ code: 'GROUP_ARCHIVED', error: '這個班級已結束（使用的評量已下架），邀請已失效。' });
     }
     // 加入的班級若使用需要新版政策同意的評量，本人須先同意現行政策（前端登入流程已會要求）。
     if (isStrictPrivacy(group.assessmentId) && req.user.consent?.version !== POLICY_VERSION) {

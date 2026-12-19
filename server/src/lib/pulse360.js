@@ -14,6 +14,8 @@ import { randomUUID } from 'node:crypto';
 import { planVisibility, OTHER_TYPES } from './raterComments.js';
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mailer.js';
 import { isLineConfigured } from './line.js';
+import { isGroupArchived } from './groupArchive.js';
+import { isRetiredAssessment } from './retired.js';
 
 export const PULSE_ASSESSMENTS = new Set(['leadership-9d', 'leadership-360-70']);
 // PULSE_INTERVAL_DAYS 環境變數只給 E2E 用（不能等 30 天），正式環境不要設。
@@ -37,7 +39,7 @@ const responsesOf = (db, pulseId) => (db.data.pulseResponses ?? []).filter((r) =
 
 /** 同時包含兩人、使用這份評量的班級。 */
 function sharedGroup(db, assessmentId, a, b) {
-  return (db.data.groups ?? []).find((g) => (g.assessmentId ?? 'ai-competency') === assessmentId
+  return (db.data.groups ?? []).find((g) => !g.archivedAt && (g.assessmentId ?? 'ai-competency') === assessmentId
     && (g.memberIds ?? []).includes(a) && (g.memberIds ?? []).includes(b));
 }
 
@@ -68,7 +70,7 @@ export function pulseEligibility(db, user, assessmentId, now = Date.now()) {
   const base = { assessmentId, eligible: false, nextAvailableAt: null, reason: null, suggestedRaters: [], candidates: [] };
   if (!PULSE_ASSESSMENTS.has(assessmentId)) return { ...base, reason: 'NOT_SUPPORTED' };
   if (user.trial) return { ...base, reason: 'TRIAL' };
-  const groups = (db.data.groups ?? []).filter((g) => (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(user.id));
+  const groups = (db.data.groups ?? []).filter((g) => !g.archivedAt && (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(user.id));
   if (groups.length === 0) return { ...base, reason: 'NO_GROUP' };
   const selfAt = (db.data.submissions ?? [])
     .filter((s) => s.userId === user.id && isSelf(s) && s.assessmentId === assessmentId)
@@ -142,7 +144,7 @@ export function createPulse(db, user, body, now = Date.now()) {
     return { ok: false, status: 400, code: 'RATER_COUNT', error: `請選 ${MIN_PULSE_RATERS}–${MAX_PULSE_RATERS} 位評分者（少於 ${MIN_PULSE_RATERS} 位時結果不會顯示）` };
   }
   const group = sharedGroup(db, assessmentId, user.id, raters[0].userId)
-    ?? (db.data.groups ?? []).find((g) => (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(user.id));
+    ?? (db.data.groups ?? []).find((g) => !g.archivedAt && (g.assessmentId ?? 'ai-competency') === assessmentId && (g.memberIds ?? []).includes(user.id));
   const pulse = {
     id: randomUUID(),
     rateeId: user.id,
@@ -300,6 +302,7 @@ export async function sendPulseRaterReminders(db, { now = Date.now(), createSend
   let sent = 0; let failed = 0; let deferred = 0;
   for (const p of db.data.pulseChecks ?? []) {
     if (isPulseClosed(p, now) || now - new Date(p.createdAt).getTime() < PULSE_REMIND_AFTER_DAYS * DAY) continue;
+    if (isGroupArchived(db, p.groupId) || isRetiredAssessment(db, p.assessmentId)) continue; // 封存班／已下架題庫：不再提醒評分者
     const ratee = db.data.users.find((u) => u.id === p.rateeId);
     const done = new Set(responsesOf(db, p.id).map((r) => r.raterUserId));
     for (const r of p.raters) {
@@ -324,6 +327,7 @@ export async function sendPulseNudges(db, { now = Date.now(), createSender, conf
   for (const user of db.data.users ?? []) {
     if (user.trial || !wants(user)) continue;
     for (const assessmentId of PULSE_ASSESSMENTS) {
+      if (isRetiredAssessment(db, assessmentId)) continue;
       const elig = pulseEligibility(db, user, assessmentId, now);
       if (!elig.eligible || !elig.suggestedRaters.length) continue;
       const key = `${assessmentId}:${elig.nextAvailableAt}`;

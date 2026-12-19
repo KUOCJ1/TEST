@@ -29,7 +29,8 @@ export function normalizeJoinCode(raw) {
 export function findGroupByJoinCode(db, raw) {
   const code = normalizeJoinCode(raw);
   if (!code) return null;
-  return (db.data.groups ?? []).find((g) => g.joinCode === code) ?? null;
+  // 封存班（題庫下架）的報到代碼一律失效。
+  return (db.data.groups ?? []).find((g) => g.joinCode === code && !g.archivedAt) ?? null;
 }
 
 /**

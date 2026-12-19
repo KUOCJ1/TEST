@@ -1,3 +1,4 @@
+import ArchivedGroupsSection from './ArchivedGroupsSection';
 import { useId, useState } from 'react';
 import GroupTimelineCard from '../components/GroupTimelineCard';
 import { useConfirm } from '../components/useConfirm';
@@ -67,9 +68,12 @@ export default function GroupsTab({ groups, users = [], onGroupUpdated }) {
 
   if (groups.length === 0) {
     return (
-      <div className="rounded-2xl bg-white px-6 py-12 text-center text-slate-500 shadow-lg shadow-slate-200/60">
-        目前尚無班別。請至「教練後台 → 班級」建立班別後，即可在此設定時間軸與發佈。
-      </div>
+      <>
+        <div className="rounded-2xl bg-white px-6 py-12 text-center text-slate-500 shadow-lg shadow-slate-200/60">
+          目前尚無班別。請至「教練後台 → 班級」建立班別後，即可在此設定時間軸與發佈。
+        </div>
+        <ArchivedGroupsSection />
+      </>
     );
   }
 
@@ -86,6 +90,7 @@ export default function GroupsTab({ groups, users = [], onGroupUpdated }) {
           </div>
         ))}
       </div>
+      <ArchivedGroupsSection />
     </section>
   );
 }

@@ -81,6 +81,7 @@ export function checkInviteUsable(db, inv) {
   if (state !== 'invited') return { ok: false, ...USABLE_ERRORS[state] };
   const group = (db.data.groups ?? []).find((g) => g.id === inv.groupId);
   if (!group) return { ok: false, status: 410, code: 'INVITE_REVOKED', error: '這個班級已不存在，請向教練確認。' };
+  if (group.archivedAt) return { ok: false, status: 410, code: 'GROUP_ARCHIVED', error: '這個班級已結束（使用的評量已下架），邀請連結已失效。' };
   return { ok: true, group };
 }
 

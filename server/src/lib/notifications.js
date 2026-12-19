@@ -10,6 +10,7 @@ import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mail
 import { practiceWeek, isPracticeActive, PRACTICE_WEEKS } from '../routes/practice.js';
 import { dueReflectionReminders } from './coaching.js';
 import { isReminderChannelConfigured } from './reminders.js';
+import { isGroupArchived } from './groupArchive.js';
 
 // 同一份作答的評語在這段時間內反覆修改只通知一次：教練常常存了又改。
 export const COMMENT_NOTIFY_COOLDOWN_MS = 60 * 60 * 1000;
@@ -218,6 +219,7 @@ export async function sendReflectionReminders(db, { now = Date.now(), send = sen
   let failed = 0;
   const due = dueReflectionReminders(db, now);
   for (const { session: s, userId } of due) {
+    if (isGroupArchived(db, s.groupId)) continue; // 封存班：會後反思提醒停止
     s.remindedIds = [...new Set([...(s.remindedIds ?? []), userId])];
     const user = db.data.users.find((u) => u.id === userId);
     if (!wants(user, 'notifyAssessment') || user.deletionScheduledFor) continue;
