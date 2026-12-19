@@ -27,7 +27,7 @@ async function setup() {
   for (const [k, user] of Object.entries(u)) { ag[k] = request.agent(app); await ag[k].post('/api/auth/login').send({ email: user.email, password: 'abcdef12' }); }
   const create = (body = {}, who = 'coach') => ag[who].post('/api/coach/groups/g1/sessions').send({ type: 'team', title: '團隊教練第一次', sessionDate: new Date().toISOString(), participantIds: [u.a.id, u.b.id, u.c.id], ...body });
   const answer = { insight: '我發現自己太快給答案', action: '下次會議先問三個問題', support: '希望主管給我回饋', rating: 4, ratingNote: '節奏剛好' };
-  return { db, u, ag, create, answer };
+  return { db, u, ag, create, answer, app };
 }
 
 describe('建立會談', () => {
@@ -145,5 +145,60 @@ describe('與刪除帳號、下載資料的整合', () => {
     purgeUser(db, user);
     assert.ok(!db.data.coachingSessions[0].participantIds.includes(u.a.id));
     assert.equal(db.data.sessionReflections.length, 0);
+  });
+});
+
+describe('會談評分改為匿名彙總（A4）', () => {
+  const dump = (o) => JSON.stringify(o);
+
+  test('教練看不到具名的分數與一句話回饋；學員看得到自己的；管理員看得到具名', async () => {
+    const { db, u, ag, create, answer, app } = await setup();
+    const sid = (await create()).body.session.id;
+    await ag.a.put(`/api/reflections/${sid}`).send({ ...answer, rating: 5, ratingNote: '甲的私下評語' });
+    const coachView = (await ag.coach.get('/api/coach/groups/g1/sessions')).body.sessions[0];
+    const mine = coachView.participants.find((p) => p.userId === u.a.id).reflection;
+    assert.equal(mine.insight, answer.insight, '收穫仍具名給教練');
+    assert.equal(mine.action, answer.action);
+    assert.ok(!('rating' in mine) && !('ratingNote' in mine), '教練的反思內容裡沒有分數與評分說明');
+    assert.ok(!dump(coachView).includes('甲的私下評語'));
+    // 學員自己看得到
+    const own = (await ag.a.get('/api/reflections')).body.sessions[0].reflection;
+    assert.equal(own.rating, 5); assert.equal(own.ratingNote, '甲的私下評語');
+    // 管理員看得到具名
+    const admin = { id: randomUUID(), name: '管理員', email: 'admin@b.co', role: 'admin', passwordHash: await hashPassword('abcdef12'), createdAt: new Date().toISOString() };
+    db.data.users.push(admin);
+    const adm = request.agent(app);
+    await adm.post('/api/auth/login').send({ email: admin.email, password: 'abcdef12' });
+    const adminView = (await adm.get('/api/coach/groups/g1/sessions')).body.sessions[0];
+    const r = adminView.participants.find((p) => p.userId === u.a.id).reflection;
+    assert.equal(r.rating, 5); assert.equal(r.ratingNote, '甲的私下評語');
+  });
+
+  test('回饋彙總：少於 3 份「不足」；3 份以上但還有人沒繳且沒過期限時先不給平均；全員繳完才給', async () => {
+    const { db, u, ag, create, answer } = await setup();
+    const sid = (await create({ participantIds: [u.a.id, u.b.id, u.c.id, u.out.id].slice(0, 3) })).body.session.id;
+    const fb = async () => (await ag.coach.get('/api/coach/groups/g1/sessions')).body.sessions[0].feedback;
+    assert.equal((await fb()).count, 0);
+    await ag.a.put(`/api/reflections/${sid}`).send({ ...answer, rating: 5 });
+    await ag.b.put(`/api/reflections/${sid}`).send({ ...answer, rating: 2 });
+    assert.deepEqual(await fb(), { count: 2, avg: null, insufficient: true, pendingClose: false });
+    await ag.c.put(`/api/reflections/${sid}`).send({ ...answer, rating: 3 });
+    assert.deepEqual(await fb(), { count: 3, avg: 3.3, insufficient: false, pendingClose: false }); // (5+2+3)/3，三人都繳完
+    // 再加一位參與者、尚未繳：不給平均（避免用前後平均差推回那位的分數）
+    const s = db.data.coachingSessions.find((x) => x.id === sid);
+    s.participantIds.push(u.out.id);
+    const f = await fb();
+    assert.equal(f.avg, null); assert.equal(f.pendingClose, true); assert.equal(f.count, 3);
+    // 過了期限就給
+    s.dueAt = new Date(Date.now() - DAY).toISOString();
+    assert.equal((await fb()).avg, 3.3);
+  });
+
+  test('班級彙總 coachingSummaryForGroup 與以前一致（少於 3 份不給平均）', async () => {
+    const { db, u, ag, create, answer } = await setup();
+    const sid = (await create()).body.session.id;
+    await ag.a.put(`/api/reflections/${sid}`).send({ ...answer, rating: 5 });
+    assert.equal(coachingSummaryForGroup(db, 'g1').avgRating, null);
+    assert.ok(u);
   });
 });

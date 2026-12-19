@@ -2,7 +2,7 @@
 
 > 這份文件是**工程與營運整理，不是法律意見**。條文對照、期限與通報義務請由法務逐條複核後再對外使用。
 > 對應的程式行為與公開文字：`src/survey/legal/policy.js`（隱私權政策、服務條款，目前為「暫定版」）。
-> 政策版本：`2026-12-18.4`（前後端各一份，`server/src/lib/policy.js`）。
+> 政策版本：`2026-12-20.1`（前後端各一份，`server/src/lib/policy.js`）。
 
 ## 1. 個人資料盤點表
 
@@ -127,7 +127,7 @@
 
 ## 10. 程式實作備忘（Sprint 50，原 CLAUDE.md）
 
-- **改了蒐集欄位、保存期限、第三方或安全措施**，要同步改本文件與 `src/survey/legal/policy.js`，並升 `POLICY_VERSION`（前後端各一份：`server/src/lib/policy.js`、`src/survey/legal/policy.js`，必須一致；目前 `2026-12-18.4`）。
+- **改了蒐集欄位、保存期限、第三方或安全措施**，要同步改本文件與 `src/survey/legal/policy.js`，並升 `POLICY_VERSION`（前後端各一份：`server/src/lib/policy.js`、`src/survey/legal/policy.js`，必須一致；目前 `2026-12-20.1`）。
 - **新增「屬於使用者」的集合時**：要同步加進帳號刪除與匯出（`server/src/lib/accountDeletion.js` 的 `requestDeletion`／`cancelDeletion`／`exportUserData`），並決定它的保存期限、加進 `lib/retention.js` 的 `sweepStaleRecords`（天數常數寫在檔頭；「屬於使用者且會累積」的集合都要有期限）。
 - `lib/retention.js`：過期紀錄清理＋閒置帳號生命週期（預設關閉，`INACTIVE_ACCOUNT_MONTHS`）。
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見本文第 5 節）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。

@@ -39,6 +39,7 @@ function ReflectionForm({ session, onSaved }) {
       </div>
       <fieldset>
         <legend className="text-sm font-semibold text-slate-700">4. 這次會談對你有幫助嗎？（1 沒什麼幫助 … 5 非常有幫助）</legend>
+        <p className="mt-1 text-xs text-slate-500">這題的分數與一句話回饋，教練只看到匿名彙總（少於 3 份不顯示）；只有平台管理員看得到具名。</p>
         <div className="mt-1.5 flex gap-2">
           {RATINGS.map((n) => (
             <label key={n} className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold ${Number(v.rating) === n ? 'border-ink-700 bg-ink-700 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>

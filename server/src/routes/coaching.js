@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { auditLog } from '../lib/helpers.js';
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from '../lib/mailer.js';
 import {
-  SESSION_TYPES, defaultDueAt, reflectionOf, sessionForLearner, publicReflection,
+  SESSION_TYPES, defaultDueAt, reflectionOf, sessionForLearner, publicReflection, coachReflectionView, sessionFeedback,
 } from '../lib/coaching.js';
 
 // 教練會談與會後反思（Sprint 40）。說明見 lib/coaching.js。
@@ -20,15 +20,16 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   const canCoach = (user, group) => group && (user.role === 'admin' || group.coachId === user.id);
   const userName = (id) => db.data.users.find((u) => u.id === id)?.name ?? '（已刪除的帳號）';
 
-  const forCoach = (s) => ({
+  const forCoach = (s, viewer = {}) => ({
     id: s.id, groupId: s.groupId, type: s.type, typeLabel: SESSION_TYPES[s.type], title: s.title, focus: s.focus ?? '',
     sessionDate: s.sessionDate, dueAt: s.dueAt, createdAt: s.createdAt,
     participants: (s.participantIds ?? [])
       .filter((uid) => !db.data.users.find((u) => u.id === uid)?.deletionScheduledFor)
       .map((uid) => {
         const r = reflectionOf(db, s.id, uid);
-        return { userId: uid, name: userName(uid), status: r ? 'submitted' : Date.now() > new Date(s.dueAt).getTime() ? 'overdue' : 'pending', reflection: r ? publicReflection(r) : null };
+        return { userId: uid, name: userName(uid), status: r ? 'submitted' : Date.now() > new Date(s.dueAt).getTime() ? 'overdue' : 'pending', reflection: r ? coachReflectionView(r, { admin: viewer.role === 'admin' }) : null };
       }),
+    feedback: sessionFeedback(db, s),
   });
 
   async function notifyAssigned(s) {
@@ -45,7 +46,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
           '',
           `${coach?.name ?? '教練'} 為「${s.title}」（${SESSION_TYPES[s.type]}，${formatTaipeiDate(s.sessionDate)}）建立了會後反思。`,
           '四個問題，大約 5 分鐘：這次的收穫、你要做的一個行動、需要的支持、對這次會談的回饋。',
-          '內容只有這場會談的教練看得到。',
+          '收穫、行動與需要的支持只有這場會談的教練看得到；對會談的評分教練只看到匿名彙總。',
           '',
           `前往填寫：${appBaseUrl()}/learning`,
           '',
@@ -61,7 +62,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     if (!canCoach(req.user, group)) return res.status(403).json({ error: '無權限' });
     if (isArchived(group)) return archivedConflict(res);
     const list = sessions().filter((s) => s.groupId === group.id).sort((a, b) => new Date(b.sessionDate) - new Date(a.sessionDate));
-    res.json({ sessions: list.map(forCoach) });
+    res.json({ sessions: list.map((x) => forCoach(x, req.user)) });
   });
 
   router.post('/coach/groups/:id/sessions', requireAuth, requireCoach, (req, res) => {
@@ -89,7 +90,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     db.persist();
     auditLog(req, 'create_coaching_session', { sessionId: s.id, groupId: group.id, type, participants: ids.length });
     notifyAssigned(s);
-    res.status(201).json({ session: forCoach(s) });
+    res.status(201).json({ session: forCoach(s, req.user) });
   });
 
   const ownSession = (req, res) => {
@@ -107,7 +108,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     if (focus !== undefined) s.focus = clean(focus, MAX.focus);
     if (dueAt !== undefined) { if (!isDate(dueAt)) return res.status(400).json({ error: '繳交期限格式不正確' }); s.dueAt = new Date(dueAt).toISOString(); }
     db.persist();
-    res.json({ session: forCoach(s) });
+    res.json({ session: forCoach(s, req.user) });
   });
 
   router.delete('/coach/sessions/:sid', requireAuth, requireCoach, (req, res) => {
@@ -130,7 +131,7 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     const text = clean(req.body?.text, MAX.reply);
     r.coachReply = text ? { text, by: req.user.name, at: new Date().toISOString() } : null;
     db.persist();
-    res.json({ session: forCoach(s) });
+    res.json({ session: forCoach(s, req.user) });
   });
 
   // ── 學員端 ─────────────────────────────────────────────

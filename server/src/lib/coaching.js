@@ -61,6 +61,32 @@ export function publicReflection(r) {
   };
 }
 
+/**
+ * 教練端看到的反思（A4）：學員對「這次會談」的 1–5 分與一句話回饋是匿名彙總，教練不看具名分數（具名評分會偏高、
+ * 失去參考價值）。收穫、行動、需要的支持仍具名給教練。管理員（申訴、品質追蹤用）看得到具名分數。
+ */
+export function coachReflectionView(r, { admin = false } = {}) {
+  const { rating, ratingNote, ...rest } = publicReflection(r);
+  return admin ? { ...rest, rating, ratingNote } : rest;
+}
+
+/**
+ * 一場會談的回饋彙總（給教練）：已繳份數達門檻（MIN_RATINGS_SHOWN）、而且全員繳完或已過期限才給平均——
+ * 否則教練可以拿「每多一份前後的平均差」推回某位學員打了幾分。不足時只回 insufficient，不給平均。
+ */
+export function sessionFeedback(db, s, now = Date.now()) {
+  const ratings = (s.participantIds ?? []).map((uid) => reflectionOf(db, s.id, uid)).filter((r) => r && typeof r.rating === 'number').map((r) => r.rating);
+  const everyoneIn = ratings.length >= (s.participantIds ?? []).length;
+  const closed = everyoneIn || now > new Date(s.dueAt).getTime();
+  const enough = ratings.length >= MIN_RATINGS_SHOWN;
+  return {
+    count: ratings.length,
+    avg: enough && closed ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
+    insufficient: !enough,
+    pendingClose: enough && !closed,
+  };
+}
+
 /** 班級報告用的彙總：沒有姓名、沒有內容。 */
 export function coachingSummaryForGroup(db, groupId) {
   const sessions = (db.data.coachingSessions ?? []).filter((s) => s.groupId === groupId);

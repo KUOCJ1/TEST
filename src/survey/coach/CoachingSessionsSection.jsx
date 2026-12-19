@@ -85,6 +85,14 @@ function ReplyBox({ session, participant, onSaved }) {
   );
 }
 
+// 學員對這場會談的回饋是匿名彙總（A4）：不足門檻或還沒全員繳完／過期限時，不給平均。
+function feedbackText(f) {
+  if (!f || f.count === 0) return '';
+  if (f.insufficient) return '回饋人數不足，不顯示';
+  if (f.pendingClose) return `已收到 ${f.count} 份回饋，全員繳完或過期限後顯示平均`;
+  return `本場回饋平均 ${f.avg}／5（${f.count} 人）`;
+}
+
 export default function CoachingSessionsSection({ group, members, prefill = null, onPrefillUsed, showToast }) {
   const [sessions, setSessions] = useState(null);
   const [creating, setCreating] = useState(Boolean(prefill));
@@ -139,6 +147,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-600">已繳 {done}／{s.participants.length}</span>
+                    <span className="text-xs text-slate-500" data-testid="session-feedback">{feedbackText(s.feedback)}</span>
                     {done === 0 && (
                       <button type="button" aria-label={`刪除會談「${s.title}」`} className="btn-icon" onClick={async () => {
                         if (!(await confirm({ title: '刪除這場會談？', message: '學員的會後反思待辦也會一起移除。', confirmLabel: '刪除', danger: true }))) return;
@@ -160,12 +169,12 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                         </div>
                         {r && (
                           <details className="mt-1.5">
-                            <summary className="cursor-pointer text-sm font-semibold text-ink-700">看反思內容（對會談的回饋 {r.rating}／5）</summary>
+                            <summary className="cursor-pointer text-sm font-semibold text-ink-700">看反思內容{r.rating != null ? `（對會談的回饋 ${r.rating}／5，僅管理員可見）` : ''}</summary>
                             <dl className="mt-2 space-y-2 text-sm">
                               <div><dt className="font-semibold text-slate-600">收穫／覺察</dt><dd className="whitespace-pre-wrap text-slate-800">{r.insight}</dd></div>
                               <div><dt className="font-semibold text-slate-600">要做的一個行動</dt><dd className="whitespace-pre-wrap text-slate-800">{r.action}{r.goalId ? '（已設成發展目標）' : ''}</dd></div>
                               {r.support && <div><dt className="font-semibold text-slate-600">需要的支持</dt><dd className="whitespace-pre-wrap text-slate-800">{r.support}</dd></div>}
-                              <div><dt className="font-semibold text-slate-600">對這次會談</dt><dd className="text-slate-800">{r.rating}／5{r.ratingNote ? `：${r.ratingNote}` : ''}</dd></div>
+                              {r.rating != null && <div><dt className="font-semibold text-slate-600">對這次會談（僅管理員可見）</dt><dd className="text-slate-800">{r.rating}／5{r.ratingNote ? `：${r.ratingNote}` : ''}</dd></div>}
                             </dl>
                             <ReplyBox session={s} participant={p} onSaved={replace} />
                           </details>
