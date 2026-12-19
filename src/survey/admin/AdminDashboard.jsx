@@ -249,13 +249,13 @@ export default function AdminDashboard() {
         <UsersTab users={users} onUserChanged={handleUserChanged} />
       )}
       {tab === 'groups' && (
-        <GroupsTab groups={adminGroups} users={users} onGroupUpdated={handleGroupUpdated} />
+        <GroupsTab groups={adminGroups} users={allUsers} onGroupUpdated={handleGroupUpdated} />
       )}
       {tab === 'leads' && <CampaignLeadsTab showTest={showTest} />}
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
       {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
-      {tab === 'reveal' && <RaterRevealTab users={users} />}
+      {tab === 'reveal' && <RaterRevealTab users={allUsers} />}
       {tab === 'audit' && <AuditLogTab />}
       {tab === 'system' && <SystemStatusTab />}
       {tab === 'import' && (

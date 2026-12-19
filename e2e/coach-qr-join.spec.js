@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { register, login, logout } from './helpers.js';
+import { register, login, logout, showTestData } from './helpers.js';
 
 // 黃金路徑 2／3（Sprint 5 驗收條件 5.2）：教練建班 → 產生 QR 報到連結 →
 // 學員透過報到連結加入班級。admin 帳號密碼對應 playwright.config.js
@@ -24,6 +24,7 @@ test('教練建立班級、產生報到連結，學員可透過連結直接加�
   await expect(page.getByRole('button', { name: '管理後台' })).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: '管理後台' }).click();
   await page.getByRole('button', { name: '用戶管理', exact: true }).click();
+  await showTestData(page);
   // 角色改成下拉選單＋確認對話框（Sprint 11）：改角色會讓對方被登出，所以先說明再確認。
   const coachRow = page.getByRole('listitem').filter({ hasText: coachEmail });
   await expect(coachRow).toBeVisible({ timeout: 10000 });

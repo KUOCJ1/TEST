@@ -1,5 +1,5 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
-import { acceptConsentIfAsked } from './helpers.js';
+import { acceptConsentIfAsked, showTestData } from './helpers.js';
 
 // 行銷活動：中小企業 AI 成熟度快速評估（/ai-check）。手機免註冊作答 → 簡要分數 → 留資料 → 完整報告；
 // 管理員在「活動名單」看得到這筆名單；信裡的報告連結（?report=）打得開。
@@ -45,6 +45,7 @@ test('手機：免註冊作答 → 留資料 → 完整報告；管理員看得�
   await ap.goto('/admin');
   await acceptConsentIfAsked(ap);
   await ap.getByRole('button', { name: '活動名單', exact: true }).click();
+  await showTestData(ap);
   await expect(ap.getByRole('region', { name: '活動名單' })).toContainText(`E2E 商行 ${sfx}`);
 
   // 信裡的報告連結

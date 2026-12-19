@@ -89,3 +89,8 @@ export async function makeFullMember(email) {
     await admin.dispose();
   }
 }
+
+// 管理後台預設不含測試資料（isTest：e2e／example.com 帳號與名單都算）；E2E 要看自己剛建的資料時先打開這個開關。
+export async function showTestData(page) {
+  await page.getByLabel(/顯示測試資料/).check();
+}

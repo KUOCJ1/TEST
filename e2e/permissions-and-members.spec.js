@@ -1,5 +1,5 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
-import { login } from './helpers.js';
+import { login, showTestData } from './helpers.js';
 
 // Sprint 11 驗收條件 11.7：管理者停用帳號（對方立即被登出、無法登入、可重新啟用），
 // 以及教練只能「搜尋」才找得到人（不會列出全站名單）。
@@ -32,6 +32,7 @@ test('管理者停用帳號：對方立即被登出且無法登入，重新啟�
   await login(page, 'admin@e2e.test', 'E2eTest1234');
   await page.getByRole('button', { name: '管理後台', exact: true }).click();
   await page.getByRole('button', { name: '用戶管理', exact: true }).click();
+  await showTestData(page);
   await page.getByLabel('搜尋姓名或 Email').fill(email);
   const row = page.getByRole('listitem').filter({ hasText: email });
   await expect(row).toBeVisible({ timeout: 15000 });
@@ -59,6 +60,7 @@ test('管理者不能停用自己或降級自己（按鈕被停用）', async ({
   await login(page, 'admin@e2e.test', 'E2eTest1234');
   await page.getByRole('button', { name: '管理後台', exact: true }).click();
   await page.getByRole('button', { name: '用戶管理', exact: true }).click();
+  await showTestData(page);
   await page.getByRole('button', { name: /^管理者（/ }).click();
   const me = page.getByRole('listitem').filter({ hasText: 'admin@e2e.test' });
   await expect(me).toBeVisible({ timeout: 15000 });

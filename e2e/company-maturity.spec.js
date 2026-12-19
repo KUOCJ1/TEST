@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { register, login, logout } from './helpers.js';
+import { register, login, logout, showTestData } from './helpers.js';
 
 // 企業 AI 成熟度評測：手機 375px 全程不橫向捲動、「評測目的與架構」可點開；
 // 試用帳號可以作答；受測者以 API 直接查詢管理端資料被擋；管理員看得到預備單。
@@ -82,6 +82,7 @@ test('試用帳號走完起步版、拿到報告；一般受測者打管理端 A
   await login(page, 'admin@e2e.test', 'E2eTest1234', { fromLanding: false });
   await page.getByRole('button', { name: '管理後台' }).click();
   await page.getByRole('button', { name: '企業成熟度' }).click();
+  await showTestData(page);
   await expect(page.getByText(/陳老闆/).first()).toBeVisible({ timeout: 10000 });
   await page.getByRole('button', { name: '預備單' }).first().click();
   const sheet = page.getByRole('article', { name: '面談預備單' });
