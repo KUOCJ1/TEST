@@ -1,3 +1,4 @@
+import { isRetiredAssessment } from '../lib/retired.js';
 import { possibleDuplicates } from '../lib/testData.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -65,8 +66,11 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   const contentView = (rec) => ({
     id: rec.id, draft: rec.draft, published: rec.published, history: rec.history,
   });
+  const RETIRED_WRITE = { code: 'ASSESSMENT_RETIRED', error: '這份題庫已下架，不能再修改或匯入（資料保留、可唯讀查看）。要還原請先從伺服器 .env 的 RETIRED_ASSESSMENT_IDS 移除並重啟。' };
   const withAssessment = (handler) => (req, res) => {
     if (!knownAssessment(req.params.id)) return res.status(404).json({ error: '評量不存在' });
+    // 已下架題庫（lib/retired.js）：題庫內容只能看、不能再改（草稿、發佈、還原都擋）。
+    if (req.method !== 'GET' && isRetiredAssessment(db, req.params.id)) return res.status(409).json(RETIRED_WRITE);
     return handler(req, res);
   };
 
@@ -446,6 +450,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   // 只會移除 source 為 imported 的作答（學員自己填的不受影響）；匯入時建立的帳號保留，重新匯入會沿用同一個帳號。
   router.delete('/batch-import/:assessmentId', (req, res) => {
     const { assessmentId } = req.params;
+    if (isRetiredAssessment(db, assessmentId)) return res.status(409).json(RETIRED_WRITE);
     if (!(db.data.assessments ?? []).some((a) => a.id === assessmentId)) {
       return res.status(404).json({ code: 'UNKNOWN_ASSESSMENT', error: '評量不存在' });
     }
@@ -476,6 +481,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     if (rows.length > 2000) {
       return res.status(400).json({ code: 'VALIDATION_ERROR', error: '單次最多匯入 2000 筆' });
     }
+    if (isRetiredAssessment(db, assessmentId)) return res.status(409).json(RETIRED_WRITE);
 
     const now = new Date().toISOString();
     const baseTime = Date.now();

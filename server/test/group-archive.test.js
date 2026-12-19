@@ -261,3 +261,27 @@ describe('班級封存：管理員唯讀清單與學員資料權利', () => {
     assert.equal(db.data.goals.length, 1);
   });
 });
+
+describe('下架題庫：管理後台的寫入類功能（A6）', () => {
+  afterEach(() => { delete process.env.RETIRED_ASSESSMENT_IDS; });
+
+  test('題庫內容的草稿、發佈、批次匯入、移除匯入資料：下架題庫一律 409；未下架的題庫不受影響；讀取照舊', async () => {
+    const { admin, login } = await setup();
+    const a = await login(admin);
+    const ov = { overrides: {} };
+    for (const [m, url, body] of [
+      ['put', '/api/admin/assessment-content/leadership-9d/draft', ov],
+      ['delete', '/api/admin/assessment-content/leadership-9d/draft'],
+      ['post', '/api/admin/assessment-content/leadership-9d/publish', {}],
+      ['post', '/api/admin/batch-import', { assessmentId: 'leadership-360-70', rows: [{ email: 'x@y.co', name: 'x', answers: {} }] }],
+      ['delete', '/api/admin/batch-import/leadership-9d'],
+    ]) {
+      const res = await a[m](url).send(body ?? {});
+      assert.equal(res.status, 409, `${m} ${url} → ${res.status}`);
+      assert.equal(res.body.code, 'ASSESSMENT_RETIRED');
+    }
+    assert.equal((await a.get('/api/admin/assessment-content/leadership-9d')).status, 200, '唯讀查看仍可');
+    assert.equal((await a.get('/api/admin/batch-import/leadership-9d')).status, 200);
+    assert.notEqual((await a.put('/api/admin/assessment-content/ai-competency/draft').send(ov)).status, 409, '其他題庫不受影響');
+  });
+});

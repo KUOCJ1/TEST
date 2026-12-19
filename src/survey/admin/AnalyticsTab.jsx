@@ -45,7 +45,9 @@ function compareRows(a, b, key, dir) {
   return mul * ((av ?? 0) - (bv ?? 0));
 }
 
-export default function AnalyticsTab({ submissions, users, adminAssessments, groups = [] }) {
+export default function AnalyticsTab({ submissions, users, adminAssessments: assessmentList, retiredIds = new Set(), groups = [] }) {
+  // 已下架題庫：留在選單最後、標「已下架・唯讀」（可看可匯出，交接用）；不再參與跨評量比較。
+  const adminAssessments = useMemo(() => [...assessmentList.filter((a) => !retiredIds.has(a.id)), ...assessmentList.filter((a) => retiredIds.has(a.id)).map((a) => ({ ...a, name: `${a.name}（已下架・唯讀）` }))], [assessmentList, retiredIds]);
   const mobile = useIsMobile();
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState('total');
@@ -316,9 +318,12 @@ export default function AnalyticsTab({ submissions, users, adminAssessments, gro
 
       {/* 低頻的跨評量與營運統計：預設收起，需要時再展開（管理後台總覽走查：頁面約 6000 像素）。 */}
       <div className="mt-6 space-y-3">
-        <Collapsible id="admin-core-compare" variant="plain" title="核心 7 構面跨評量比較" summary="L9D 與八大構面共有構面的平均並排">
-          <CoreCompareSection submissions={selfOnly} />
-        </Collapsible>
+        {/* L9D 與八大構面都已下架時，這個跨評量比較整塊隱藏（標題也不留）。 */}
+        {!retiredIds.has('leadership-9d') && !retiredIds.has('leadership-360-70') && (
+          <Collapsible id="admin-core-compare" variant="plain" title="核心 7 構面跨評量比較" summary="L9D 與八大構面共有構面的平均並排">
+            <CoreCompareSection submissions={selfOnly} />
+          </Collapsible>
+        )}
         <Collapsible id="admin-dev-funnel" variant="plain" title="發展閉環漏斗" summary="訂目標 → 行動 → 達成的轉換">
           <DevelopmentFunnelPanel />
         </Collapsible>

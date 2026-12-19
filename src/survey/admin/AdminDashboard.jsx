@@ -74,6 +74,8 @@ export default function AdminDashboard() {
     return showTest ? all : all.filter((s) => !testIds.has(s.userId) && !testIds.has(s.rateeId));
   }, [overview, showTest, testIds]);
   const testCount = testIds.size;
+  // 已下架題庫（RETIRED_ASSESSMENT_IDS）：題庫內容、批次上傳不再列出；各評量統計排到最後並標「唯讀」。
+  const retiredIds = useMemo(() => new Set(adminAssessments.filter((a) => a.retired).map((a) => a.id)), [adminAssessments]);
 
   const handleUserChanged = (updated) => {
     setOverview((prev) => ({
@@ -239,6 +241,7 @@ export default function AdminDashboard() {
           submissions={submissions}
           users={users}
           adminAssessments={adminAssessments}
+          retiredIds={retiredIds}
           groups={adminGroups}
         />
       )}
@@ -251,13 +254,13 @@ export default function AdminDashboard() {
       {tab === 'leads' && <CampaignLeadsTab showTest={showTest} />}
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
-      {tab === 'content' && <ContentEditorTab />}
+      {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
       {tab === 'reveal' && <RaterRevealTab users={users} />}
       {tab === 'audit' && <AuditLogTab />}
       {tab === 'system' && <SystemStatusTab />}
       {tab === 'import' && (
         <Suspense fallback={<LoadingState />}>
-          <BatchUploadSection />
+          <BatchUploadSection retiredIds={retiredIds} />
         </Suspense>
       )}
     </main>

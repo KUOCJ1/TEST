@@ -25,8 +25,10 @@ const baseOf = (rec) => normalizeEdits(rec?.draft?.overrides ?? rec?.published?.
  * 管理後台「題庫內容」分頁（Sprint 10）：改構面／子能力名稱、題目、評語與等級說明的**文字**。
  * 草稿 → 預覽 → 發佈，歷史可還原。題數、反向題、分數門檻不在這裡（會影響計分）。
  */
-export default function ContentEditorTab() {
-  const [assessmentId, setAssessmentId] = useState(IDS[0]);
+export default function ContentEditorTab({ retiredIds = new Set() }) {
+  // 已下架的題庫不能再改文字，不列在選單裡（後端也擋 409）。
+  const ids = IDS.filter((id) => !retiredIds.has(id));
+  const [assessmentId, setAssessmentId] = useState(ids[0] ?? IDS[0]);
   return (
     <div className="space-y-4">
       <div className="panel-secondary rounded-xl p-4">
@@ -42,7 +44,7 @@ export default function ContentEditorTab() {
         <div className="mt-3 max-w-md">
           <label htmlFor="content-assessment" className="mb-1 block text-xs font-semibold text-slate-600">選擇題庫</label>
           <select id="content-assessment" className="input" value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)}>
-            {IDS.map((id) => <option key={id} value={id}>{REGISTRY[id].NAME}</option>)}
+            {ids.map((id) => <option key={id} value={id}>{REGISTRY[id].NAME}</option>)}
           </select>
         </div>
       </div>

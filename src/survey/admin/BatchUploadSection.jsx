@@ -43,10 +43,12 @@ function ColTag({ children }) {
   return <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-brass-600">{children}</code>;
 }
 
-export default function BatchUploadSection() {
+export default function BatchUploadSection({ retiredIds = new Set() }) {
   const confirm = useConfirm();
   const [removeMsg, setRemoveMsg] = useState('');
-  const [assessmentId, setAssessmentId] = useState(Object.keys(REGISTRY)[0]);
+  // 已下架的題庫不能再匯入或移除匯入資料，不列在選單裡（後端也擋 409）。
+  const importableIds = Object.keys(REGISTRY).filter((id) => !retiredIds.has(id));
+  const [assessmentId, setAssessmentId] = useState(importableIds[0] ?? Object.keys(REGISTRY)[0]);
   const [guideOpen, setGuideOpen] = useState(false);
   const [parsedRows, setParsedRows] = useState(null);
   const [parseErrors, setParseErrors] = useState([]);
@@ -63,6 +65,7 @@ export default function BatchUploadSection() {
   const firstQId = config.ALL_QUESTIONS[0]?.id;
   const lastQId  = config.ALL_QUESTIONS[config.ALL_QUESTIONS.length - 1]?.id;
   const totalQ   = config.ALL_QUESTIONS.length;
+  const nonConsecutive = (() => { const n = config.ALL_QUESTIONS.map((q) => Number(String(q.id).replace(/\D/g, ''))); return n.some((v, i) => i > 0 && v !== n[i - 1] + 1); })();
 
   const handleTemplate = () => {
     const csv = generateTemplateCsv(config);
@@ -350,8 +353,8 @@ export default function BatchUploadSection() {
                 }}
                 className="input w-auto"
               >
-                {Object.entries(REGISTRY).map(([id, cfg]) => (
-                  <option key={id} value={id}>{cfg.NAME}（{cfg.TOTAL_QUESTIONS} 題）</option>
+                {importableIds.map((id) => (
+                  <option key={id} value={id}>{/題\s*[）)]/.test(REGISTRY[id].NAME) ? REGISTRY[id].NAME : `${REGISTRY[id].NAME}（${REGISTRY[id].TOTAL_QUESTIONS} 題）`}</option>
                 ))}
               </select>
             </div>
@@ -364,7 +367,8 @@ export default function BatchUploadSection() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-slate-400">
-            範本含 5 個欄位說明欄 + {totalQ} 道題目欄（<ColTag>{firstQId}</ColTag> 至 <ColTag>{lastQId}</ColTag>），並附 4 筆示範資料列。
+            範本含 5 個欄位說明欄 + {totalQ} 個題目欄（依題庫順序，第一欄 <ColTag>{firstQId}</ColTag>、最後一欄 <ColTag>{lastQId}</ColTag>），並附 4 筆示範資料列。
+            {nonConsecutive && <> 這份題庫的題號<strong>不是連續編號</strong>（題目調整過順序，題號沿用舊編號，例如 {config.ALL_QUESTIONS.slice(4, 8).map((q) => q.id).join('、')} 這樣穿插），所以「第一欄到最後一欄」不等於 q1～q{totalQ}；請直接用範本的欄位名稱，不要自己改題號。</>}
           </p>
         </div>
 
