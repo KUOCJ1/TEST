@@ -10,7 +10,7 @@ import {
 import { getBuildInfo } from '../lib/buildInfo.js';
 import { deepHealthCheck } from '../lib/health.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
-import { archivedGroupsView, archivedConflict, isArchived, unarchiveGroup, purgeGroup } from '../lib/groupArchive.js';
+import { archivedGroupsView, archivedConflict, isArchived, unarchiveGroup, purgeGroup, archivePurgeNotices } from '../lib/groupArchive.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { stripRaterDetails } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
@@ -164,6 +164,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       deps,
       mail: { configured: isMailConfigured() },
       ai: aiStatusView(db),
+      archivePurge: archivePurgeNotices(db),
       healthWatch: {
         intervalMinutes: Number(process.env.HEALTH_CHECK_INTERVAL_MINUTES ?? 5),
         lastCheckedAt: watch?.checkedAt ?? null,

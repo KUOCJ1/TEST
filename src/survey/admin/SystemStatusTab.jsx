@@ -132,6 +132,15 @@ function StatusRows({ status, setStatus }) {
         {deps.openRouter.configured ? '已設定 API 金鑰' : '未設定 OPENROUTER_API_KEY，AI 小幫手目前停用。'}
       </Row>
 
+      {(status.archivePurge ?? []).length > 0 && (
+        <Row tone="warn" label="封存班級即將刪除">
+          {status.archivePurge.map((g) => (
+            <p key={g.id}>「{g.name}」將於 {formatDate(g.purgeOn)} 刪除（還有 {g.daysLeft} 天）。</p>
+          ))}
+          <p className="mt-1">封存滿 1 年會整筆刪除（作答含他評、會談、反思、邀請）；學員帳號與自己的目標不受影響。需要保留的資料請先匯出。</p>
+        </Row>
+      )}
+
       <AiStatusRow ai={status.ai} onTested={(ai) => setStatus((s0) => ({ ...s0, ai }))} />
 
       <Row tone={mail.configured ? 'ok' : 'warn'} label="寄信服務（SMTP）">

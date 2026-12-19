@@ -13,6 +13,13 @@ export const ARCHIVE_REASON_RETIRED = 'retired_assessment';
 export const ARCHIVE_REASON_CLOSED = 'closed_by_coach'; // 教練在班級結束後按「結案並封存」；管理員可解除封存
 export const ARCHIVED_MESSAGE = '這個班級已封存（使用的題庫已下架）：資料保留，但不能再產出報告、匯出資料或寄信。';
 
+// 封存資料的保存期限（2026-12-20 決策）：封存滿 1 年整筆刪除（不匿名化）；刪除前 30 天先提示管理員。
+export const ARCHIVE_RETENTION_DAYS = 365;
+export const ARCHIVE_PURGE_NOTICE_DAYS = 30;
+const DAY_MS = 86400000;
+/** 這個封存班預計刪除的時間（毫秒）；沒封存回 null。 */
+export const purgeAtOf = (g) => (g?.archivedAt && Number.isFinite(Date.parse(g.archivedAt)) ? Date.parse(g.archivedAt) + ARCHIVE_RETENTION_DAYS * DAY_MS : null);
+
 export const isArchived = (g) => Boolean(g?.archivedAt);
 export const isGroupArchived = (db, groupId) => Boolean(groupId) && isArchived((db.data.groups ?? []).find((g) => g.id === groupId));
 export const activeGroups = (db) => (db.data.groups ?? []).filter((g) => !isArchived(g));
@@ -149,7 +156,22 @@ export function archivedGroupsView(db) {
     memberCount: (g.memberIds ?? []).length,
     archivedAt: g.archivedAt,
     archivedReason: g.archivedReason ?? null,
+    purgeOn: purgeAtOf(g) ? new Date(purgeAtOf(g)).toISOString() : null,
     canUnarchive: g.archivedReason === ARCHIVE_REASON_CLOSED,
     members: (g.memberIds ?? []).map((uid) => ({ userId: uid, name: db.data.users.find((u) => u.id === uid)?.name ?? '（已刪除的帳號）', submissionCount: countFor(g, uid) })),
   })).sort((a, b) => b.archivedAt.localeCompare(a.archivedAt));
+}
+
+/**
+ * 刪除前 30 天的提示：管理後台系統狀態頁顯示「N 個封存班將於 YYYY/MM/DD 刪除」。
+ * @returns {{id: string, name: string, purgeOn: string, daysLeft: number}[]} 預計刪除日最近的在前
+ */
+export function archivePurgeNotices(db, now = Date.now()) {
+  const out = [];
+  for (const g of db.data.groups ?? []) {
+    const at = purgeAtOf(g);
+    if (at == null || now < at - ARCHIVE_PURGE_NOTICE_DAYS * DAY_MS) continue;
+    out.push({ id: g.id, name: g.name, purgeOn: new Date(at).toISOString(), daysLeft: Math.max(0, Math.ceil((at - now) / DAY_MS)) });
+  }
+  return out.sort((a, b) => a.purgeOn.localeCompare(b.purgeOn));
 }

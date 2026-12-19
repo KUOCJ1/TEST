@@ -29,7 +29,7 @@ export default function ArchivedGroupsSection() {
   return (
     <section aria-label="封存班級" className="mt-10">
       <h3 className="text-base font-bold text-slate-700">封存班級（唯讀，{groups.length} 個）</h3>
-      <p className="mt-1 text-sm text-slate-500">使用已下架題庫的班級會自動封存：資料保留，但不能再產出報告、匯出資料或寄信，教練後台也不再列出。教練結案的班可以解除封存；題庫下架的班不行（還原流程見 docs/RETIRE_L9D.md）。永久刪除要先封存，且只刪會談與邀請等關聯資料，作答保留。</p>
+      <p className="mt-1 text-sm text-slate-500">使用已下架題庫的班級會自動封存：資料保留，但不能再產出報告、匯出資料或寄信，教練後台也不再列出。教練結案的班可以解除封存；題庫下架的班不行（還原流程見 docs/RETIRE_L9D.md）。永久刪除要先封存，且只刪會談與邀請等關聯資料，作答保留。封存滿 1 年會自動整筆刪除（含作答）。</p>
       {msg && <p role="status" className="mt-2 text-sm text-emerald-800">{msg}</p>}
       <ul className="mt-3 divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-200">
         {groups.map((g) => (
@@ -37,7 +37,7 @@ export default function ArchivedGroupsSection() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold text-slate-800">{g.name}{g.companyName ? <span className="ml-2 font-normal text-slate-500">{g.companyName}</span> : null}</p>
-                <p className="text-slate-600">{g.assessmentName}・{g.memberCount} 人・封存於 {formatDate(g.archivedAt)}・原因：{REASON[g.archivedReason] ?? g.archivedReason ?? '—'}</p>
+                <p className="text-slate-600">{g.assessmentName}・{g.memberCount} 人・封存於 {formatDate(g.archivedAt)}・原因：{REASON[g.archivedReason] ?? g.archivedReason ?? '—'}・預計刪除日 {g.purgeOn ? formatDate(g.purgeOn) : '—'}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)} className="btn-secondary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold">

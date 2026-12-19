@@ -8,6 +8,8 @@
 //     30 天後仍沒登入 → 進入「申請刪除」的 7 天等待期（與學員自己申請相同，期間登入可取消）→ 永久刪除。
 //     沒有可寄信的 Email（批次匯入的占位信箱）一律不刪，因為「沒通知過就刪」是不能接受的。
 import { requestDeletion } from './accountDeletion.js';
+import { purgeGroup, purgeAtOf } from './groupArchive.js';
+import { randomUUID } from 'node:crypto';
 import { sendMail, isMailConfigured, appBaseUrl } from './mailer.js';
 
 const DAY = 86400000;
@@ -42,6 +44,21 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   prune('campaignLeads', (l) => !old(l.createdAt, CAMPAIGN_LEAD_RETENTION_DAYS));
   prune('companyMaturityResponses', (r) => (r.status === 'draft' ? !old(r.updatedAt ?? r.startedAt, COMPANY_MATURITY_DRAFT_DAYS) : !old(r.submittedAt, COMPANY_MATURITY_RETENTION_DAYS)));
   if (auditRetentionDays > 0) prune('auditLog', (e) => !old(e.ts, auditRetentionDays));
+
+  // 封存班級（題庫下架或教練結案）：封存滿 1 年整筆刪除（作答含他評、會談、反思、邀請、班級本身）。
+  // 學員帳號與學員自己的目標不動；稽核紀錄 purge_archived_group 只記各類筆數，不留班名或個人資料。
+  const purged = [];
+  for (const g of [...(db.data.groups ?? [])]) {
+    const at = purgeAtOf(g);
+    if (at == null || now < at) continue;
+    const out = purgeGroup(db, g.id, { deleteSubmissions: true });
+    if (!out) continue;
+    const entry = { id: randomUUID(), ts: new Date(now).toISOString(), actor: 'system', actorEmail: null, action: 'purge_archived_group', groupId: g.id, assessmentId: g.assessmentId, reason: g.archivedReason ?? null, ...out.counts };
+    console.log(JSON.stringify(entry));
+    (db.data.auditLog ??= []).push(entry);
+    purged.push(g.id);
+  }
+  if (purged.length) removed.archivedGroups = purged.length;
 
   // 過期的 Email 驗證／密碼重設權杖：留著沒用，清掉
   let tokens = 0;

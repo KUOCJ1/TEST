@@ -186,6 +186,12 @@ describe('LegalPage', () => {
     expect(screen.getByText(new RegExp(`版本 ${POLICY_VERSION}`))).toBeInTheDocument();
   });
 
+  it('正式版（2026-12-20，法務已審閱）：POLICY_META 不再是暫定版；封存班級滿 1 年整筆刪除的規則有寫進保存期間', () => {
+    expect(POLICY_META.provisional).toBe(false);
+    const t = JSON.stringify(PRIVACY_SECTIONS);
+    for (const k of ['封存的班級', '封存滿 1 年整筆刪除', '你的帳號與你自己設定的發展目標不受影響']) expect(t).toContain(k);
+  });
+
   it('暫定版（provisional）：已生效但標示尚待法務審閱；不是草稿，也不影響同意閘門', () => {
     renderPage('privacy', { ...READY, provisional: true });
     expect(screen.getByRole('note')).toHaveTextContent('暫定版');
