@@ -6,7 +6,7 @@ import PhaseBadge from '../components/PhaseBadge';
 import { formatDay } from '../utils/format';
 import { pickDefaultGroup } from '../utils/groups';
 import { aggregateStats, latestPerUser } from '../utils/analytics';
-import { selfSubmissions, othersSummary } from '../utils/groupRows';
+import { selfSubmissions, othersSummary, othersCounts } from '../utils/groupRows';
 import PrintableReport from '../components/PrintableReport';
 import CompassGroupReport from './CompassGroupReport.jsx';
 import BatchPrintableReport from '../components/BatchPrintableReport';
@@ -187,6 +187,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           hasMyComment: (s.comments ?? []).some((c) => c.coachId === currentUserId),
           // 360° 題庫：這位成員（受評者）收到的他評摘要，供總覽對照自評。
           others: show360 ? othersSummary(patchedSubmissions, s.userId) : null,
+          // 只有人數（給「360° 他評收齊狀況」面板；不含分數）。
+          othersCounts: show360 ? othersCounts(patchedSubmissions, s.userId) : null,
         };
       })
       .sort((a, b) => b.total - a.total);

@@ -9,6 +9,7 @@
 // - 差距＝自評 − 他評合計；≥ 0.5 視為「自評高於他評（可能的盲點）」，≤ −0.5 視為「他評高於自評（被低估的優勢）」。
 import { buildNarrative, buildOverallSummary, buildDevelopmentPlan, dimensionText, bandOf } from './narrative.js';
 import { buildInsights } from './dimensionInsights.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
 export const GAP_THRESHOLD = 0.5;
 // 穩定展現區間（參考帶）：3.5 ≤ 分數 < 4.5，就是子能力語句的「中」段（bandOf）；圖上畫成底色帶。
@@ -23,8 +24,8 @@ const OTHER_TYPES = ['manager', 'peer', 'subordinate'];
 //    所以要把人數最少的已呈現類別也併進去，直到剩下的合計有 3 位以上（或沒有）；
 // 3. 全部他評合計少於 MIN_OTHERS_SHOWN 位時，整份他評都不顯示（只剩自評），避免把 1–2 位的評分看成「他評平均」。
 // 與領導力羅盤的規則一致（server/src/lib/compassPrivacy.js）。
-export const MIN_GROUP_SHOWN = 3;
-export const MIN_OTHERS_SHOWN = 3;
+export const MIN_GROUP_SHOWN = MIN_GROUP;
+export const MIN_OTHERS_SHOWN = MIN_GROUP;
 export function planVisibility(counts) {
   const total = OTHER_TYPES.reduce((n, t) => n + (counts[t] ?? 0), 0);
   if (total < MIN_OTHERS_SHOWN) return { shownTypes: [], hiddenTypes: OTHER_TYPES.filter((t) => counts[t] > 0), othersSuppressed: total > 0 };

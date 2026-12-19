@@ -1,3 +1,4 @@
+import { BELOW_MIN_NOTE } from '../utils/privacyThreshold.js';
 import { MIN_GROUP_SHOWN, MIN_OTHERS_SHOWN } from '../utils/report360.js';
 import { coachingLine } from '../utils/groupSummary.js';
 import { GROUPS } from './threesixty/groups.js';
@@ -66,7 +67,7 @@ export function PersonalReadView({ result, benchmark, percentile, user, submitte
   );
 }
 
-export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true }) {
+export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true, belowMin = false }) {
   const dims = stats?.dimensionAverages ?? [];
   const sorted = [...dims].sort((a, b) => b.percent - a.percent);
   return (
@@ -80,9 +81,12 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
       <dl className="grid grid-cols-2 gap-2" aria-label="班級關鍵數字">
         {[
           ['已填答', `${stats.respondents}／${group.memberIds?.length ?? rows.length} 人`],
-          ['平均總分', stats.respondents > 0 ? String(stats.avgTotal) : '—'],
-          ['平均達成率', stats.respondents > 0 ? `${stats.avgPercent}%` : '—'],
-          ['最強／待強化', sorted.length ? `${dimLabel(sorted[0])}／${dimLabel(sorted[sorted.length - 1])}` : '—'],
+          // 完成人數不足門檻（與 A4 版同一個 belowMin）：只給參與人數，不給任何平均或強弱構面。
+          ...(belowMin ? [] : [
+            ['平均總分', stats.respondents > 0 ? String(stats.avgTotal) : '—'],
+            ['平均達成率', stats.respondents > 0 ? `${stats.avgPercent}%` : '—'],
+            ['最強／待強化', sorted.length ? `${dimLabel(sorted[0])}／${dimLabel(sorted[sorted.length - 1])}` : '—'],
+          ]),
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl bg-white px-4 py-3 ring-1 ring-slate-100">
             <dt className="text-xs text-slate-400">{label}</dt>
@@ -91,7 +95,9 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         ))}
       </dl>
 
-      {stats.respondents > 0 && (
+      {belowMin && <p role="note" className="mt-4 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-100">{BELOW_MIN_NOTE}</p>}
+
+      {!belowMin && stats.respondents > 0 && (
         <>
           <section className="mt-6" aria-label="班級整體能力雷達">
             <h3 className="mb-2 text-center font-bold text-slate-700">班級整體能力雷達</h3>
@@ -115,7 +121,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </>
       )}
 
-      {summary && stats.respondents > 0 && (
+      {!belowMin && summary && stats.respondents > 0 && (
         <section className="mt-6 space-y-3" aria-label="管理者摘要">
           <h3 className="font-bold text-slate-700">給管理者的一頁摘要</h3>
           <p className="text-sm text-slate-600">參與率 {summary.participation}%（{summary.respondents}／{summary.memberCount} 人）{summary.change ? `；課前課後平均變化 ${summary.change.meanDelta > 0 ? '+' : ''}${summary.change.meanDelta} 分（${summary.change.n} 人配對）` : ''}</p>
@@ -132,7 +138,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </section>
       )}
 
-      {prePostChapter && (
+      {!belowMin && prePostChapter && (
         <section className="mt-6" aria-label="課前課後比較">
           <h3 className="mb-1 font-bold text-slate-700">課前課後比較</h3>
           <p className="mb-2 text-xs text-slate-500">只比較兩次都有作答的 {prePostChapter.n} 人（描述性比較）。平均 {prePostChapter.preTotal} → {prePostChapter.postTotal}（{prePostChapter.delta > 0 ? '+' : ''}{prePostChapter.delta} 分）；進步 {prePostChapter.improved}、持平 {prePostChapter.same}、退步 {prePostChapter.declined} 人。</p>
@@ -147,13 +153,13 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </section>
       )}
 
-      {results.length >= 2 && (
+      {!belowMin && results.length >= 2 && (
         <section className="mt-6">
           <GroupNarrativeReport results={results} assessmentId={group.assessmentId} focusDimensionIds={group.focusDimensionIds ?? []} />
         </section>
       )}
 
-      {courseSummary && (
+      {!belowMin && courseSummary && (
         <section className="mt-6" aria-label="課後問卷">
           <h3 className="mb-1 font-bold text-slate-700">課後學習成效問卷</h3>
           <p className="text-sm text-slate-600">已完成 {courseSummary.completed}／{courseSummary.expected} 人（{courseSummary.completionRate}%）；推薦指數 NPS {courseSummary.nps?.score ?? '—'}。</p>

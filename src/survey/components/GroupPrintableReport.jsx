@@ -1,3 +1,4 @@
+import { MIN_GROUP, BELOW_MIN_NOTE } from '../utils/privacyThreshold.js';
 import { createPortal } from 'react-dom';
 import { badgeText } from '../utils/levelBadge';
 import { reportFilename, REPORT_KIND } from '../utils/reportFilename.js';
@@ -79,7 +80,7 @@ function SectionTitle({ children, sub }) {
 }
 
 // ─── Page 1: Cover ─────────────────────────────────────────────
-function CoverPage({ group, stats, config, memberCount }) {
+function CoverPage({ group, stats, config, memberCount, belowMin = false }) {
   const period = group.startDate || group.endDate
     ? `${group.startDate ? formatDate(group.startDate) : '未設定'} ～ ${group.endDate ? formatDate(group.endDate) : '未設定'}`
     : '未設定施測期間';
@@ -111,11 +112,11 @@ function CoverPage({ group, stats, config, memberCount }) {
           <div style={{ fontSize: 10, color: '#56635e', marginTop: 6 }}>施測期間：{period}</div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${belowMin ? 2 : 4}, 1fr)`, gap: 10, marginBottom: 22 }}>
           {[
             { label: '已填答人數', value: stats.respondents, suffix: ` / ${memberCount} 人` },
-            { label: '平均總分', value: stats.avgTotal },
-            { label: '平均達成率', value: `${stats.avgPercent}%` },
+            // 完成人數不足門檻：不印任何平均（人太少，平均很容易推回個人）。
+            ...(belowMin ? [] : [{ label: '平均總分', value: stats.avgTotal }, { label: '平均達成率', value: `${stats.avgPercent}%` }]),
             { label: '發佈狀態', value: group.publishedAt ? '已發佈' : '未發佈', bg: group.publishedAt ? '#276b42' : undefined, white: !!group.publishedAt },
           ].map(({ label, value, suffix, bg, white }) => (
             <div key={label} style={{
@@ -130,6 +131,10 @@ function CoverPage({ group, stats, config, memberCount }) {
             </div>
           ))}
         </div>
+
+        {belowMin && (
+          <div role="note" style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '14px 16px', marginBottom: 20, fontSize: 12, color: '#26332f' }}>{BELOW_MIN_NOTE}</div>
+        )}
 
         {(group.groupComment || group.groupTips?.length > 0) && (
           <div style={{ background: '#f7f5ef', border: '1px solid #d3dad4', borderRadius: 10, padding: '14px 16px', marginBottom: 20 }}>
@@ -287,7 +292,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
   const { submission } = row;
   const result = submission.result;
   const dimAvgs = stats.dimensionAverages;
-  const compare = dimAvgs.map((d) => ({ id: d.id, percent: d.percent }));
+  const compare = dimAvgs.map((d) => ({ id: d.id, percent: d.percent })); // 完成人數不足時由呼叫端傳入空陣列（不畫全班平均）
   const sorted = [...result.dimensions].sort((a, b) => b.average - a.average);
   const top2 = sorted.slice(0, 2);
   const bottom2 = sorted.slice(-2).reverse();
@@ -322,7 +327,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 24, marginBottom: 18 }}>
         <div>
-          <RadarChart dimensions={result.dimensions} compare={compare} compareLabel="全班平均" size={200} />
+          <RadarChart dimensions={result.dimensions} compare={compare.length ? compare : null} compareLabel="全班平均" size={200} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
@@ -535,17 +540,23 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
   const summary = { ...buildExecutiveSummary({ stats, memberCount, prepost }), goals: goalSummary && !goalSummary.hidden ? goalSummary : null, coaching: coachingSummary?.sessions ? coachingSummary : null };
   const prePostChapter = buildPrePostChapter(prepost);
 
+  // 隱私門檻：完成人數少於 MIN_GROUP（與課堂模式同一個常數）時，客戶版與教練版都只印封面與參與率，
+  // 摘要、總覽、雷達、敘事、前後測、課後問卷都不輸出。教練版的個人頁（排名、成員摘要）維持——教練本來就看得到個人成績，
+  // 但成員頁不再拿「全班平均」對照（兩三個人的平均會洩漏另一個人的分數）。
+  const belowMin = stats.respondents < MIN_GROUP;
+  const memberStats = belowMin ? { ...stats, dimensionAverages: [] } : stats;
+
   const pages = (
     <div style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif' }}>
-      <CoverPage group={group} stats={stats} config={config} memberCount={memberCount} />
-      {stats.respondents > 0 && <ExecutiveSummaryPage group={group} summary={summary} date={date} />}
-      {stats.respondents > 0 && <OverviewPage group={group} stats={stats} date={date} />}
-      {prePostChapter && <PrePostPage group={group} chapter={prePostChapter} date={date} />}
-      {results.length >= 2 && <NarrativePage group={group} results={results} config={config} date={date} />}
-      {courseSummary && <CourseSurveyPage group={group} summary={courseSummary} date={date} />}
+      <CoverPage group={group} stats={stats} config={config} memberCount={memberCount} belowMin={belowMin} />
+      {!belowMin && <ExecutiveSummaryPage group={group} summary={summary} date={date} />}
+      {!belowMin && <OverviewPage group={group} stats={stats} date={date} />}
+      {!belowMin && prePostChapter && <PrePostPage group={group} chapter={prePostChapter} date={date} />}
+      {!belowMin && results.length >= 2 && <NarrativePage group={group} results={results} config={config} date={date} />}
+      {!belowMin && courseSummary && <CourseSurveyPage group={group} summary={courseSummary} date={date} />}
       {!isClient && rows.length > 0 && <RankingPage group={group} rows={rows} date={date} />}
       {!isClient && rows.map((row, i) => (
-        <MemberSummaryPage key={row.userId} group={group} row={row} stats={stats} config={config} date={date} rank={i + 1} total={rows.length} />
+        <MemberSummaryPage key={row.userId} group={group} row={row} stats={memberStats} config={config} date={date} rank={i + 1} total={rows.length} />
       ))}
     </div>
   );
@@ -593,7 +604,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
         <>
           {/* 手機：閱讀版（螢幕）＋A4 原版（可切換；列印一律印 A4 原版，見 index.css）。 */}
           <div className={`report-read ${showA4 ? 'report-read-hidden' : ''}`}>
-            <GroupReadView group={group} stats={stats} rows={rows} results={results} config={config} date={date} summary={summary} prePostChapter={prePostChapter} courseSummary={courseSummary} showRanking={!isClient} />
+            <GroupReadView belowMin={belowMin} group={group} stats={stats} rows={rows} results={results} config={config} date={date} summary={summary} prePostChapter={prePostChapter} courseSummary={courseSummary} showRanking={!isClient} />
           </div>
           <div className={`report-a4 ${showA4 ? '' : 'report-a4-hidden'}`}>{pages}</div>
         </>

@@ -1,3 +1,4 @@
+import { OTHERS_BELOW_MIN_TEXT } from '../utils/privacyThreshold.js';
 import { useState } from 'react';
 import { AlertTriangle, Eye, FileText, Plus, X } from 'lucide-react';
 import { api } from '../api/client';
@@ -67,7 +68,9 @@ function MemberCards({ memberRows, groupStats, has360, sortBy, setSortBy, onOpen
               </div>
               {has360 && (
                 <p className="mt-1 text-xs text-slate-500">
-                  {r.others
+                  {r.others?.hidden
+                    ? OTHERS_BELOW_MIN_TEXT
+                    : r.others
                     ? <>他評平均 {r.others.avgTotal}（{r.others.count} 人）{(() => { const gap = Math.round((r.total - r.others.avgTotal) * 10) / 10; return gap === 0 ? '' : `・自評${gap > 0 ? '高' : '低'} ${Math.abs(gap)}`; })()}</>
                     : '尚無他評'}
                 </p>
@@ -257,7 +260,9 @@ export default function GroupOverviewSection({
                         </td>
                         {has360 && (
                           <td className="py-2.5 pr-3">
-                            {r.others ? (
+                            {r.others?.hidden ? (
+                              <span className="text-xs text-slate-500">{OTHERS_BELOW_MIN_TEXT}</span>
+                            ) : r.others ? (
                               <>
                                 <span className="font-semibold text-slate-700">{r.others.avgTotal}</span>
                                 <span className="ml-1.5 text-xs text-slate-500">

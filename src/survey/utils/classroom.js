@@ -5,8 +5,9 @@
 // 構面與落點分布都是「完成人數」的彙總，不含誰完成、誰沒完成。
 import { startersFor } from '../data/goal-starters.js';
 import { dimLabel } from './dimensionLabel.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
-export const MIN_CLASSROOM = 3;
+export const MIN_CLASSROOM = MIN_GROUP;
 
 /**
  * @param {{respondents:number, avgTotal:number, avgPercent:number, dimensionAverages:Array, levelDistribution:Array}} stats aggregateStats 的結果
