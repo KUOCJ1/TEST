@@ -228,9 +228,9 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   const sheet = page.getByRole('dialog', { name: '切換班級' });
   await expect(sheet).toBeVisible();
   // 刪除收進「⋯」：預設看不到刪除，展開才出現（只看不刪）。
-  await expect(sheet.getByRole('button', { name: '刪除班別' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: '結案並封存' })).toHaveCount(0);
   await sheet.getByRole('button', { name: `${otherName} 的更多操作` }).click();
-  await expect(sheet.getByRole('button', { name: '刪除班別' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: '結案並封存' })).toBeVisible();
   await sheet.getByRole('button', { name: new RegExp(otherName) }).first().click();
   await expect(page.getByRole('heading', { name: otherName })).toBeVisible();
 

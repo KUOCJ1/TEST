@@ -4,6 +4,11 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## Sprint A（2026-12-20）
+
+- **A1 隱私門檻單一來源**：前端 `utils/privacyThreshold.js`、後端 `lib/privacyThreshold.js` 各一個 `MIN_GROUP = 3`，課堂模式、360° 報告、收齊狀況、課後問卷、目標概況、追蹤 360°、會談回饋等門檻常數都改成引用它（有測試檢查前後端一致）。梯次比較補上門檻：任一梯次完成人數不足就不顯示平均與比較圖。班級成績 CSV 的檔名日期改用當地日期。盤點清單在 `docs/PRIVACY_COMPLIANCE.md` 第 11 節。
+- **A2 教練「刪除班別」改成「結案並封存」**：確認視窗先列出成員、作答、會談與未完成邀請的數量；資料全部保留，班級變唯讀，報到 QR 與邀請失效（原因記為「教練結案」）。截止日過 30 天且沒有待辦的班，工作台會提示「可以結案了」（不會自動封存）。管理員可在「封存班級」清單**解除封存**（只限教練結案的班）或**永久刪除**（要先封存；連動清掉會談、會後反思與各種邀請，作答保留、班級關聯改為空，稽核紀錄記各類筆數）。
+
 ## 部署腳本（2026-12-19）
 
 - `deploy/deploy.sh` 的前端安裝與建置會自動清掉 `NODE_ENV`／`NPM_CONFIG_PRODUCTION`／`NPM_CONFIG_OMIT` 並強制 `--include=dev`，再檢查 `vite` 是否存在，沒有就中止並說明原因。以前登入的終端若帶著 `NODE_ENV=production`，`npm ci` 會跳過開發套件，建置停在 `vite: not found`。後端的 `npm ci --omit=dev` 不變，也不會動到你的終端環境。

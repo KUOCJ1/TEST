@@ -8,7 +8,7 @@ import {
 import { getBuildInfo } from '../lib/buildInfo.js';
 import { deepHealthCheck } from '../lib/health.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
-import { archivedGroupsView, archivedConflict, isArchived } from '../lib/groupArchive.js';
+import { archivedGroupsView, archivedConflict, isArchived, unarchiveGroup, purgeGroup } from '../lib/groupArchive.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { stripRaterDetails } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
@@ -184,6 +184,27 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   // 封存班級（唯讀）：題庫下架時自動封存的班級。只有班名、公司、題庫、人數、封存日期與原因，成員只給作答筆數；
   // 不提供報告、匯出或寄信，也沒有「解除封存」（還原流程見 docs/RETIRE_L9D.md）。
   router.get('/archived-groups', (_req, res) => res.json({ groups: archivedGroupsView(db) }));
+
+  // 解除封存：只有「教練結案」的班可以（題庫下架的班不行，要走 RETIRE_L9D.md 的還原流程）。報到碼與已取消的邀請不會復原。
+  router.post('/groups/:id/unarchive', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group || !isArchived(group)) return res.status(404).json({ error: '找不到這個封存班級' });
+    if (!unarchiveGroup(group)) return res.status(409).json({ code: 'CANNOT_UNARCHIVE', error: '這個班級是因為題庫下架而封存的，不能解除封存。' });
+    group.updatedAt = new Date().toISOString();
+    db.persist();
+    auditLog(req, 'unarchive_group', { groupId: group.id, groupName: group.name });
+    res.json({ ok: true });
+  });
+
+  // 真刪除（管理員專屬，而且要先封存）：連動清掉會談、會後反思、各種邀請；作答保留、班級關聯改成 null。
+  router.delete('/groups/:id', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (!isArchived(group)) return res.status(409).json({ code: 'NOT_ARCHIVED', error: '請先讓教練結案並封存，再由管理員刪除。' });
+    const out = purgeGroup(db, group.id, { deleteSubmissions: false });
+    auditLog(req, 'delete_group', { groupId: out.group.id, groupName: out.group.name, ...out.counts });
+    res.json({ ok: true, counts: out.counts });
+  });
 
   router.get('/overview', (_req, res) => {
     res.json({

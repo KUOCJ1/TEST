@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Trash2, Plus, Star, Scale, ChevronDown, MoreHorizontal, Check } from 'lucide-react';
+import { Archive, Plus, Star, Scale, ChevronDown, MoreHorizontal, Check } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment, REGISTRY } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
@@ -92,16 +92,27 @@ export default function GroupListPanel({
     }
   };
 
+  // 結案並封存（取代「刪除班別」）：資料全部保留，班級變唯讀。確認視窗先列出會受影響的數量。
   const handleDeleteGroup = async (id) => {
-    if (!(await confirm('確定刪除此班別？此操作無法復原。'))) return;
     setError('');
+    let line = '';
     try {
-      await api.deleteGroup(id);
+      const s = await api.groupCloseSummary(id);
+      line = `這個班有 ${s.members} 位成員、${s.submissions} 筆作答、${s.sessions} 場會談、${s.openInvites} 筆未完成的邀請。`;
+    } catch { /* 摘要失敗不擋結案，只是少一行說明 */ }
+    const ok = await confirm({
+      title: '結案並封存這個班？',
+      message: `${line}封存後資料全部保留，但班級變成唯讀：不能再產出報告、匯出資料或寄信，報到 QR 與邀請連結失效，教練後台也不再列出。要還原請聯絡管理員。請先確認客戶要的最後一份報告已經產出。`,
+      confirmLabel: '結案並封存',
+    });
+    if (!ok) return;
+    try {
+      await api.closeGroup(id);
       setGroups((prev) => prev.filter((g) => g.id !== id));
       onGroupDeleted(id);
-      showToast('已刪除班別');
+      showToast('已結案並封存，資料保留');
     } catch (e) {
-      setError(e.message || '刪除失敗');
+      setError(e.message || '結案失敗');
     }
   };
 
@@ -179,8 +190,8 @@ export default function GroupListPanel({
                         </button>
                       </div>
                       {menuId === g.id && (
-                        <button type="button" onClick={() => handleDeleteGroup(g.id)} className="btn-danger mt-1 w-full">
-                          <Trash2 className="h-4 w-4" /> 刪除班別
+                        <button type="button" onClick={() => handleDeleteGroup(g.id)} className="btn-secondary mt-1 w-full">
+                          <Archive className="h-4 w-4" /> 結案並封存
                         </button>
                       )}
                     </div>
@@ -301,9 +312,9 @@ export default function GroupListPanel({
                 </div>
               </div>
               <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteGroup(g.id); }}
-                aria-label="刪除班別"
+                aria-label="結案並封存"
                 className="shrink-0 rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500">
-                <Trash2 className="h-4 w-4" />
+                <Archive className="h-4 w-4" />
               </button>
             </div>
           </div>

@@ -27,7 +27,7 @@ export default function CoachWorkbench({ onOpenGroup }) {
 
   useEffect(() => {
     let active = true;
-    api.coachWorkbench().then((d) => active && setData(d)).catch(() => active && setData({ groups: [], mailConfigured: false }));
+    api.coachWorkbench().then((d) => active && setData(d)).catch(() => active && setData({ groups: [], closable: [], mailConfigured: false }));
     return () => { active = false; };
   }, []);
 
@@ -80,6 +80,20 @@ export default function CoachWorkbench({ onOpenGroup }) {
             </li>
           ))}
         </ul>
+      )}
+      {(data.closable ?? []).length > 0 && (
+        <div role="note" className="mt-3 rounded-lg bg-white/70 px-3 py-3 text-sm text-slate-700">
+          <p className="font-semibold text-slate-800">可以結案了</p>
+          <p className="mt-0.5 text-xs text-slate-500">這些班截止日已過 30 天、而且沒有待辦。結案會封存（資料保留，不能再產報告或寄信），請先確認最後一份報告已產出；不會自動封存。</p>
+          <ul className="mt-2 space-y-1.5">
+            {data.closable.map((g) => (
+              <li key={g.id} className="flex items-center justify-between gap-2">
+                <span>{g.name}{g.companyName ? `（${g.companyName}）` : ''}<span className="ml-2 text-xs text-slate-400">截止 {g.endedDaysAgo} 天</span></span>
+                <button type="button" className="btn-ghost btn-sm shrink-0" onClick={() => onOpenGroup(g.id)}>去看</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {clear > 0 && withTodo.length > 0 && <p className="mt-3 text-xs text-slate-500">另有 {clear} 個班沒有待辦。</p>}
     </section>

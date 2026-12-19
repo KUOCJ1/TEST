@@ -189,7 +189,12 @@ export const api = {
   createGroup: (payload) => request('/coach/groups', { method: 'POST', body: payload }).then((d) => d.group),
   getGroup: (id) => request(`/coach/groups/${id}`),
   updateGroup: (id, payload) => request(`/coach/groups/${id}`, { method: 'PUT', body: payload }).then((d) => d.group),
+  // 「刪除班別」已改成結案並封存（資料保留）；函式名稱保留以相容既有呼叫。
   deleteGroup: (id) => request(`/coach/groups/${id}`, { method: 'DELETE' }),
+  closeGroup: (id) => request(`/coach/groups/${id}`, { method: 'DELETE' }),
+  groupCloseSummary: (id) => request(`/coach/groups/${id}/close-summary`).then((d) => d.summary),
+  adminUnarchiveGroup: (id) => request(`/admin/groups/${id}/unarchive`, { method: 'POST' }),
+  adminDeleteArchivedGroup: (id) => request(`/admin/groups/${id}`, { method: 'DELETE' }),
   importRoster: (id, entries) =>
     request(`/coach/groups/${id}/roster`, { method: 'POST', body: { entries } }),
   // 邀請制入班（Sprint 19）：每位學員一組專屬邀請連結，狀態與寄送紀錄見 docs/onboarding-invitations-spec.md。

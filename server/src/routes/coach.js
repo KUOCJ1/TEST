@@ -23,11 +23,11 @@ import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js'
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
-import { buildWorkbench } from '../lib/coachWorkbench.js';
+import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary } from '../lib/reminders.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
-import { isArchived, archivedConflict } from '../lib/groupArchive.js';
+import { isArchived, archivedConflict, archiveGroup, closeSummary, ARCHIVE_REASON_CLOSED } from '../lib/groupArchive.js';
 
 // 同一班寄一次催交信後的冷卻時間：避免誤觸連按、把學員信箱洗版。
 export const REMINDER_COOLDOWN_MS = 60 * 60 * 1000;
@@ -640,7 +640,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
 
   // 教練工作台（Sprint 29）：每班的待辦人數（只有人數、沒有名單）。
   router.get('/workbench', (req, res) => {
-    res.json({ groups: buildWorkbench(db, req.user), mailConfigured: isMailConfigured() });
+    res.json({ groups: buildWorkbench(db, req.user), closable: closableGroups(db, req.user), mailConfigured: isMailConfigured() });
   });
 
   // 評語範本（Sprint 28）：存在教練帳號上，換電腦、換手機都在。整批取代；數量與長度有上限。
@@ -826,19 +826,26 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     res.json({ sent, failed, memberInvites: listMemberInvites(group.id) });
   }));
 
+  // 結案前先看會封存什麼：成員、作答、會談、未完成的邀請（只有人數）。
+  router.get('/groups/:id/close-summary', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    res.json({ summary: closeSummary(db, group) });
+  });
+
+  // 「刪除班別」改成「結案並封存」（Sprint A2）：資料全部保留，班級變唯讀（不能再產報告、寄信），報到碼與邀請失效。
+  // 真正的刪除只留給管理員（admin.js 的 DELETE /admin/groups/:id，且要先封存）。路徑維持 DELETE /groups/:id 以相容舊前端。
   router.delete('/groups/:id', (req, res) => {
-    const groups = db.data.groups ?? [];
-    const idx = groups.findIndex((g) => g.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: '班別不存在' });
-    if (groups[idx].coachId !== req.user.id && req.user.role !== 'admin') {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: '無權限' });
     }
-    const removedGroup = groups[idx];
-    groups.splice(idx, 1);
-    db.data.memberInvites = (db.data.memberInvites ?? []).filter((i) => i.groupId !== removedGroup.id);
+    const summary = closeSummary(db, group);
+    archiveGroup(db, group, { reason: ARCHIVE_REASON_CLOSED, actor: { id: req.user.id, email: req.user.email } });
     db.persist();
-    auditLog(req, 'delete_group', { groupId: removedGroup.id, groupName: removedGroup.name, members: (removedGroup.memberIds ?? []).length });
-    res.json({ ok: true });
+    res.json({ ok: true, archived: true, summary });
   });
 
   return router;

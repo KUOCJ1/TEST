@@ -235,7 +235,7 @@ describe('重新產生、撤銷、寄信', () => {
     assert.equal((await agents.coach.post(`/api/coach/groups/${group.id}/member-invites/${inv.id}/regenerate`)).status, 409);
   });
 
-  test('撤銷：連結失效、名單不再顯示；刪班會一併清掉邀請', async (t) => {
+  test('撤銷：連結失效、名單不再顯示；教練結案（封存）會讓所有邀請失效但資料保留', async (t) => {
     quiet(t);
     const { importRoster, agents, group, db } = await setup();
     const { memberInvites: [inv] } = await importRoster([{ email: 'a@b.co' }, { email: 'b@b.co' }]);
@@ -243,8 +243,10 @@ describe('重新產生、撤銷、寄信', () => {
     const d = await agents.coach.get(`/api/coach/groups/${group.id}`);
     assert.equal(d.body.memberInvites.length, 1);
     assert.equal(db.data.memberInvites.find((i) => i.id === inv.id).status, 'revoked');
-    await agents.coach.delete(`/api/coach/groups/${group.id}`);
-    assert.equal(db.data.memberInvites.filter((i) => i.groupId === group.id).length, 0);
+    await agents.coach.delete(`/api/coach/groups/${group.id}`); // 結案並封存
+    const mine = db.data.memberInvites.filter((i) => i.groupId === group.id);
+    assert.equal(mine.length, 2, '資料保留');
+    assert.ok(mine.every((i) => i.status === 'revoked'), '所有邀請都失效');
   });
 
   test('SMTP 沒設定：寄送回 503，其餘功能不受影響', async (t) => {

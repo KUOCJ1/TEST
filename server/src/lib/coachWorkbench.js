@@ -70,3 +70,21 @@ export function buildWorkbench(db, user) {
   const groups = (db.data.groups ?? []).filter((g) => (g.coachId === user.id || user.role === 'admin') && !g.archivedAt && getGroupPhase(g) !== 'published');
   return groups.map((g) => workbenchForGroup(db, g, user.id)).sort((a, b) => todoTotal(b) - todoTotal(a));
 }
+
+export const CLOSABLE_AFTER_DAYS = 30;
+
+/**
+ * 「可以結案了」的班：截止日已過 30 天、而且今天沒有任何待辦（含已發佈的班）。只是提示，不會自動封存。
+ * 沒有截止日的班不提示。
+ */
+export function closableGroups(db, user, now = Date.now()) {
+  const out = [];
+  for (const g of db.data.groups ?? []) {
+    if ((g.coachId !== user.id && user.role !== 'admin') || g.archivedAt) continue;
+    const end = Date.parse(g.endDate ?? '');
+    if (!Number.isFinite(end) || now < end + CLOSABLE_AFTER_DAYS * 86400000) continue;
+    if (todoTotal(workbenchForGroup(db, g, user.id)) > 0) continue;
+    out.push({ id: g.id, name: g.name, companyName: g.companyName ?? '', endedDaysAgo: Math.floor((now - end) / 86400000) });
+  }
+  return out;
+}
