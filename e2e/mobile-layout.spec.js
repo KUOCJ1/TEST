@@ -184,7 +184,8 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   expect(other.id).toBeTruthy();
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: groupName, assessmentId: 'ai-competency', targetHeadcount: 3 } }), 'group');
   const { group: g } = await ok(await coach.post(`/api/coach/groups/${group.id}/join-code`), 'join code');
-  for (const [i, v] of [[1, 2], [2, 4]]) {
+  // 3 位完成：達到班級報告的隱私門檻（MIN_GROUP＝3；少於 3 位時班級報告只印封面與參與率，見 privacy-threshold 單元測試）。
+  for (const [i, v] of [[1, 2], [2, 4], [3, 3]]) {
     const s = await pwRequest.newContext({ baseURL: API });
     await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '學員', name: `手機學員${i}`, email: `e2e-mobile-s${i}-${suffix}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `student ${i}`);
     await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(v), answers: {} } }), `submit ${i}`);
