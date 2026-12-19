@@ -350,6 +350,7 @@ sudo systemctl start ai-assessment-api
 - Nginx 錯誤：`sudo tail -f /var/log/nginx/error.log`
 - `502 Bad Gateway`：多半是後端沒啟動或埠不符 → 檢查服務狀態與 `.env` 的 `PORT`。
 - 登入後一直登出：確認已啟用 HTTPS 且 `NODE_ENV=production`（Secure cookie 需要 HTTPS）。
+- 部署時建置停在 `vite: not found`：終端帶著 `NODE_ENV=production`，`npm ci` 跳過了開發套件。`deploy/deploy.sh` 會自動清掉這個變數（只影響前端安裝與建置）；手動建置時請先 `unset NODE_ENV` 並用 `npm ci --include=dev`。
 
 ## 安全備註
 - 資料存在單一 SQLite 檔案，適合課程／中小規模；若要更高併發或多機，請改接 PostgreSQL 等資料庫。

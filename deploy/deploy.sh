@@ -26,9 +26,18 @@ COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 BUILD_INFO="{\"commit\":\"$COMMIT\",\"builtAt\":\"$BUILT_AT\"}"
 
+# 前端建置需要 devDependencies（vite、tailwind…）。登入的終端若帶著 NODE_ENV=production（或 npm 設了 omit=dev），
+# `npm ci` 會把它們整個跳過，建置就停在「vite: not found」（2026-12-19 實際發生）。所以前端的安裝與建置一律在
+# 「清掉這些變數」的環境裡跑；不改使用者的終端環境，只影響這兩個指令。後端的 `npm ci --omit=dev` 是故意的，不受影響。
+frontend_env() { env -u NODE_ENV -u NPM_CONFIG_PRODUCTION -u NPM_CONFIG_OMIT -u npm_config_production -u npm_config_omit NPM_CONFIG_INCLUDE=dev "$@"; }
+
 echo "==> 建置前端（base=/, API=/api，版本 $COMMIT）"
-npm ci
-VITE_BUILD_COMMIT="$COMMIT" VITE_BUILT_AT="$BUILT_AT" npm run build
+frontend_env npm ci --include=dev
+if [ ! -x node_modules/.bin/vite ]; then
+  echo "錯誤：node_modules 裡沒有 vite（開發套件沒裝成功）。請看上面 npm ci 的輸出；常見原因是網路或磁碟空間。" >&2
+  exit 1
+fi
+frontend_env VITE_BUILD_COMMIT="$COMMIT" VITE_BUILT_AT="$BUILT_AT" npm run build
 
 echo "==> 部署前端靜態檔 → $WEB_ROOT"
 sudo mkdir -p "$WEB_ROOT"

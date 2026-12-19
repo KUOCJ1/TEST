@@ -4,6 +4,10 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## 部署腳本（2026-12-19）
+
+- `deploy/deploy.sh` 的前端安裝與建置會自動清掉 `NODE_ENV`／`NPM_CONFIG_PRODUCTION`／`NPM_CONFIG_OMIT` 並強制 `--include=dev`，再檢查 `vite` 是否存在，沒有就中止並說明原因。以前登入的終端若帶著 `NODE_ENV=production`，`npm ci` 會跳過開發套件，建置停在 `vite: not found`。後端的 `npm ci --omit=dev` 不變，也不會動到你的終端環境。
+
 ## 班級封存（2026-12-19）
 
 - **題庫下架時，用到它的班級自動封存**（通用機制，依 `RETIRED_ASSESSMENT_IDS`，不寫死題庫）：資料全部保留，班級變成唯讀。L9D 客戶班因此不能再產出客戶版班級報告、批次 360° 報告，也不能在工作台寄「提醒評分者」。

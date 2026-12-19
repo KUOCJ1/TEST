@@ -141,6 +141,7 @@ cd /opt/ai-assessment/app && sudo bash deploy/backup.sh \
   用 `sudo journalctl -u nginx -n 30` 與 `grep -rnE "^\s*listen" /etc/nginx/sites-available/` 找出來；
   Nginx「reload 成功」不代表設定生效，改完要看 `systemctl is-active nginx`。
 - **登入後一直登出**：確認 HTTPS 與 `NODE_ENV=production`（Secure cookie 需要 HTTPS）。
+- **部署時建置停在 `vite: not found`**：登入的終端帶著 `NODE_ENV=production`（或 npm 設了 `omit=dev`），`npm ci` 跳過了開發套件。`deploy.sh` 已改成前端的安裝與建置一律清掉這些變數（後端仍是 `--omit=dev`）；若自己手動跑 `npm ci`／`npm run build`，要先 `unset NODE_ENV` 並加 `--include=dev`。
 - **整班掃 QR 註冊出現「請求過於頻繁」**：檢查 `TRUST_PROXY`。
 - **AI 小幫手無法回覆**：先看「管理後台 → 系統狀態 → AI 服務狀態」；`401` 是金鑰失效，`402` 是額度，`404` 是模型名稱。
 - **`sw.js` 註冊失敗**：用 `verify.sh` 的 Service Worker 檢查看是轉址、MIME 還是 workbox 檔拿不到。
