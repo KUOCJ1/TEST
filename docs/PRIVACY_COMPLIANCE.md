@@ -133,3 +133,32 @@
 - 兩步驟驗證（`lib/totp.js`、`routes/auth.js` 的 `/auth/2fa/*`）：只給教練與管理員；密鑰加密金鑰優先用 `TOTP_ENC_KEY`、沒有才用 `JWT_SECRET`（輪替 `JWT_SECRET` 前先確認，見本文第 5 節）；登入失敗回 `TOTP_REQUIRED`／`INVALID_TOTP`，前端 `LoginPage` 據此顯示驗證碼欄位。
 - **`publicUser` 是白名單，不要把 `totp`／`line` 的內容放進去**（給本人的回應用 `selfUser`，見 `docs/GOOGLE_LOGIN.md`）。
 - 密碼強度在 `auth.js` 的 `passwordProblem`；通知細項開關鍵在 `routes/auth.js` 的 `BOOLEAN_PREFS`（`remindDeadline`／`remindRater`／`remindFollowUp`）。
+
+## 11. 彙總門檻清單（Sprint A1，2026-12-20）
+
+全站「人數太少就不顯示」的門檻只有一個來源：前端 `src/survey/utils/privacyThreshold.js`、後端 `server/src/lib/privacyThreshold.js`，
+值都是 `MIN_GROUP = 3`；`src/test/privacy-constants.test.jsx` 檢查前後端每個門檻常數都等於它。新增任何「彙總」畫面或匯出，
+一律引用這個常數，不要寫死數字。
+
+| 位置 | 常數 | 未達門檻時 | 測試 |
+|---|---|---|---|
+| 班級報告（A4 與手機閱讀版，客戶版與教練版） | `MIN_GROUP` | 只印封面、參與率（N／M 人完成）與一行說明；教練版個人頁維持，但成員頁不畫全班平均 | `privacy-threshold.test.jsx` |
+| 教練「成員比較」表與總覽卡片的他評欄 | `othersSummary()`（`MIN_GROUP`） | 他評合計不足，或同儕／部屬任一類有人但不足：只顯示「他評未達 3 人」，不含平均、人數、類型拆分 | `group-rows.test.js`、`privacy-threshold.test.jsx` |
+| 360° 他評收齊狀況面板 | `GROUP_MIN` | 只有人數（沒有分數），標「不足」或「暫不顯示他評」 | `coverage360.test.jsx` |
+| 個人 360° 報告與開放題回饋 | `MIN_GROUP_SHOWN`、`MIN_OTHERS_SHOWN`（`planVisibility`，前後端同規則） | 該類併入「他評合計」；合計不足整份他評不顯示 | `report360.test.js`、`rater-open-comments.test.jsx`、`rater-comments.test.js` |
+| 領導力羅盤他評（嚴格隱私） | `MIN_RATERS`（`compassPrivacy.js`） | 同類不足不單獨顯示；他評合計不能被相減還原 | `compass-privacy.test.js` |
+| 教練「360° 進度」分頁 | `RATER_TARGET.threshold`（`MIN_GROUP`） | 只有各類份數，標「（不足）」，沒有分數 | `multiRater.test.js` |
+| 課堂模式 | `MIN_CLASSROOM` | 整個畫面不給任何數字 | `classroom.test.jsx` |
+| 梯次比較（CohortCompare） | `MIN_GROUP` | 不足的一邊不顯示平均；任一邊不足就不畫比較圖與落點分布 | `privacy-constants.test.jsx` |
+| 課後學習成效問卷彙總 | `MIN_N`（`courseSurvey.js`） | 完成不足不顯示彙總 | `course-survey.test.js`、`course-post.test.jsx` |
+| 課後 30／60 天追蹤彙總 | `MIN_N` | 同上 | `course-follow-up.test.js` |
+| 班級行動概況（目標） | `MIN_N`（`goalActivity.js`） | 不顯示比例，也不給「誰沒設定目標」名單 | `goal-activity.test.js` |
+| 會談回饋平均 | `MIN_RATINGS_SHOWN`（`coaching.js`） | 少於門檻不給平均 | `coaching.test.js` |
+| 追蹤 360° | `MIN_PULSE_RATERS` | 回覆合計不足不顯示分數，且要全部回覆或截止後才顯示 | `pulse360.test.js`、`pulse360.test.jsx` |
+| 課前課後配對比較 | `MIN_PAIRED`（`groupSummary.js`） | 配對不足不出現前後比較章節 | `group-client-report.test.jsx` |
+| 報告後回訪比例（管理端） | `MIN_N` | 符合條件的人不足不顯示 | `retention.test.js` |
+
+**不設彙總門檻的地方（因為讀者本來就看得到個人）**：教練後台總覽的班級 KPI、成員成績、班級成績 CSV、各成員報告（教練看自己班的個人成績）；
+管理後台的各評量統計與班級分析（管理員看全站個人）。這些頁面不得出現「評分者身分」與「個別評分者的分數」，那由 `compassPrivacy`／`planVisibility` 管。
+另外：成績 CSV 的檔名日期改用當地日期（`toDateInputValue`），不再用 `toISOString().slice(0, 10)`。
+

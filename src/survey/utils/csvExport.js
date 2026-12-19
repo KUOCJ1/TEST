@@ -1,3 +1,4 @@
+import { toDateInputValue } from './format.js';
 import { formatDate } from './format';
 
 export function buildCsvBlob(rows, filename) {
@@ -29,7 +30,7 @@ export function exportAdminCsv(rows, activeConfig, assessmentName) {
   });
   buildCsvBlob(
     [header, ...data],
-    `${assessmentName ?? 'assessment'}-${new Date().toISOString().slice(0, 10)}.csv`,
+    `${assessmentName ?? 'assessment'}-${toDateInputValue(new Date())}.csv`,
   );
 }
 
@@ -57,6 +58,6 @@ export function exportGroupCsv(group, submissions, users, getAssessment, latestP
   });
   buildCsvBlob(
     [header, ...data],
-    `${group.name}-成績-${new Date().toISOString().slice(0, 10)}.csv`,
+    `${group.name}-成績-${toDateInputValue(new Date())}.csv`,
   );
 }

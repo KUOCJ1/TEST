@@ -2,6 +2,7 @@ import { COMPASS_ITEMS } from './compass-items.generated.js';
 import {
   NA_VALUE, selectForm as selectCompassForm, buildCompassResult, completeness, questionState, dimensionRating as compassRating,
 } from '../../utils/compassScoring.js';
+import { MIN_GROUP } from '../../utils/privacyThreshold.js';
 
 // 領導力羅盤（Leadership Compass）。規格：docs/leadership-new/04-platform-spec-v0.1.md
 // 題目由 scripts/build-compass-config.mjs 從 docs/leadership-new/items-candidates-*.json 產生，
@@ -45,7 +46,7 @@ export const FRAMEWORK_PATH = '/framework';
 
 // 360° 評分者隱私（伺服器端強制，見 server/src/lib/compassPrivacy.js）；前端據此不顯示「還原身分」類功能。
 export const STRICT_RATER_PRIVACY = true;
-export const RATER_TARGET = { min: 2, max: 3, threshold: 3 }; // 每類建議邀請 2–3 位；單獨顯示需 ≥3 位
+export const RATER_TARGET = { min: 2, max: 3, threshold: MIN_GROUP }; // 每類建議邀請 2–3 位；單獨顯示需 ≥3 位
 
 // 評分者作答前的說明（依評分者類型）。
 export const RATER_NOTICE = {

@@ -8,12 +8,13 @@
 //   每類 ≥3 位才標出類別；人數不足的類別只標「他評」；他評合計 < 3 位時整份不回傳。
 // - 同一位評分者重複作答只取最新一次；依文字排序，不依提交時間（避免從順序猜出是誰）。
 // - 嚴格隱私的題庫（領導力羅盤）不收開放題。
+import { MIN_GROUP } from './privacyThreshold.js';
 import { randomUUID } from 'node:crypto';
 
 export const MAX_COMMENT_LENGTH = 300;
 export const OTHER_TYPES = ['manager', 'peer', 'subordinate'];
-export const MIN_GROUP_SHOWN = 3;
-export const MIN_OTHERS_SHOWN = 3;
+export const MIN_GROUP_SHOWN = MIN_GROUP;
+export const MIN_OTHERS_SHOWN = MIN_GROUP;
 
 /** 與前端 utils/report360.js 的 planVisibility 相同的規則（改一邊要改另一邊，有測試檢查）。 */
 export function planVisibility(counts) {

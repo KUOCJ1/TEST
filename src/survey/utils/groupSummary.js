@@ -3,9 +3,10 @@
 // 建議行動沿用個人報告的 DIM_DEVELOPMENT（printable-report/tokens.js）。
 import { dimLabel } from './dimensionLabel.js';
 import { DIM_DEVELOPMENT } from '../components/printable-report/tokens.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
 /** 前後比較章節至少要幾位「兩次都有作答」才顯示（人數太少會等於點名個人）。 */
-export const MIN_PAIRED = 3;
+export const MIN_PAIRED = MIN_GROUP;
 
 export function buildExecutiveSummary({ stats, memberCount, prepost }) {
   const dims = [...(stats?.dimensionAverages ?? [])].sort((a, b) => b.percent - a.percent);

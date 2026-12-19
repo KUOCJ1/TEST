@@ -4,8 +4,9 @@
 // - 回訪紀錄只記「哪一天有登入活動」（user.activeDays，YYYY-MM-DD，最多保留 120 天），不記頁面或操作。
 // - 班級行動概況只回人數；成員少於 MIN_N 位時不顯示，避免等於點名個人。
 // - 教練看不到「誰沒設定目標」，只能對全體未設定者發送提醒。
+import { MIN_GROUP } from './privacyThreshold.js';
 const DAY_MS = 86400000;
-export const MIN_N = 3;
+export const MIN_N = MIN_GROUP;
 export const RECENT_CHECKIN_DAYS = 14;
 const MAX_ACTIVE_DAYS = 120;
 const dayOf = (t) => new Date(t).toISOString().slice(0, 10);

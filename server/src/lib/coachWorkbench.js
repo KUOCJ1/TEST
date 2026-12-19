@@ -6,8 +6,9 @@ import { goalSummaryForGroup } from './goalActivity.js';
 import { isStrictPrivacy } from './compassPrivacy.js';
 import { COURSE_SURVEY_ID } from './courseSurvey.js';
 import { pendingReflectionsForGroup } from './coaching.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
-const GROUP_MIN = 3; // 同儕／部屬少於這個數字視為「他評不足」
+const GROUP_MIN = MIN_GROUP; // 同儕／部屬少於這個數字視為「他評不足」
 
 const members = (db, group) => (group.memberIds ?? [])
   .map((id) => db.data.users.find((u) => u.id === id))

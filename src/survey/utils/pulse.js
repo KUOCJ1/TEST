@@ -1,8 +1,9 @@
 // 追蹤 360°（Sprint 51）的前端小工具。規則在伺服器 server/src/lib/pulse360.js。
 import { getAssessment } from '../data/assessments/index.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
 export const PULSE_ASSESSMENTS = new Set(['leadership-9d', 'leadership-360-70']);
-export const MIN_PULSE_RATERS = 3;
+export const MIN_PULSE_RATERS = MIN_GROUP;
 export const MAX_PULSE_RATERS = 15;
 
 export const CHANGE_LABELS = {

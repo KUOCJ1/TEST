@@ -5,6 +5,7 @@ import { getAssessment } from '../data/assessments/index.js';
 import { aggregateStats } from '../utils/analytics';
 import RadarChart from '../components/RadarChart';
 import LevelDistribution from '../components/charts/LevelDistribution';
+import { MIN_GROUP, BELOW_MIN_NOTE } from '../utils/privacyThreshold.js';
 
 /**
  * 比較兩個梯次（Sprint 4 驗收條件 4.6）：只能選同一套題庫的兩個班級——不同
@@ -98,21 +99,32 @@ export default function CohortCompare({ groups, onClose }) {
           {loading ? '載入中…' : '開始比較'}
         </button>
 
-        {result && (
+        {result && (() => {
+          // 隱私門檻：任一梯次完成人數少於 MIN_GROUP，兩個梯次都不顯示平均與雷達（人太少，平均可以推回個人）。
+          const small = [result.a, result.b].some(({ stats }) => stats.respondents < MIN_GROUP);
+          return (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               {[result.a, result.b].map(({ group, stats }) => (
                 <div key={group.id} className="rounded-xl bg-slate-50 px-4 py-3 text-center">
                   <p className="font-semibold text-slate-700">{group.name}</p>
                   <p className="text-xs text-slate-400">{stats.respondents} 人作答</p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-800">
-                    {stats.avgTotal}
-                    <span className="ml-1 text-sm font-normal text-slate-400">平均總分</span>
-                  </p>
+                  {stats.respondents < MIN_GROUP ? (
+                    <p className="mt-1 text-sm text-slate-500">{BELOW_MIN_NOTE}</p>
+                  ) : (
+                    <p className="mt-1 text-2xl font-extrabold text-slate-800">
+                      {stats.avgTotal}
+                      <span className="ml-1 text-sm font-normal text-slate-400">平均總分</span>
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
 
+            {small ? (
+              <p role="note" className="text-center text-sm text-slate-500">其中一個梯次完成人數少於 {MIN_GROUP} 位，為保護個人資料，不顯示兩個梯次的比較圖。</p>
+            ) : (
+            <>
             <div className="flex justify-center">
               <RadarChart
                 dimensions={result.a.stats.dimensionAverages}
@@ -132,8 +144,11 @@ export default function CohortCompare({ groups, onClose }) {
                 </div>
               ))}
             </div>
+            </>
+            )}
           </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

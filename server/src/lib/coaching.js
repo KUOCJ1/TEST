@@ -4,9 +4,10 @@
 // 學員在期限內（預設會後 3 天）繳交，第 2 天還沒交會收到一封提醒 → 教練看全文並可回一句話。
 // 可見範圍：反思全文只有「該場會談的教練」（與管理者）看得到；班級報告只放彙總
 // （場次、繳交率、會談回饋平均，回饋少於 3 份不顯示平均）。
+import { MIN_GROUP } from './privacyThreshold.js';
 export const REFLECTION_DUE_DAYS = 3;
 export const REFLECTION_REMIND_DAY = 2;
-export const MIN_RATINGS_SHOWN = 3;
+export const MIN_RATINGS_SHOWN = MIN_GROUP;
 const DAY = 24 * 60 * 60 * 1000;
 
 export const SESSION_TYPES = { 'one-on-one': '一對一教練', team: '團隊教練' };

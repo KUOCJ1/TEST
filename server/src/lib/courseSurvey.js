@@ -3,6 +3,7 @@
 // 欄位白名單與範圍、情境題標準答案、構面對應、結果組裝、彙總。前端的題目結構必須和這裡一致，
 // 有測試檢查（src/test/course-survey-parity.test.js）。設計稿：docs/post-course-survey-design.md。
 
+import { MIN_GROUP } from './privacyThreshold.js';
 export const COURSE_SURVEY_ID = 'ai-course-post';
 export const COURSE_SURVEY_NAME = 'AI 深度整合工作坊｜課後學習成效問卷';
 export const COURSE_ITEM_VERSION = '2026-10-30';
@@ -148,7 +149,7 @@ export function buildCourseResult(a) {
 }
 
 // ── 班級彙總（只回彙總，不含姓名；少於 MIN_N 人的項目不顯示）─────────────────────────────────
-export const MIN_N = 3;
+export const MIN_N = MIN_GROUP;
 
 const stat = (xs) => (xs.length >= MIN_N ? { n: xs.length, mean: round1(mean(xs)) } : { n: xs.length, hidden: true });
 

@@ -10,8 +10,9 @@
 // 後端不重算分數（部署時沒有前端程式碼）：彙整只用結果裡既有的 dimensions[].score/max/percent/average
 // 做通用平均，並依評分者人數加權。
 
+import { MIN_GROUP } from './privacyThreshold.js';
 export const STRICT_PRIVACY_ASSESSMENTS = new Set(['leadership-compass']);
-export const MIN_RATERS = 3;
+export const MIN_RATERS = MIN_GROUP;
 
 export const isStrictPrivacy = (assessmentId) => STRICT_PRIVACY_ASSESSMENTS.has(assessmentId);
 

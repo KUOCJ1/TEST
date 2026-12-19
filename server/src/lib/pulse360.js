@@ -16,6 +16,7 @@ import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mail
 import { isLineConfigured } from './line.js';
 import { isGroupArchived } from './groupArchive.js';
 import { isRetiredAssessment } from './retired.js';
+import { MIN_GROUP } from './privacyThreshold.js';
 
 export const PULSE_ASSESSMENTS = new Set(['leadership-9d', 'leadership-360-70']);
 // PULSE_INTERVAL_DAYS 環境變數只給 E2E 用（不能等 30 天），正式環境不要設。
@@ -23,7 +24,7 @@ const envInterval = Number.parseInt(process.env.PULSE_INTERVAL_DAYS ?? '', 10);
 export const PULSE_INTERVAL_DAYS = Number.isInteger(envInterval) && envInterval >= 0 ? envInterval : 30;
 export const PULSE_OPEN_DAYS = 14;
 export const PULSE_REMIND_AFTER_DAYS = 7;
-export const MIN_PULSE_RATERS = 3;
+export const MIN_PULSE_RATERS = MIN_GROUP;
 export const MAX_PULSE_RATERS = 15;
 export const MAX_PULSE_ITEMS = 20;
 export const CHANGE_OPTIONS = ['better', 'slightly', 'same', 'worse'];
