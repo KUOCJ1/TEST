@@ -190,6 +190,10 @@ export const COMMENTARY = {
   },
 };
 
+// 八大構面沒有「思辨與決策」與「接班成熟度」：沿用 L9D 時帶進來的這四個子能力評語沒有對應的構面，
+// 永遠用不到，留著只會讓人誤以為報告會出現「使命承諾」「分析判斷」之類的描述（C1），所以拿掉。
+for (const id of ['analysis', 'decisiveness', 'mission-commitment', 'generational']) delete COMMENTARY[id];
+
 // 構面層說明：沿用 L9D（含「應變與創新」）。
 export const DIMENSION_COMMENTARY = clone(L9D.DIMENSION_COMMENTARY);
 

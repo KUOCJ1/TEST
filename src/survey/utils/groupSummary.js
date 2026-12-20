@@ -4,14 +4,14 @@
 import { dimLabel } from './dimensionLabel.js';
 import { DIM_DEVELOPMENT } from '../components/printable-report/tokens.js';
 import { MIN_GROUP } from './privacyThreshold.js';
+import { pickStrengthsAndPriorities } from './dimensionRanking.js';
 
 /** 前後比較章節至少要幾位「兩次都有作答」才顯示（人數太少會等於點名個人）。 */
 export const MIN_PAIRED = MIN_GROUP;
 
 export function buildExecutiveSummary({ stats, memberCount, prepost }) {
-  const dims = [...(stats?.dimensionAverages ?? [])].sort((a, b) => b.percent - a.percent);
-  const strengths = dims.slice(0, 3);
-  const priorities = dims.length > 3 ? dims.slice(-3).reverse() : [];
+  // 優勢／優先發展的排序與群體敘事共用同一個函式（dimensionRanking.js），兩頁才不會講出不同的重點。
+  const { strengths, priorities } = pickStrengthsAndPriorities(stats?.dimensionAverages);
   const respondents = stats?.respondents ?? 0;
   const participation = memberCount > 0 ? Math.round((respondents / memberCount) * 100) : 0;
   const nextSteps = priorities.slice(0, 2)

@@ -1,4 +1,5 @@
 import { Fragment, useId } from 'react';
+import { dimLabel, englishAlias } from '../utils/dimensionLabel.js';
 
 /**
  * 純 SVG 六角雷達圖，無第三方相依。
@@ -8,10 +9,11 @@ import { Fragment, useId } from 'react';
  * @param {string} [compareLabel] 對照數列的圖例文字
  * @param {Array<{id,label,color,values:Array<{id,percent}>}>} [extraSeries] 其他數列（如主管／同儕／部屬各一條實線），圖例請自行放在圖外
  * @param {boolean} [presentation] 投影／課堂用：友善版的標示方式，畫布最大 420
+ * @param {boolean} [zhLabels] 列印版也一律用中文構面名（題庫副標是英文時改用中文名稱；客戶版班級報告用）。
  * @param {boolean} [friendly] 螢幕（手機）友善版：標籤優先用中文、較小的左右留白、較大的字。列印報告不要開，
  *   維持原本的版面。
  */
-export default function RadarChart({ dimensions, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, presentation = false, extraSeries = null }) {
+export default function RadarChart({ dimensions, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, zhLabels = false, presentation = false, extraSeries = null }) {
   // presentation：投影／課堂用——沿用友善版的標示方式（百分比大字＋圖例），但畫布可以放大到 420。
   const friendly = friendlyProp || presentation;
   // 手機友善版：畫布縮小、標籤留白加寬、字放大——viewBox 縮到約 360px 寬時，標籤實際字級才會有 14px 左右。
@@ -29,7 +31,8 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
   const padX = friendly ? (presentation ? 64 : 52) : 130;
   const labelFont = friendly ? (presentation ? 26 : 24) : 11;
   // 英文構面名稱（如 Communication）又長又不直覺：友善版改用中文名稱；本來就是中文副標的維持原樣。
-  const labelOf = (d) => (friendly && /^[\x20-\x7e]+$/.test(d.subtitle ?? '') && d.name ? d.name : d.subtitle);
+  const zh = friendly || zhLabels;
+  const labelOf = (d) => (zh ? dimLabel(d) : d.subtitle);
   const padY = 40;
   const viewBox = `${-padX} ${-padY} ${size + padX * 2} ${size + padY * 2}`;
 
@@ -185,7 +188,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
       <tbody>
         {dimensions.map((d, i) => (
           <tr key={d.id ?? i}>
-            <th scope="row">{d.subtitle ?? d.name}</th>
+            <th scope="row">{zh ? `${dimLabel(d)}${englishAlias(d) ? `（${englishAlias(d)}）` : ''}` : (d.subtitle ?? d.name)}</th>
             <td>{d.percent}%</td>
             {compare && <td>{Math.round(comparePct(i) * 100)}%</td>}
           </tr>

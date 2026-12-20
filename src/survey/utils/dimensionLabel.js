@@ -7,3 +7,9 @@ export function dimLabel(d) {
   if (d?.name && /^[\x20-\x7e]+$/.test(sub)) return d.name;
   return sub || d?.name || '';
 }
+
+/** 題庫副標是英文（Communication…）時回傳它，否則 null。報告裡中文名是主角，英文名只放註腳或螢幕閱讀器用的文字（C1）。 */
+export function englishAlias(d) {
+  const sub = d?.subtitle ?? '';
+  return /^[\x20-\x7e]+$/.test(sub) && sub.trim() ? sub : null;
+}

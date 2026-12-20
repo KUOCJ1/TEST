@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { buildPrePost } from '../utils/prePost.js';
 import { buildExecutiveSummary, buildPrePostChapter, coachingLine } from '../utils/groupSummary.js';
-import { dimLabel } from '../utils/dimensionLabel';
+import { dimLabel, englishAlias } from '../utils/dimensionLabel';
 import { useIsMobile } from '../hooks/useIsMobile.js';
 import { GroupReadView } from './MobileReportViews.jsx';
 import RadarChart from './RadarChart';
@@ -172,7 +172,7 @@ function OverviewPage({ group, stats, date }) {
       <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 32, alignItems: 'start', marginBottom: 24 }}>
         <div>
           <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>全班平均雷達圖</div>
-          <RadarChart dimensions={stats.dimensionAverages} size={260} />
+          <RadarChart dimensions={stats.dimensionAverages} size={260} zhLabels />
         </div>
         <div>
           <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面平均達成率</div>
@@ -182,7 +182,10 @@ function OverviewPage({ group, stats, date }) {
               return (
                 <div key={d.id}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: '#33403b' }}>{d.subtitle}<span style={{ color: '#56635e', fontWeight: 400, marginLeft: 6 }}>{d.name}</span></span>
+                    {/* 題庫副標是英文時只印中文名；副標本來就是中文（如「基礎力」）才連同完整名稱一起印。英文名放在表格下方的註腳。 */}
+                    <span style={{ fontSize: 11, fontWeight: 600, color: '#33403b' }}>
+                      {englishAlias(d) ? dimLabel(d) : (<>{d.subtitle}<span style={{ color: '#56635e', fontWeight: 400, marginLeft: 6 }}>{d.name}</span></>)}
+                    </span>
                     <span style={{ fontSize: 11, fontWeight: 700, color: TONE_COLOR[tone] }}>{d.percent}%</span>
                   </div>
                   <HBar userPct={d.percent} color={TONE_COLOR[tone]} height={10} />
@@ -190,6 +193,11 @@ function OverviewPage({ group, stats, date }) {
               );
             })}
           </div>
+          {stats.dimensionAverages.some((d) => englishAlias(d)) && (
+            <div style={{ fontSize: 8.5, color: '#5f6d67', marginTop: 10, lineHeight: 1.6 }}>
+              構面英文名稱對照：{stats.dimensionAverages.filter((d) => englishAlias(d)).map((d) => `${dimLabel(d)}＝${englishAlias(d)}`).join('；')}
+            </div>
+          )}
         </div>
       </div>
 
@@ -327,7 +335,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 24, marginBottom: 18 }}>
         <div>
-          <RadarChart dimensions={result.dimensions} compare={compare.length ? compare : null} compareLabel="全班平均" size={200} />
+          <RadarChart dimensions={result.dimensions} compare={compare.length ? compare : null} compareLabel="全班平均" size={200} zhLabels />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
@@ -335,7 +343,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {top2.map((d) => (
                 <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 7, padding: '6px 10px' }}>
-                  <span style={{ color: '#14532d', fontWeight: 600 }}>{d.subtitle}</span>
+                  <span style={{ color: '#14532d', fontWeight: 600 }}>{dimLabel(d)}</span>
                   <span style={{ color: '#276b42', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
                 </div>
               ))}
@@ -346,7 +354,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {bottom2.map((d) => (
                 <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 7, padding: '6px 10px' }}>
-                  <span style={{ color: '#78350f', fontWeight: 600 }}>{d.subtitle}</span>
+                  <span style={{ color: '#78350f', fontWeight: 600 }}>{dimLabel(d)}</span>
                   <span style={{ color: '#9a5b00', fontWeight: 700 }}>{d.average.toFixed(1)}</span>
                 </div>
               ))}

@@ -9,6 +9,8 @@
  */
 
 import { DIM_DEVELOPMENT } from '../components/printable-report/tokens.js';
+import { pickStrengthsAndPriorities } from './dimensionRanking.js';
+import { dimLabel } from './dimensionLabel.js';
 
 export function bandOf(average) {
   if (average >= 4.5) return 'high';
@@ -144,8 +146,18 @@ export function buildGroupNarrative(results, config) {
 
   if (subAvgs.length === 0) return null;
 
-  const tops = subAvgs.slice(0, 2);
-  const lows = subAvgs.slice(-2).reverse();
+  // 開頭那段的「集體優勢／最需投資」用「構面」層級，排序與摘要頁同一套（dimensionRanking.js）。
+  // 題目層級（子能力）的觀察只放在下面各構面自己的段落——以前開頭拿子能力排序，會和摘要頁的優先發展構面互相矛盾。
+  const dimPercents = (config.DIMENSIONS ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    subtitle: d.subtitle,
+    percent: Math.round(results.reduce((s, r) => s + (r.dimensions?.find((x) => x.id === d.id)?.percent ?? 0), 0) / n),
+  }));
+  const { ranked } = pickStrengthsAndPriorities(dimPercents);
+  const k = Math.max(1, Math.min(2, Math.floor(ranked.length / 2)));
+  const tops = ranked.slice(0, k);
+  const lows = ranked.slice(-k).reverse();
 
   // 落點分布（最多人的等級）
   const LEVEL_ORDER = ['leader', 'proficient', 'developer', 'explorer'];
@@ -160,21 +172,16 @@ export function buildGroupNarrative(results, config) {
     count: levelCounts[id] ?? 0,
   })).sort((a, b) => b.count - a.count)[0];
 
-  // 子能力名稱對照
-  const subNames = {};
-  (config.DIMENSIONS ?? []).forEach((dim) => {
-    (dim.subDimensions ?? []).forEach((s) => { subNames[s.id] = s.name; });
-  });
-
-  const top1 = subNames[tops[0]?.id] ?? tops[0]?.id ?? '';
-  const top2 = subNames[tops[1]?.id] ?? tops[1]?.id ?? '';
-  const low1 = subNames[lows[0]?.id] ?? lows[0]?.id ?? '';
-  const low2 = subNames[lows[1]?.id] ?? lows[1]?.id ?? '';
+  // 構面名稱與摘要頁用同一個標籤函式（dimLabel）。只有一個構面可挑時（k=1）第二個沿用第一個，避免出現空字串。
+  const top1 = dimLabel(tops[0]);
+  const top2 = dimLabel(tops[1] ?? tops[0]);
+  const low1 = dimLabel(lows[0]);
+  const low2 = dimLabel(lows[1] ?? lows[0]);
   const badge = dominantLevel.badge;
 
   const templates = [
     () => `就整體組織表現而言，本次共 ${n} 位成員完成評量，整體平均總分 ${totalAvg} 分，多數成員落在「${badge}」。在集體優勢上，「${top1}」與「${top2}」展現了整個團隊的核心競爭力；而「${low1}」與「${low2}」則是組織目前最需要系統性投資的成長區塊，建議透過團隊工作坊或導師機制進行針對性強化。`,
-    () => `綜觀本班 ${n} 位成員的領導力輪廓，整體落在「${badge}」，平均總分 ${totalAvg} 分。在「${top1}」與「${top2}」兩個子能力上，成員普遍展現出穩健的行為基礎，是組織可持續深耕的優勢；相對地，「${low1}」與「${low2}」的群體平均偏低，是近期規劃發展資源時的優先考量。`,
+    () => `綜觀本班 ${n} 位成員的領導力輪廓，整體落在「${badge}」，平均總分 ${totalAvg} 分。在「${top1}」與「${top2}」兩個構面上，成員普遍展現出穩健的行為基礎，是組織可持續深耕的優勢；相對地，「${low1}」與「${low2}」的群體平均偏低，是近期規劃發展資源時的優先考量。`,
     () => `從組織整體視角來看，${n} 位成員的平均總分為 ${totalAvg} 分，主要集中在「${badge}」落點。團隊最顯著的集體強項是「${top1}」，可作為互相學習的基礎；「${top2}」同樣表現亮眼，值得進一步轉化為組織習慣。在發展重點上，「${low1}」與「${low2}」呈現的群體差距，建議優先納入下一期的課程設計或教練議題。`,
   ];
 
