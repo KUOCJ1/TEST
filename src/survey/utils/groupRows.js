@@ -8,10 +8,9 @@ import { MIN_GROUP } from './privacyThreshold.js';
 
 const RATER_ORDER = ['manager', 'peer', 'subordinate'];
 
-export const isSelf = (s) => (s.raterType ?? 'self') === 'self';
+import { isSelf, selfSubmissions } from './ownSubmissions.js';
 
-/** 只留自評。 */
-export const selfSubmissions = (subs) => (subs ?? []).filter(isSelf);
+export { isSelf, selfSubmissions };
 
 function latestOthers(subs, rateeId) {
   const latest = new Map();

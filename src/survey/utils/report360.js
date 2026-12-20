@@ -10,6 +10,7 @@
 import { buildNarrative, buildOverallSummary, buildDevelopmentPlan, dimensionText, bandOf } from './narrative.js';
 import { buildInsights } from './dimensionInsights.js';
 import { MIN_GROUP } from './privacyThreshold.js';
+import { isSelf } from './ownSubmissions.js';
 
 export const GAP_THRESHOLD = 0.5;
 // 穩定展現區間（參考帶）：3.5 ≤ 分數 < 4.5，就是子能力語句的「中」段（bandOf）；圖上畫成底色帶。
@@ -120,7 +121,7 @@ export function build360Report(submissions, config) {
   const subs = (submissions ?? []).filter((s) => s.result?.dimensions?.length);
   if (!config || subs.length === 0) return null;
 
-  const selfSub = subs.filter((s) => (s.raterType ?? 'self') === 'self')
+  const selfSub = subs.filter((s) => isSelf(s))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] ?? null;
   const allOtherSubs = latestPerRater(subs.filter((s) => OTHER_TYPES.includes(s.raterType)));
 

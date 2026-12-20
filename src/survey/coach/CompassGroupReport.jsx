@@ -4,6 +4,7 @@ import CompassGroupPrintable from './CompassGroupPrintable.jsx';
 import { api } from '../api/client';
 import { buildCompassGroupReport, latestSelfByUser, FULL_MIN, BASIC_MIN } from '../utils/compassGroup.js';
 import { TENSION_TYPE_LABEL } from '../utils/compassText.js';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 function Row({ label, value, color }) {
   const pct = Math.max(0, Math.min(100, (value / 5) * 100));
@@ -89,7 +90,7 @@ export function CompassGroupBody({ report }) {
  */
 export default function CompassGroupReport({ group, members, submissions }) {
   const phases = useMemo(() => {
-    const set = new Set(submissions.filter((s) => (s.raterType ?? 'self') === 'self' && s.result?.dimensions).map((s) => s.phase ?? 'pre'));
+    const set = new Set(submissions.filter((s) => isSelf(s) && s.result?.dimensions).map((s) => s.phase ?? 'pre'));
     return ['pre', 'post'].filter((p) => set.has(p));
   }, [submissions]);
   const [phase, setPhase] = useState(null);

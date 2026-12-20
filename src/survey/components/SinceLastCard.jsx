@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { buildGrowthEvents, summarizeSince } from '../utils/growthTimeline';
 import { formatDate } from '../utils/format';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 /**
  * 複測前的「回頭看這段時間」（Sprint 43）：只在本人已有前一次自評、且這次是課後複測時出現。
@@ -20,7 +21,7 @@ export default function SinceLastCard({ assessmentId, enabled }) {
       api.myReflections?.().catch(() => []),
     ]).then(([subs, goals, practice, sessions]) => {
       if (!active) return;
-      const mine = (subs ?? []).filter((s) => (s.raterType ?? 'self') === 'self' && (s.assessmentId ?? 'ai-competency') === assessmentId);
+      const mine = (subs ?? []).filter((s) => isSelf(s) && (s.assessmentId ?? 'ai-competency') === assessmentId);
       if (mine.length === 0) return;
       const since = mine.map((s) => s.createdAt).sort().at(-1);
       const events = buildGrowthEvents({ goals: goals ?? [], practice: practice ?? null, sessions: sessions ?? [], assessmentId });

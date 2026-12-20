@@ -16,6 +16,7 @@ import DeletionPendingGate from './survey/account/DeletionPendingGate';
 import { needsConsentGate } from './survey/legal/policy';
 import { savePendingCompare } from './survey/compare/pendingCompare';
 import { parseAuthPath, codesFromPath } from './survey/utils/authPath';
+import { isSelf } from './survey/utils/ownSubmissions.js';
 
 // 行銷頁不是首次進站的關鍵路徑（大多數訪客只會看到 LandingPage／登入頁），
 // 獨立拆成各自的 chunk，避免 ShowcasePage 引入的圖表元件（雷達圖／熱力圖）
@@ -133,7 +134,7 @@ function AppRoutes() {
     api.mySubmissions()
       .then((subs) => {
         if (!active) return;
-        const hasDisc = subs.some((s) => s.assessmentId === 'disc' && (s.raterType ?? 'self') === 'self');
+        const hasDisc = subs.some((s) => s.assessmentId === 'disc' && isSelf(s));
         navigate(hasDisc ? '/analysis/disc' : '/survey/disc', { replace: true });
       })
       .catch(() => {})

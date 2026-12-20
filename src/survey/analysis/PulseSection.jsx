@@ -8,6 +8,7 @@ import { formatDateShort } from '../utils/format';
 import { CHANGE_LABELS, MIN_PULSE_RATERS, MAX_PULSE_RATERS, pulseItems, pulseQuestions, PULSE_ASSESSMENTS } from '../utils/pulse';
 import PulseResultCard from '../components/PulseResultCard';
 import { useConfirm } from '../components/useConfirm';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 const OTHER_TYPES = ['manager', 'peer', 'subordinate'];
 
@@ -122,7 +123,7 @@ export default function PulseSection({ assessmentId, mySubs }) {
   }, [assessmentId, reload]);
 
   const latestSelf = useMemo(() => mySubs
-    .filter((s) => s.assessmentId === assessmentId && (s.raterType ?? 'self') === 'self')
+    .filter((s) => s.assessmentId === assessmentId && isSelf(s))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0], [mySubs, assessmentId]);
 
   if (!PULSE_ASSESSMENTS.has(assessmentId) || !data?.eligibility) return null;

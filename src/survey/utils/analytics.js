@@ -1,5 +1,6 @@
 import { DIMENSIONS } from '../data/questions';
 import { LEVELS } from '../data/levels';
+import { isSelf } from './ownSubmissions.js';
 
 /** 每位使用者只保留最新一筆作答（代表其目前能力落點）。 */
 export function latestPerUser(submissions) {
@@ -82,7 +83,7 @@ export function aggregateStats(submissions, config) {
  */
 export function computeGroupGain(submissions, config) {
   if (!config) return null;
-  const selfSubs = submissions.filter((s) => (s.raterType ?? 'self') === 'self');
+  const selfSubs = submissions.filter((s) => isSelf(s));
 
   // 每個人的「最新一筆課前」與「最新一筆課後」（同一階段作答多次時取最新）。
   const byUser = new Map();
@@ -154,7 +155,7 @@ export function computeGroupGain(submissions, config) {
  */
 export function computeCohortTrend(groups, submissions, config, phase = 'pre') {
   if (!config) return { cohorts: [], emptyCount: 0 };
-  const inPhase = (s) => (s.phase ?? 'pre') === phase && (s.raterType ?? 'self') === 'self';
+  const inPhase = (s) => (s.phase ?? 'pre') === phase && isSelf(s);
   const relevant = (groups ?? []).filter((g) => (g.assessmentId ?? 'ai-competency') === config.ID);
 
   const all = relevant.map((g) => {

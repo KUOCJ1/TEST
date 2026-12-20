@@ -10,6 +10,7 @@ import LoadingState from '../components/LoadingState';
 import ManagerShareToggle from '../components/compass/ManagerShareToggle.jsx';
 import RaterInvitePanel, { InvitationsToRate } from '../components/compass/RaterInvitePanel.jsx';
 import PulseSection, { PulsesToRate } from './PulseSection';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 const OTHER_RATER_TYPES = ['manager', 'peer', 'subordinate'];
 
@@ -54,7 +55,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
     const set = new Set();
     mySubs.forEach((s) => {
       if ((s.assessmentId ?? 'ai-competency') !== activeId) return;
-      if ((s.raterType ?? 'self') === 'self') return;
+      if (isSelf(s)) return;
       set.add(`${s.rateeId}:${s.raterType}`);
     });
     return set;

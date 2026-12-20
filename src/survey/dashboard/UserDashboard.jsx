@@ -1,3 +1,4 @@
+import { selfSubmissions } from '../utils/ownSubmissions.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, FileText, Users, AlertCircle } from 'lucide-react';
@@ -39,7 +40,9 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
       .then(([all, groups]) => {
         if (!active) return;
         // 班級限定的問卷（課後問卷）沒有分析頁，結果在問卷頁本身看；不要混進「我的分析」。
-        const list = all.filter((s) => !getAssessment(s.assessmentId)?.CLASS_ONLY);
+        // 只留自評：mySubmissions 也含「我評別人」的 360° 他評紀錄，混進來會讓最新結果、趨勢、進步幅度
+        // 與傳給小幫手的結果變成剛評完的那位同事。
+        const list = selfSubmissions(all).filter((s) => !getAssessment(s.assessmentId)?.CLASS_ONLY);
         setSubs(list);
         setMyGroups(groups);
         if (!selectedId && list.length > 0) {

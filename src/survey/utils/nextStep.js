@@ -1,5 +1,6 @@
 import { getAssessment } from '../data/assessments/index.js';
 import { postOpensAt } from './stages.js';
+import { isSelf } from './ownSubmissions.js';
 
 // 跟 SurveyApp.jsx 判斷「這個班現在該做課前還是課後」用的是同一套推導方式：
 // 只看「自評」提交、且 groupId 對得上目前這個班，避免不同梯次/舊資料互相污染。
@@ -18,7 +19,7 @@ export function retestDueAt(mySubmissions, group) {
   const opens = postOpensAt(group);
   if (opens != null) return opens;
   const pre = mySubmissions
-    .filter((s) => (s.raterType ?? 'self') === 'self' && s.groupId === group.id && (s.phase ?? 'pre') === 'pre' && s.createdAt)
+    .filter((s) => isSelf(s) && s.groupId === group.id && (s.phase ?? 'pre') === 'pre' && s.createdAt)
     .map((s) => new Date(s.createdAt).getTime())
     .sort((a, b) => a - b)[0];
   const byPre = pre != null ? pre + POST_RETEST_DAYS * DAY_MS : 0;
@@ -29,7 +30,7 @@ export function retestDueAt(mySubmissions, group) {
 export function selfDonePhases(mySubmissions, groupId) {
   const done = new Set();
   mySubmissions.forEach((s) => {
-    if ((s.raterType ?? 'self') !== 'self') return;
+    if (!isSelf(s)) return;
     if (s.groupId !== groupId) return;
     done.add(s.phase ?? 'pre');
   });
@@ -100,7 +101,7 @@ export function computeNextStep({ assessments = [], mySubmissions = [], myGroups
   if (groupMembers.length > 0) {
     const ratedMemberIds = new Set(
       mySubmissions
-        .filter((s) => (s.raterType ?? 'self') !== 'self')
+        .filter((s) => !isSelf(s))
         .map((s) => s.rateeId),
     );
     const supported360 = assessments.filter((a) => getAssessment(a.id)?.SUPPORTS_360);
@@ -134,9 +135,10 @@ export function computeNextStep({ assessments = [], mySubmissions = [], myGroups
 
   // ⑤：有作答紀錄就導去看最新一筆的分析報告。
   // 班級限定的問卷（課後問卷）沒有「成長報告」可看，不算在內。
-  const reportable = mySubmissions.filter((s) => !getAssessment(s.assessmentId)?.CLASS_ONLY);
+  // 只看自評：只評過別人、沒有自己的結果時，不能把「評別人」的紀錄當成自己的報告導過去。
+  const reportable = mySubmissions.filter((s) => isSelf(s) && !getAssessment(s.assessmentId)?.CLASS_ONLY);
   if (reportable.length > 0) {
-    const latestSelf = reportable.find((s) => (s.raterType ?? 'self') === 'self') ?? reportable[0];
+    const latestSelf = reportable[0];
     return {
       kind: 'view-report',
       assessmentId: latestSelf.assessmentId ?? 'ai-competency',

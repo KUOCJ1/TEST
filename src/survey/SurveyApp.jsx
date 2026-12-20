@@ -10,11 +10,13 @@ import { api } from './api/client';
 import ProgressBar from './components/ProgressBar';
 import QuestionCard from './components/QuestionCard';
 import ResultPanel from './components/ResultPanel';
+import RaterSubmittedNotice from './components/RaterSubmittedNotice.jsx';
 import { useConfirm } from './components/useConfirm';
 import { badgeBg } from './utils/color';
 import CompassIntro from './components/compass/CompassIntro.jsx';
 import { GUIDES, guidePathFor } from './data/assessment-guides.js';
 import RaterOpenComments from './components/RaterOpenComments';
+import { isSelf } from './utils/ownSubmissions.js';
 
 const ORDINALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 // 草稿 key 要把「評誰、以什麼身分評」放進去：先評 A 再評 B、或自評之後再評別人，答案不能互相帶過去
@@ -84,12 +86,12 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     Promise.all([api.myGroups(), api.mySubmissions()])
       .then(([groups, subs]) => {
         if (!active) return;
-        setHasPrior(subs.some((s) => (s.raterType ?? 'self') === 'self' && (s.assessmentId ?? 'ai-competency') === assessmentId));
+        setHasPrior(subs.some((s) => isSelf(s) && (s.assessmentId ?? 'ai-competency') === assessmentId));
         const group = groups.find((g) => (g.assessmentId ?? 'ai-competency') === assessmentId);
         if (!group) return; // 不屬於任何班別：系統無從判斷，保留手動切換
         const done = new Set(
           subs
-            .filter((s) => (s.raterType ?? 'self') === 'self' && s.groupId === group.id)
+            .filter((s) => isSelf(s) && s.groupId === group.id)
             .map((s) => s.phase ?? 'pre'),
         );
         const derived = done.has('pre') && !done.has('post') ? 'post' : 'pre';
@@ -222,13 +224,17 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
   const resultBlock = result && (
           <>
-            <ResultPanel
-              ref={resultRef}
-              result={result}
-              onRetake={handleRetake}
-              onCopy={handleCopy}
-              copied={copied}
-            />
+            {isRatingOthers ? (
+              <RaterSubmittedNotice ref={resultRef} rateeName={rateeName} raterType={raterType} assessmentName={config.NAME} />
+            ) : (
+              <ResultPanel
+                ref={resultRef}
+                result={result}
+                onRetake={handleRetake}
+                onCopy={handleCopy}
+                copied={copied}
+              />
+            )}
             <div className="mt-6 flex justify-center">
               <button type="button" onClick={handleContinue} className="btn-primary px-7 py-3 text-base">
                 {isRatingOthers ? '返回 360° 評測 →' : '查看完整分析 →'}

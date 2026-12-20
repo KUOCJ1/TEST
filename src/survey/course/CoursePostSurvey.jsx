@@ -9,6 +9,7 @@ import {
   ID, NAME, NAME_EN, DIMENSIONS, ALL_QUESTIONS, LIKERT_LABELS, SKILL_LABELS,
   SECTION_A, SECTION_C, SECTION_D, SECTION_E,
 } from '../data/assessments/ai-course-post.js';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 // 課後學習成效問卷的作答畫面與結果頁。計分與驗證都在伺服器（server/src/lib/courseSurvey.js），
 // 這裡只收答案、送出、顯示伺服器算好的結果。設計稿：docs/post-course-survey-design.md。
@@ -81,7 +82,7 @@ export default function CoursePostSurvey({ user = { id: 'guest', name: '訪客' 
     api.mySubmissions()
       .then((subs) => {
         if (!active) return;
-        const mine = subs.find((s) => s.assessmentId === ID);
+        const mine = subs.find((s) => s.assessmentId === ID && isSelf(s));
         if (mine) setDone({ result: mine.result, preDimensions: preDimensionsOf(subs), fresh: false });
       })
       .catch(() => {})
@@ -135,7 +136,7 @@ export default function CoursePostSurvey({ user = { id: 'guest', name: '訪客' 
         // 在別的分頁或裝置已經交過：直接顯示結果，不要讓人對著一張交不出去的表單。
         try {
           const subs = await api.mySubmissions();
-          const mine = subs.find((s) => s.assessmentId === ID);
+          const mine = subs.find((s) => s.assessmentId === ID && isSelf(s));
           if (mine) { setDone({ result: mine.result, preDimensions: preDimensionsOf(subs), fresh: false }); return; }
         } catch { /* 顯示錯誤訊息 */ }
       }
@@ -252,7 +253,7 @@ export default function CoursePostSurvey({ user = { id: 'guest', name: '訪客' 
 /** 課前評測（ai-competency）最新一筆的構面平均，用來和課後回溯自評對照。 */
 function preDimensionsOf(subs) {
   const pre = (subs ?? [])
-    .filter((s) => s.assessmentId === 'ai-competency' && (s.raterType ?? 'self') === 'self')
+    .filter((s) => s.assessmentId === 'ai-competency' && isSelf(s))
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))[0];
   return Object.fromEntries((pre?.result?.dimensions ?? []).map((d) => [d.id, d.average]));
 }

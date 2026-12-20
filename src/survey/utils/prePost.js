@@ -1,4 +1,5 @@
 // 班級的「前測分布」與「前後測比較」分析（教練後台總覽）。純函式，不打 API，方便單元測試。
+import { isSelf } from './ownSubmissions.js';
 //
 // 名詞：
 // - 前測／後測：每人各取「最新一筆」自評（phase 為 null 的舊資料視為前測，與 ProgressPanel 一致）。
@@ -25,7 +26,7 @@ export function summarize(values) {
 export function latestByPhase(submissions, phase) {
   const map = new Map();
   for (const s of submissions ?? []) {
-    if ((s.raterType ?? 'self') !== 'self') continue;
+    if (!isSelf(s)) continue;
     if ((s.phase ?? 'pre') !== phase) continue;
     const cur = map.get(s.userId);
     if (!cur || new Date(s.createdAt) >= new Date(cur.createdAt)) map.set(s.userId, s);

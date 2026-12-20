@@ -3,6 +3,7 @@ import { ClipboardList, Copy, Check, Mail } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDate } from '../utils/format';
 import { hasCustomStages, stageState } from '../utils/stages.js';
+import { isSelf } from '../utils/ownSubmissions.js';
 
 // 跟後端 routes/coach.js 的 REMINDER_COOLDOWN_MS 一致；後端才是權威（冷卻中會回
 // 429），這裡只是讓按鈕事先顯示「幾分鐘後可再寄」，不必讓教練按了才知道。
@@ -102,7 +103,7 @@ function buildJoinUrl(joinCode) {
 export default function ProgressPanel({ group, members, submissions, onGroupUpdated, showToast, confirm, pendingInviteCount = 0 }) {
   const [copied, setCopied] = useState(false);
 
-  const selfSubs = submissions.filter((s) => (s.raterType ?? 'self') === 'self');
+  const selfSubs = submissions.filter((s) => isSelf(s));
   const preDoneIds = new Set(selfSubs.filter((s) => (s.phase ?? 'pre') === 'pre').map((s) => s.userId));
   const postDoneIds = new Set(selfSubs.filter((s) => s.phase === 'post').map((s) => s.userId));
 

@@ -42,6 +42,7 @@ import NeedRoleNotice from './components/NeedRoleNotice';
 import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import { useNavBadges } from './hooks/useNavBadges';
 import { navLabel } from './utils/navBadges';
+import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
 const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 
@@ -90,7 +91,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
       .finally(() => setLoading(false));
   }, [refreshKey, reloadTick]);
 
-  const latestByAssessment = mySubmissions.reduce((m, s) => {
+  const latestByAssessment = selfSubmissions(mySubmissions).reduce((m, s) => {
     const id = s.assessmentId ?? 'ai-competency';
     if (!m[id] || new Date(s.createdAt) > new Date(m[id].createdAt)) m[id] = s;
     return m;
@@ -109,7 +110,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
   // 後端已改成同班同階段才擋重複（例如課前做過仍可再做課後），卡片這邊若只看
   // 「有沒有任何一次作答」就整個鎖死，使用者會連課後複測的入口都點不到。
   const submittedPhasesByAssessment = mySubmissions.reduce((m, s) => {
-    if ((s.raterType ?? 'self') !== 'self') return m; // 只算自評，不算 360 他評
+    if (!isSelf(s)) return m; // 只算自評，不算 360 他評
     const id = s.assessmentId ?? 'ai-competency';
     const group = groupByAssessmentId[id];
     if (!group || s.groupId !== group.id) return m; // 不屬於目前這個班的舊資料不計

@@ -1,6 +1,7 @@
 import { getAssessment } from '../data/assessments/index.js';
 import { retestDueAt, selfDonePhases } from './nextStep.js';
 import { practiceDueThisWeek } from './practice.js';
+import { isSelf } from './ownSubmissions.js';
 
 // 導覽列的待辦數字（手機底部導覽、桌機側欄）：告訴學員「哪一頁有事要做、有幾件」。
 // 規則和首頁的「下一步」「這週你的小步」同一套（nextStep.js、thisWeek.js），數字只算真的要去處理的事，
@@ -28,7 +29,7 @@ export function computeNavBadges({
   let threeSixty = 0;
   const has360 = assessments.some((a) => getAssessment(a.id)?.SUPPORTS_360);
   if (has360 && groupMembers.length > 0) {
-    const rated = new Set(mySubmissions.filter((s) => (s.raterType ?? 'self') !== 'self').map((s) => s.rateeId));
+    const rated = new Set(mySubmissions.filter((s) => !isSelf(s)).map((s) => s.rateeId));
     threeSixty = groupMembers.filter((m) => !rated.has(m.id)).length;
   }
 
