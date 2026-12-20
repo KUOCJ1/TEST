@@ -102,6 +102,11 @@ export const api = {
   aiMaturityConfig: () => request('/public/ai-maturity/config'),
   submitAiMaturity: (body) => request('/public/ai-maturity/leads', { method: 'POST', body }),
   aiMaturityReport: (id) => request(`/public/ai-maturity/report/${encodeURIComponent(id)}`),
+  // 管理員工作台（D1）與名單漏斗（D3：活動名單＋企業評測的顧問聯繫名單，一家公司一列）
+  adminWorkbench: () => request('/admin/workbench'),
+  adminFunnel: (includeTest = false) => request(`/admin/funnel${includeTest ? '?includeTest=1' : ''}`),
+  adminUpdateFunnelAccount: (body) => request('/admin/funnel/accounts', { method: 'PATCH', body }).then((d) => d.account),
+  adminMarketingRecipients: () => request('/admin/funnel/marketing-recipients').then((d) => d.recipients ?? []),
   campaignLeads: () => request('/admin/campaign-leads').then((d) => d.leads ?? []),
   updateCampaignLead: (id, body) => request(`/admin/campaign-leads/${id}`, { method: 'PATCH', body }).then((d) => d.lead),
   deleteCampaignLead: (id) => request(`/admin/campaign-leads/${id}`, { method: 'DELETE' }),
@@ -113,7 +118,6 @@ export const api = {
   submitCompanyMaturity: (version) => request('/company-maturity/submit', { method: 'POST', body: { version } }).then((d) => d.report),
   companyMaturityResult: (id) => request(`/company-maturity/results/${encodeURIComponent(id)}`).then((d) => d.report),
   adminCompanyMaturityResponses: (includeTest = false) => request(`/admin/company-maturity/responses${includeTest ? '?includeTest=1' : ''}`).then((d) => d.responses ?? []),
-  adminCompanyMaturityContacts: (includeTest = false) => request(`/admin/company-maturity/contacts${includeTest ? '?includeTest=1' : ''}`).then((d) => d.contacts ?? []),
   adminCompanyMaturitySheet: (id) => request(`/admin/company-maturity/responses/${encodeURIComponent(id)}`).then((d) => d.sheet),
   // 面談紀錄（C3-3）：顧問面談後留下的紀錄，掛在企業作答底下，只有管理員
   adminCompanyMeetings: (responseId) => request(`/admin/company-maturity/responses/${encodeURIComponent(responseId)}/meetings`).then((d) => d.meetings),

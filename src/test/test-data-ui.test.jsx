@@ -1,39 +1,43 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import UsersTab from '../survey/admin/UsersTab';
-import CampaignLeadsTab from '../survey/admin/CampaignLeadsTab';
+import FunnelTab from '../survey/admin/FunnelTab';
 import { AuthContext } from '../survey/auth/useAuth';
 import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 import { ToastProvider } from '../survey/components/Toast';
 
 // A5：測試資料預設排除在名單與數字之外；可手動標記／取消。
-const m = vi.hoisted(() => ({ adminMarkTestUser: vi.fn(), campaignLeads: vi.fn(), updateCampaignLead: vi.fn(), deleteCampaignLead: vi.fn() }));
+const m = vi.hoisted(() => ({ adminMarkTestUser: vi.fn(), adminFunnel: vi.fn(), updateCampaignLead: vi.fn(), deleteCampaignLead: vi.fn(), adminUpdateFunnelAccount: vi.fn(), adminMarketingRecipients: vi.fn() }));
 vi.mock('../survey/api/client', () => ({ api: m }));
 
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset()));
 
-const lead = (id, company, extra = {}) => ({
-  id, createdAt: '2026-12-10T00:00:00Z', status: 'new', note: '', contact: { company, name: '王', title: '總經理', size: '10–50人', email: `${id}@x.co`, phone: '0912' },
-  result: { level: { name: '導入期' }, score: 60, dimensions: [{ name: '策略', average: 3 }] }, consent: { marketing: false }, source: {}, ...extra,
+const account = (id, company, extra = {}) => ({
+  id: `c:${id}`, keys: [`c:${id}`], company, status: 'new', statusLabel: '新名單', note: '', nextContactAt: null, dueToday: false, lastActivityAt: '2026-12-10T00:00:00Z', isTest: false,
+  people: [{ name: '王', title: '總經理', email: `${id}@x.co`, phone: '0912', marketing: false, sources: ['campaign'] }],
+  entries: [{ source: 'campaign', id: `lead-${id}`, at: '2026-12-10T00:00:00Z', level: '導入期', score: 60, size: '10–50人', industry: null, painPoint: null, marketing: false, isTest: false }], ...extra,
 });
+const summaryOf = (accounts) => ({ total: accounts.length, byStatus: { new: accounts.length, contacted: 0, booked: 0, closed: 0 }, dueToday: 0 });
 
-describe('活動名單的測試資料', () => {
-  const leads = [lead('l1', '真客戶'), lead('l2', '小賀測試', { isTest: true }), lead('l3', '另一個真客戶')];
-  it('預設不列測試名單、數字不含測試；並說明另有幾筆未計入', async () => {
-    m.campaignLeads.mockResolvedValue(leads);
-    render(<ToastProvider><ConfirmProvider><CampaignLeadsTab /></ConfirmProvider></ToastProvider>);
-    expect(await screen.findByText(/共 2 筆/)).toBeInTheDocument();
-    expect(screen.getByText(/另有 1 筆測試資料未計入/)).toBeInTheDocument();
+describe('名單（漏斗）的測試資料', () => {
+  const real = [account('a', '真客戶'), account('c', '另一個真客戶')];
+  const all = [...real, account('b', '小賀測試', { isTest: true })];
+  it('預設只向伺服器要真實資料（不含測試），數字不含測試', async () => {
+    m.adminFunnel.mockImplementation((inc) => Promise.resolve({ accounts: inc ? all : real, summary: summaryOf(inc ? all : real) }));
+    render(<ToastProvider><ConfirmProvider><FunnelTab /></ConfirmProvider></ToastProvider>);
+    expect(await screen.findByText(/共 2 家/)).toBeInTheDocument();
+    expect(m.adminFunnel).toHaveBeenCalledWith(false);
     expect(screen.queryByText(/小賀測試/)).toBeNull();
   });
-  it('打開「顯示測試資料」才列出，並標示；可以手動標記與取消', async () => {
-    m.campaignLeads.mockResolvedValue(leads);
-    m.updateCampaignLead.mockImplementation((id, body) => Promise.resolve({ ...leads.find((l) => l.id === id), ...body }));
-    render(<ToastProvider><ConfirmProvider><CampaignLeadsTab showTest /></ConfirmProvider></ToastProvider>);
-    expect(await screen.findByText(/共 3 筆/)).toBeInTheDocument();
+  it('打開「顯示測試資料」才列出並標示；可以手動標記與取消（對這家公司底下的活動名單）', async () => {
+    m.adminFunnel.mockImplementation((inc) => Promise.resolve({ accounts: inc ? all : real, summary: summaryOf(inc ? all : real) }));
+    m.updateCampaignLead.mockResolvedValue({});
+    render(<ToastProvider><ConfirmProvider><FunnelTab showTest /></ConfirmProvider></ToastProvider>);
+    expect(await screen.findByText(/共 3 家/)).toBeInTheDocument();
+    expect(m.adminFunnel).toHaveBeenCalledWith(true);
     expect(screen.getByText('測試資料')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: '標記為測試' })[0]);
-    await waitFor(() => expect(m.updateCampaignLead).toHaveBeenCalledWith('l1', { isTest: true }));
+    await waitFor(() => expect(m.updateCampaignLead).toHaveBeenCalledWith('lead-a', { isTest: true }));
   });
 });
 

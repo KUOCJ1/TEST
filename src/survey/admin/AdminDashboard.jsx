@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
-import ScrollFade from '../components/ScrollFade';
 import AnalyticsTab from './AnalyticsTab';
 import UsersTab from './UsersTab';
 import GroupsTab from './GroupsTab';
@@ -10,7 +10,8 @@ import SystemStatusTab from './SystemStatusTab';
 import ContentEditorTab from './ContentEditorTab';
 import AuditLogTab from './AuditLogTab';
 import RaterRevealTab from './RaterRevealTab';
-import CampaignLeadsTab from './CampaignLeadsTab';
+import FunnelTab from './FunnelTab';
+import AdminWorkbench from './AdminWorkbench';
 import CompanyMaturityTab from '../companyMaturity/CompanyMaturityTab';
 import ProjectTemplatesTab from './ProjectTemplatesTab';
 import { FRONTEND_BUILD, isVersionMismatch } from '../utils/buildInfo';
@@ -22,12 +23,13 @@ const BatchUploadSection = lazy(() => import('./BatchUploadSection'));
 // 分頁名稱依「你要看什麼／做什麼」命名；hint 顯示在分頁列下方，說明這一頁的用途。
 // 「班級分析」是選一個班看那一班；「各評量統計」是依評量看所有填答者的整體（原名「快速分析」「數據分析」）。
 const TABS = [
+  { id: 'home', label: '工作台', hint: '今天要處理什麼：新名單與到期的聯繫、可結案的班、寄信與備份是否正常、管理員帳號的安全設定。' },
   { id: 'quickAnalysis', label: '班級分析', hint: '選一個班級，看這一班的分數、強弱項與每位成員。' },
   { id: 'analytics', label: '各評量統計', hint: '選一份評量，看所有填答者的整體分佈、趨勢與明細（可匯出 CSV）。' },
   { id: 'users', label: '用戶管理', hint: '調整角色、停用帳號、產生重設密碼連結。' },
   { id: 'groups', label: '班別與發佈', hint: '管理所有班別的負責教練、施測期間，並發佈成果。（評量要不要對學員開放，在「題庫啟用狀態」區塊。）' },
-  { id: 'leads', label: '活動名單', hint: '「中小企業 AI 成熟度快速評估」（/ai-check）留下的名單：聯絡資料、成熟度、狀態追蹤，可匯出 CSV。' },
-  { id: 'companyMaturity', label: '企業成熟度', hint: '「企業 AI 成熟度評測」的作答：面談預備單、顧問聯繫名單、等級切點與追問規則設定。只有管理員看得到。' },
+  { id: 'leads', label: '名單', hint: '活動名單（/ai-check 快速評估）與企業評測「同意顧問聯繫」的人，一家公司一列：狀態、下次聯繫日、備註，可匯出 CSV。' },
+  { id: 'companyMaturity', label: '企業成熟度', hint: '「企業 AI 成熟度評測」的作答：面談預備單與面談紀錄、等級切點與追問規則設定。顧問聯繫名單已併入「名單」。只有管理員看得到。' },
   { id: 'templates', label: '專案範本', hint: '客戶專案開班用的固定組合（評量、附加課後問卷、專屬班級）。教練開班選範本，評量就鎖定，不會選錯。' },
   { id: 'content', label: '題庫內容', hint: '修改題目、構面與評語的文字（草稿、預覽、發佈、還原）；不影響計分。' },
   { id: 'import', label: '批次上傳', hint: '用 CSV 匯入既有的作答與 360° 評分資料。' },
@@ -36,11 +38,25 @@ const TABS = [
   { id: 'system', label: '系統狀態', hint: '版本、外部服務連線、寄信設定與伺服器看到的 IP。' },
 ];
 
+// 分頁分成四組（D2）：桌機左側分組選單、手機下拉（optgroup）。同一組的功能放在一起，不用在 13 個橫排分頁裡找。
+const GROUPS = [
+  { id: 'ops', label: '營運', tabs: ['home', 'quickAnalysis', 'groups', 'templates'] },
+  { id: 'lists', label: '名單', tabs: ['leads', 'companyMaturity'] },
+  { id: 'data', label: '題庫與資料', tabs: ['analytics', 'content', 'import'] },
+  { id: 'security', label: '帳號與安全', tabs: ['users', 'reveal', 'audit', 'system'] },
+];
+const TAB_IDS = new Set(TABS.map((t) => t.id));
+const tabById = (id) => TABS.find((t) => t.id === id);
+
 // 手機上顯示「建議用電腦操作」提示的分頁。
 const DESKTOP_RECOMMENDED = ['import', 'content', 'reveal'];
 
 export default function AdminDashboard() {
-  const [tab, setTab] = useState('analytics');
+  // 目前分頁放在網址 ?tab=（可分享、重新整理不會跳回第一頁、上一頁會回到前一個分頁）；沒帶或不認得就是「工作台」。
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const tab = TAB_IDS.has(requestedTab) ? requestedTab : 'home';
+  const setTab = (id) => setSearchParams({ tab: id });
   const mobile = useIsMobile();
   const [overview, setOverview] = useState(null);
   const [adminAssessments, setAdminAssessments] = useState([]);
@@ -144,7 +160,7 @@ export default function AdminDashboard() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:max-w-6xl xl:max-w-7xl">
       <header className="mb-5">
         <h2 className="text-2xl font-bold text-slate-900">管理後台</h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -172,7 +188,7 @@ export default function AdminDashboard() {
         </p>
       )}
 
-      {!mobile && (tab === 'analytics' ? togglePanel : adminAssessments.length > 0 && (
+      {!mobile && tab !== 'home' && (tab === 'analytics' ? togglePanel : adminAssessments.length > 0 && (
         <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
           <span>題庫啟用狀態：{enabledCount}／{adminAssessments.length} 啟用中</span>
           <button type="button" className="font-semibold text-ink-700 underline underline-offset-2" onClick={() => setTab('analytics')}>
@@ -181,43 +197,53 @@ export default function AdminDashboard() {
         </p>
       ))}
 
-      {mobile ? (
-        /* 手機：10 個分頁橫向捲動看不出後面還有，改成下拉選單，任何分頁一步就能切到。 */
+      {mobile && (
+        /* 手機：分頁太多，橫向捲動看不出後面還有，改成下拉選單（依四組分段），任何分頁一步就能切到。 */
         <div className="mb-4">
           <label htmlFor="admin-tab-select" className="mb-1 block text-xs font-medium text-slate-400">管理功能</label>
           <select id="admin-tab-select" aria-label="管理分頁" value={tab} onChange={(e) => setTab(e.target.value)} className="input font-semibold">
-            {TABS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.label}>
+                {g.tabs.map((id) => <option key={id} value={id}>{tabById(id).label}</option>)}
+              </optgroup>
+            ))}
           </select>
         </div>
-      ) : (
-        <>
-        {/* 五個分頁橫排在窄螢幕上會撐破版面（A-01）：外層限制寬度並允許水平捲動，
-          分頁本身不換行，改成滑動而不是把整頁往右推寬。 */}
-      <ScrollFade className="mb-5">
-        <div className="flex w-fit gap-1 whitespace-nowrap rounded-lg bg-slate-100 p-1 text-sm font-semibold">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? 'page' : undefined}
-              onClick={() => setTab(id)}
-              className={`shrink-0 rounded-md px-4 py-1.5 transition-colors ${
-                tab === id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </ScrollFade>
-
-        </>
       )}
 
-      <p className="mb-4 text-sm text-slate-500">{TABS.find((t) => t.id === tab)?.hint}</p>
+      <div className={mobile ? '' : 'md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-6'}>
+        {!mobile && (
+          /* 桌機：左側分組選單（營運／名單／題庫與資料／帳號與安全）。中等寬度（約 640–767px）改成放在內容上方、各組並排。 */
+          <nav aria-label="管理功能" className="mb-5 flex flex-wrap gap-x-6 gap-y-3 md:sticky md:top-20 md:mb-0 md:block md:space-y-4">
+            {GROUPS.map((g) => (
+              <div key={g.id} className="min-w-[9rem]">
+                <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-slate-400">{g.label}</p>
+                <ul className="flex flex-wrap gap-1 md:flex-col md:gap-0.5">
+                  {g.tabs.map((id) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={tab === id ? 'page' : undefined}
+                        onClick={() => setTab(id)}
+                        className={`min-h-[44px] w-full rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                          tab === id ? 'bg-ink-700 text-paper-50' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                        }`}
+                      >
+                        {tabById(id).label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        )}
+
+        <div className="min-w-0">
+      <p className="mb-4 text-sm text-slate-500">{tabById(tab)?.hint}</p>
 
       {/* 手機：題庫啟用狀態很長，放在分頁選單與說明之後、預設收合，避免把真正的內容擠到畫面外。 */}
-      {mobile && adminAssessments.length > 0 && (
+      {mobile && tab !== 'home' && adminAssessments.length > 0 && (
         <details className="mb-4 rounded-xl bg-white ring-1 ring-slate-100">
           <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-slate-600">
             <span>題庫啟用狀態</span>
@@ -234,6 +260,7 @@ export default function AdminDashboard() {
         </p>
       )}
 
+      {tab === 'home' && <AdminWorkbench onGoto={setTab} />}
       {tab === 'quickAnalysis' && (
         <QuickAnalysisTab users={users} />
       )}
@@ -252,7 +279,7 @@ export default function AdminDashboard() {
       {tab === 'groups' && (
         <GroupsTab groups={adminGroups} users={allUsers} onGroupUpdated={handleGroupUpdated} />
       )}
-      {tab === 'leads' && <CampaignLeadsTab showTest={showTest} />}
+      {tab === 'leads' && <FunnelTab showTest={showTest} />}
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
       {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
@@ -264,6 +291,8 @@ export default function AdminDashboard() {
           <BatchUploadSection retiredIds={retiredIds} />
         </Suspense>
       )}
+        </div>
+      </div>
     </main>
   );
 }

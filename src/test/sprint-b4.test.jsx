@@ -2,13 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import NeedRoleNotice from '../survey/components/NeedRoleNotice.jsx';
-import ScrollFade from '../survey/components/ScrollFade.jsx';
 import { showCoachOnboarding } from '../survey/utils/onboarding.js';
 import CoachingSessionsSection from '../survey/coach/CoachingSessionsSection.jsx';
 import GroupListPanel from '../survey/coach/GroupListPanel.jsx';
 import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 
-// Sprint B4：沒權限的說明頁、新手引導判斷、會談失敗的錯誤提示、建班表單 label、橫向捲動的漸層提示。
+// Sprint B4：沒權限的說明頁、新手引導判斷、會談失敗的錯誤提示、建班表單 label。（橫向捲動的漸層提示已在 D2 隨管理後台分頁改版移除。）
 const auth = vi.hoisted(() => ({ user: { name: '王學員', email: 'student@weineng.com.tw', role: 'user' }, logout: vi.fn() }));
 vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => ({ user: auth.user, logout: auth.logout }) }));
 const m = vi.hoisted(() => ({ replyReflection: vi.fn(), deleteSession: vi.fn(), groupSessions: vi.fn(), createSession: vi.fn() }));
@@ -93,22 +92,5 @@ describe('B4-2 建立班別表單的欄位有 label', () => {
     for (const name of ['班別名稱（必填）', '公司名稱（選填）', '目標人數（選填）']) {
       expect(screen.getByLabelText(name)).toBeInTheDocument();
     }
-  });
-});
-
-describe('B4-6 橫向捲動區的漸層提示', () => {
-  it('右側還有內容時顯示右漸層；捲動後兩側都有；漸層不攔截點擊', () => {
-    const { container } = render(<ScrollFade><div style={{ width: 2000 }}>很長的分頁列</div></ScrollFade>);
-    const scroller = container.querySelector('.overflow-x-auto');
-    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 300 });
-    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 2000 });
-    scroller.scrollLeft = 0; fireEvent.scroll(scroller);
-    expect(screen.getByTestId('scroll-fade-right').className).toContain('opacity-100');
-    expect(screen.getByTestId('scroll-fade-left').className).toContain('opacity-0');
-    scroller.scrollLeft = 400; fireEvent.scroll(scroller);
-    expect(screen.getByTestId('scroll-fade-left').className).toContain('opacity-100');
-    expect(screen.getByTestId('scroll-fade-left').className).toContain('pointer-events-none');
-    scroller.scrollLeft = 1700; fireEvent.scroll(scroller);
-    expect(screen.getByTestId('scroll-fade-right').className).toContain('opacity-0');
   });
 });

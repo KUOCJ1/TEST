@@ -2,7 +2,7 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import { acceptConsentIfAsked, showTestData } from './helpers.js';
 
 // 行銷活動：中小企業 AI 成熟度快速評估（/ai-check）。手機免註冊作答 → 簡要分數 → 留資料 → 完整報告；
-// 管理員在「活動名單」看得到這筆名單；信裡的報告連結（?report=）打得開。
+// 管理員在「名單」看得到這筆名單（一家公司一列）、可改狀態與下次聯繫日，工作台會顯示今天到期；信裡的報告連結（?report=）打得開。
 
 const API = 'http://localhost:3001';
 
@@ -44,9 +44,32 @@ test('手機：免註冊作答 → 留資料 → 完整報告；管理員看得�
   const ap = await actx.newPage();
   await ap.goto('/admin');
   await acceptConsentIfAsked(ap);
-  await ap.getByRole('button', { name: '活動名單', exact: true }).click();
+  // 預設進「工作台」（D1／D2）；網址帶 ?tab= 可直接分享。
+  await expect(ap.getByRole('region', { name: '新名單' })).toBeVisible({ timeout: 20000 });
+  await ap.getByRole('navigation', { name: '管理功能' }).getByRole('button', { name: '名單', exact: true }).click();
+  await expect(ap).toHaveURL(/tab=leads/);
   await showTestData(ap);
-  await expect(ap.getByRole('region', { name: '活動名單' })).toContainText(`E2E 商行 ${sfx}`);
+  const funnel = ap.getByRole('region', { name: '名單' });
+  await expect(funnel).toContainText(`E2E 商行 ${sfx}`);
+  const card = funnel.getByTestId('funnel-account').filter({ hasText: `E2E 商行 ${sfx}` });
+  await expect(card).toContainText('快速評估（/ai-check）');
+  await expect(card).toContainText('未同意活動資訊');
+  // 改狀態、設下次聯繫日（過去的日期＝今天到期）、寫備註
+  await card.getByLabel(`E2E 商行 ${sfx} 的狀態`).selectOption('contacted');
+  await expect(card.getByLabel(`E2E 商行 ${sfx} 的狀態`)).toHaveValue('contacted');
+  await card.getByLabel(`E2E 商行 ${sfx} 的下次聯繫日`).fill('2020-01-01');
+  await expect(card).toContainText('今天要聯繫');
+  await card.getByLabel(`E2E 商行 ${sfx} 的備註`).fill('老闆想先看報價');
+  await card.getByLabel(`E2E 商行 ${sfx} 的備註`).blur();
+  await ap.reload();
+  await expect(ap).toHaveURL(/tab=leads/);
+  await showTestData(ap);
+  const again = ap.getByRole('region', { name: '名單' }).getByTestId('funnel-account').filter({ hasText: `E2E 商行 ${sfx}` });
+  await expect(again.getByLabel(`E2E 商行 ${sfx} 的備註`)).toHaveValue('老闆想先看報價');
+  await expect(again.getByLabel(`E2E 商行 ${sfx} 的狀態`)).toHaveValue('contacted');
+  // 這筆是測試帳號的名單（example.com）→ 工作台預設不計入；活動名單本身的狀態也同步了
+  const after = (await (await admin.get('/api/admin/campaign-leads')).json()).leads.find((l) => l.id === lead.id);
+  expect(after.status).toBe('contacted');
 
   // 信裡的報告連結
   const rp = await ctx.newPage();

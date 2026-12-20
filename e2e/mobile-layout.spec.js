@@ -354,9 +354,10 @@ test('管理者：任何分頁一步切得到、後台入口合併、電腦限�
   await page.goto('/admin');
   await expect(select).toBeVisible({ timeout: 20000 });
 
-  // 十二個分頁（含活動名單、企業成熟度）每一頁都切得到，整頁不水平溢出。
+  // 十三個分頁（含工作台、名單、企業成熟度，分四組）每一頁都切得到，整頁不水平溢出。
   const labels = await select.locator('option').allTextContents();
-  expect(labels.length).toBe(12);
+  expect(labels.length).toBe(13);
+  expect(await select.locator('optgroup').evaluateAll((gs) => gs.map((g) => g.label))).toEqual(['營運', '名單', '題庫與資料', '帳號與安全']);
   for (const label of labels) {
     await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label });
     await page.waitForTimeout(150);

@@ -10,9 +10,9 @@ import { contactsToRows } from './companyMaturityRows';
 import MeetingRecords, { NextFocusBanner } from './MeetingRecords';
 import { useToast } from '../components/useToast';
 
-// 管理後台「企業成熟度」：作答名單、顧問聯繫名單、面談預備單、設定、管理者版說明。只有管理員看得到（伺服器也擋）。
+// 管理後台「企業成熟度」：作答名單、面談預備單與面談紀錄、設定、管理者版說明。只有管理員看得到。顧問聯繫名單已併入「名單」分頁（D3）（伺服器也擋）。
 const LIGHT = { red: ['紅燈', 'bg-red-100 text-red-800'], yellow: ['黃燈', 'bg-amber-100 text-amber-800'], green: ['綠燈', 'bg-emerald-100 text-emerald-800'] };
-const VIEWS = [['responses', '全部作答'], ['contacts', '顧問聯繫名單'], ['settings', '設定'], ['guide', '管理者版說明']];
+const VIEWS = [['responses', '全部作答'], ['settings', '設定'], ['guide', '管理者版說明']];
 
 function Light({ tol }) {
   const [label, cls] = LIGHT[tol.light] ?? ['—', 'bg-slate-100 text-slate-600'];
@@ -115,15 +115,15 @@ function PrepSheet({ id, onBack }) {
   );
 }
 
-function ResponseList({ contactsOnly, onOpen, showTest = false }) {
+function ResponseList({ onOpen, showTest = false }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
-    (contactsOnly ? api.adminCompanyMaturityContacts(showTest) : api.adminCompanyMaturityResponses(showTest)).then((x) => alive && setRows(x)).catch((e) => alive && setError(e.message || '載入失敗'));
+    api.adminCompanyMaturityResponses(showTest).then((x) => alive && setRows(x)).catch((e) => alive && setError(e.message || '載入失敗'));
     return () => { alive = false; };
-  }, [contactsOnly, showTest]);
+  }, [showTest]);
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500">載入中…</p>;
   const remove = async (r) => {
@@ -134,8 +134,8 @@ function ResponseList({ contactsOnly, onOpen, showTest = false }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm">共 {rows.length} 份{contactsOnly ? '（只有勾選「同意預約」的人）' : ''}</p>
-        <button type="button" disabled={!rows.length} onClick={() => buildCsvBlob(contactsToRows(rows), `${contactsOnly ? '企業成熟度_顧問聯繫名單' : '企業成熟度_作答名單'}_${toDateInputValue(new Date())}.csv`)} className="btn-primary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50">匯出 CSV（Excel 可開）</button>
+        <p className="text-sm">共 {rows.length} 份（要看「同意顧問聯繫」的人，到「名單」分頁）</p>
+        <button type="button" disabled={!rows.length} onClick={() => buildCsvBlob(contactsToRows(rows), `企業成熟度_作答名單_${toDateInputValue(new Date())}.csv`)} className="btn-primary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50">匯出 CSV（Excel 可開）</button>
       </div>
       {rows.length === 0 ? <p className="text-sm text-slate-500">還沒有資料。</p> : (
         <ul className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-200">
@@ -219,7 +219,6 @@ export default function CompanyMaturityTab({ showTest = false }) {
         ))}
       </div>
       {view === 'responses' && <ResponseList key={`all-${showTest}`} showTest={showTest} onOpen={setSheetId} />}
-      {view === 'contacts' && <ResponseList key={`contacts-${showTest}`} showTest={showTest} contactsOnly onOpen={setSheetId} />}
       {view === 'settings' && <SettingsEditor />}
       {view === 'guide' && <AdminGuide />}
     </section>

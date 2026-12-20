@@ -100,6 +100,19 @@ vi.mock('../survey/api/client', () => {
           })),
         };
       },
+      // 管理員工作台（D1）：這支流程測試只要它能正常渲染，給最小的合法資料。
+      async adminWorkbench() {
+        return {
+          generatedAt: new Date().toISOString(),
+          funnel: { total: 0, newAccounts: 0, dueToday: 0, due: [] },
+          closableGroups: { count: 0, groups: [] },
+          mail: { configured: true, last7d: 0, lastAt: null, lastError: null },
+          backup: { known: false, reason: 'no_file' },
+          admins: [{ id: 'a', name: '管理員', twoFactor: true }],
+          ai: { configured: true, lastSuccess: null, lastFailure: null, consecutiveFailures: 0 },
+          assessments: { total: 1, enabled: 1, retired: 0 },
+        };
+      },
       async myGroups() { return []; },
       // 首頁「下一步」卡片與 360° 頁都需要這支；這支流程測試不驗證這些功能，
       // 給空清單讓對應元件正常渲染即可。
@@ -246,6 +259,9 @@ describe('App 流程', () => {
     // AdminDashboard 是 lazy() 載入的獨立 chunk：CI 的冷啟動要先編譯整條相依鏈，
     // 超過 findBy 預設的 1 秒是常態（Sprint 7 在 CI 上因此失敗過一次），給足時間。
     expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
+    // 預設分頁是「工作台」（D1／D2）；統計數字在「各評量統計」。
+    expect(await screen.findByRole('region', { name: '新名單' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '各評量統計' }));
     expect(screen.getByText('註冊人數')).toBeInTheDocument();
   });
 
@@ -256,7 +272,9 @@ describe('App 流程', () => {
     fireEvent.click(screen.getByRole('button', { name: '登入帳號' }));
     fireEvent.click((await screen.findAllByRole('button', { name: '管理後台' }))[0]);
     expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
-    ['班級分析', '各評量統計', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '系統狀態'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeInTheDocument());
+    ['工作台', '班級分析', '各評量統計', '名單', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '系統狀態'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeInTheDocument());
+    expect(screen.getByText(/今天要處理什麼/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '各評量統計' }));
     expect(screen.queryByRole('button', { name: '快速分析' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '數據分析' })).not.toBeInTheDocument();
     expect(screen.getByText(/選一份評量，看所有填答者的整體分佈/)).toBeInTheDocument();
