@@ -340,17 +340,19 @@ export default function GroupSettingsSection({
               <ul className="mb-3 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg bg-white px-3">
                 {selectedMembers.map((id) => {
                   const m = known[id];
-                  const excluded = excludedIds.has(id);
+                  const staff = members?.find((x) => x.id === id)?.staff === true; // X2：管理員、教練
+                  const excluded = excludedIds.has(id) && !staff;
                   return (
                     <li key={id} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
                         <span className={`text-sm font-medium ${excluded ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{m?.name ?? '（未知用戶）'}</span>
                         {m?.disabled && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">已停用</span>}
                         {excluded && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">已排除（不列入統計）</span>}
+                        {staff && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">非受測帳號（管理員／教練，不列入統計）</span>}
                         <span className="ml-2 break-all text-xs text-slate-500">{m?.email}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        {members?.some((x) => x.id === id) && (
+                        {!staff && members?.some((x) => x.id === id) && (
                           <button type="button" onClick={() => toggleExcluded(members.find((x) => x.id === id))} aria-label={excluded ? `恢復 ${m?.name}` : `排除 ${m?.name}（不列入統計）`}
                             className="rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">{excluded ? '恢復' : '排除'}</button>
                         )}

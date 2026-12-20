@@ -57,7 +57,7 @@ export async function sendGroupDeadlineReminders(db, { now = Date.now(), createS
     for (const id of group.memberIds ?? []) {
       if (excluded.has(id)) continue;
       const user = db.data.users.find((u) => u.id === id);
-      if (!wants(user, 'remindDeadline') || user.role === 'admin') continue;
+      if (!wants(user, 'remindDeadline') || user.role === 'admin' || user.role === 'coach') continue; // X2：非受測帳號不提醒
       if (logHas(db, id, ref)) continue;
       const submitted = db.data.submissions.some((s) => s.userId === id && (s.raterType ?? 'self') === 'self'
         && (s.groupId === group.id || (!s.groupId && (s.assessmentId ?? 'ai-competency') === (group.assessmentId ?? 'ai-competency'))));

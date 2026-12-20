@@ -105,7 +105,7 @@ export default function ProgressPanel({ group, members, submissions, onGroupUpda
 
   const memberList = (group.memberIds ?? [])
     .map((id) => members.find((m) => m.id === id))
-    .filter(Boolean);
+    .filter((m) => m && !m.staff); // X2：管理員、教練不是受測者，不列進催交名單
   const notStartedPre = memberList.filter((m) => !preDoneIds.has(m.id));
   // 課後只對「課前已完成」的人才有意義——還沒做課前的人本來就不該被算進
   // 「課後未完成」名單，那會讓同一個人同時出現在兩份催交名單、造成困惑。

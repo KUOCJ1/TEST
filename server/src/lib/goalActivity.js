@@ -5,6 +5,7 @@
 // - 班級行動概況只回人數；成員少於 MIN_N 位時不顯示，避免等於點名個人。
 // - 教練看不到「誰沒設定目標」，只能對全體未設定者發送提醒。
 import { MIN_GROUP } from './privacyThreshold.js';
+import { isLearnerAccount } from './learners.js';
 const DAY_MS = 86400000;
 export const MIN_N = MIN_GROUP;
 export const RECENT_CHECKIN_DAYS = 14;
@@ -24,7 +25,7 @@ export function recordActivity(db, user, now = Date.now()) {
 const groupMembers = (db, group) => (group.memberIds ?? [])
   .map((id) => db.data.users.find((u) => u.id === id))
   .filter((u) => u && !u.disabled);
-const activeMembers = (db, group) => groupMembers(db, group).filter((u) => !(group.excludedUserIds ?? []).includes(u.id));
+const activeMembers = (db, group) => groupMembers(db, group).filter((u) => !(group.excludedUserIds ?? []).includes(u.id) && isLearnerAccount(u)); // X2：管理員、教練不進統計
 
 const sameAssessment = (g, group) => (g.assessmentId ?? 'ai-competency') === (group.assessmentId ?? 'ai-competency');
 

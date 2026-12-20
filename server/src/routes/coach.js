@@ -22,6 +22,7 @@ import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from '../lib
 import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js';
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
+import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary } from '../lib/reminders.js';
@@ -117,7 +118,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
   router.get('/groups', (req, res) => {
     const groups = (db.data.groups ?? [])
       .filter((g) => (g.coachId === req.user.id || req.user.role === 'admin') && !isArchived(g)) // 封存班改由管理後台「封存班級」唯讀清單查看
-      .map((g) => ({ ...g, phase: getGroupPhase(g) }));
+      .map((g) => ({ ...g, phase: getGroupPhase(g), learnerIds: learnerIdsOf(db, g) }));
     res.json({ groups });
   });
 
@@ -256,10 +257,12 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     // 沒有這個歸屬，退回原本「用當下成員名單反查」的方式相容，確保既有正式站資料
     // 不會從報告中消失。兩者擇一，不會重複計入。
     const excluded = new Set(group.excludedUserIds ?? []);
+    // X2：管理員、教練不是受測者——他們的作答與別人對他們的評分也不進統計（和被排除的人同樣處理）。
+    const staff = new Set(staffIdsOf(db, group));
     const memberSubs = db.data.submissions
       .map(normalizeSubmission)
       // 被排除（不列入統計）的人：他的作答與別人對他的評分都不進班級報告、統計與匯出。
-      .filter((n) => !excluded.has(n.userId) && !excluded.has(n.rateeId))
+      .filter((n) => !excluded.has(n.userId) && !excluded.has(n.rateeId) && !staff.has(n.userId) && !staff.has(n.rateeId))
       // 課後問卷只以彙總呈現（GET /groups/:id/course-survey），不進班級的作答明細。
       .filter((n) => n.assessmentId !== COURSE_SURVEY_ID)
       .filter((n) => (n.groupId
@@ -270,7 +273,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     const members = (group.memberIds ?? [])
       .map((id) => db.data.users.find((u) => u.id === id))
       .filter(Boolean)
-      .map((u) => ({ id: u.id, name: u.name, email: u.email, disabled: Boolean(u.disabled), excluded: excluded.has(u.id) }));
+      .map((u) => ({ id: u.id, name: u.name, email: u.email, disabled: Boolean(u.disabled), excluded: excluded.has(u.id) || staff.has(u.id), staff: staff.has(u.id) }));
     // 還在等對方接受的班級邀請（教練不能直接把已有帳號的人加進班級）。
     const invites = (db.data.groupInvites ?? [])
       .filter((i) => i.groupId === group.id && i.status === 'pending')
@@ -280,7 +283,8 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       })
       .filter(Boolean);
     res.json({
-      group: { ...group, phase: getGroupPhase(group), reminderSummary: groupReminderSummary(db, group) },
+      // learnerIds：算人頭的成員（X2：不含管理員、教練、停用與被排除的人）；前端的應填人數、完成率一律用它。
+      group: { ...group, phase: getGroupPhase(group), learnerIds: learnerIdsOf(db, group), reminderSummary: groupReminderSummary(db, group) },
       submissions: stripRaterDetails(memberSubs),
       // 班級與資料的一致性警告（例如成員有批次匯入的作答屬於別份評量）。
       warnings: groupWarnings(db.data, group),
@@ -557,9 +561,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
         : group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId));
     const preDone = new Set(selfSubs.filter((n) => (n.phase ?? 'pre') === 'pre').map((n) => n.userId));
     const postDone = new Set(selfSubs.filter((n) => n.phase === 'post').map((n) => n.userId));
-    const members = (group.memberIds ?? [])
-      .map((id) => db.data.users.find((u) => u.id === id))
-      .filter((u) => u && !u.disabled && !(group.excludedUserIds ?? []).includes(u.id));
+    const members = learnerIdsOf(db, group).map((id) => db.data.users.find((u) => u.id === id)); // X2
 
     const notStartedPre = members.filter((m) => !preDone.has(m.id));
     // 邀請制：還沒加入的人（邀請仍有效）也要催，信裡附他專屬的邀請連結。

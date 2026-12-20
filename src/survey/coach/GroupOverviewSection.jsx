@@ -1,4 +1,5 @@
 import { coachingLine } from '../utils/groupSummary.js';
+import { learnerCountOf } from '../utils/learnerCount.js';
 import { OTHERS_BELOW_MIN_TEXT } from '../utils/privacyThreshold.js';
 import { useState } from 'react';
 import { AlertTriangle, Eye, FileText, Plus, X } from 'lucide-react';
@@ -97,7 +98,7 @@ function MemberCards({ memberRows, groupStats, has360, sortBy, setSortBy, onOpen
 }
 
 function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTotal = 0 }) {
-  const expected = members.length || group.memberIds.length;
+  const expected = members.length || learnerCountOf(group);
   const done = groupStats.respondents;
   const rate = expected > 0 ? Math.round((done / expected) * 100) : 0;
   const pending = Math.max(0, expected - done);
@@ -323,10 +324,10 @@ export default function GroupOverviewSection({
               <p className="text-xs font-medium" style={{ color: '#cfe5d6' }}>已填答</p>
               <p className="mt-1 text-4xl font-bold leading-none tabular-nums">
                 {groupStats.respondents}
-                <span className="ml-1 text-base font-semibold" style={{ color: '#cfe5d6' }}>/{group.memberIds.length} 人</span>
+                <span className="ml-1 text-base font-semibold" style={{ color: '#cfe5d6' }}>/{learnerCountOf(group)} 人</span>
               </p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'rgba(255,255,255,.2)' }} aria-hidden="true">
-                <div className="h-full rounded-full" style={{ width: `${group.memberIds.length ? Math.min(100, Math.round((groupStats.respondents / group.memberIds.length) * 100)) : 0}%`, background: '#d4a24c' }} />
+                <div className="h-full rounded-full" style={{ width: `${learnerCountOf(group) ? Math.min(100, Math.round((groupStats.respondents / learnerCountOf(group)) * 100)) : 0}%`, background: '#d4a24c' }} />
               </div>
             </div>
             <div className="surface">

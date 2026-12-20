@@ -7,12 +7,12 @@ import { isStrictPrivacy } from './compassPrivacy.js';
 import { COURSE_SURVEY_ID } from './courseSurvey.js';
 import { pendingReflectionsForGroup } from './coaching.js';
 import { MIN_GROUP } from './privacyThreshold.js';
+import { learnerIdsOf } from './learners.js';
 
 const GROUP_MIN = MIN_GROUP; // 同儕／部屬少於這個數字視為「他評不足」
 
-const members = (db, group) => (group.memberIds ?? [])
-  .map((id) => db.data.users.find((u) => u.id === id))
-  .filter((u) => u && !u.disabled && !(group.excludedUserIds ?? []).includes(u.id));
+// X2：只算受測者（管理員、教練、停用帳號、被排除的人都不算）。
+const members = (db, group) => learnerIdsOf(db, group).map((id) => db.data.users.find((u) => u.id === id));
 
 export function workbenchForGroup(db, group, coachId) {
   const ms = members(db, group);

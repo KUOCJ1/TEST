@@ -11,6 +11,7 @@ import { dimLabel, englishAlias } from '../utils/dimensionLabel';
 import { useIsMobile } from '../hooks/useIsMobile.js';
 import { GroupReadView } from './MobileReportViews.jsx';
 import RadarChart from './RadarChart';
+import { learnerCountOf } from '../utils/learnerCount.js';
 import { printRadarWidth } from '../utils/radarPrint.js';
 import { getAssessment } from '../data/assessments/index.js';
 import { aggregateStats, latestPerUser } from '../utils/analytics';
@@ -546,7 +547,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
     })
     .sort((a, b) => b.total - a.total);
   const results = latest.map((s) => s.result);
-  const memberCount = group.memberIds?.length ?? rows.length;
+  const memberCount = learnerCountOf(group) || rows.length;
   const summary = { ...buildExecutiveSummary({ stats, memberCount, prepost }), goals: goalSummary && !goalSummary.hidden ? goalSummary : null, coaching: coachingSummary?.sessions ? coachingSummary : null };
   const prePostChapter = buildPrePostChapter(prepost);
 

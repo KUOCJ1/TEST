@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { hasCustomStages, phaseFromStages } from './stages.js';
 
 // Wraps an async route handler so any thrown error propagates to Express
 // error-handling middleware rather than causing an unhandled rejection.
@@ -53,6 +54,8 @@ export const groupEnd = (v) => new Date(BARE_DATE.test(v) ? `${v}T23:59:59.999+0
 
 export function getGroupPhase(group) {
   const now = new Date();
+  // 有階段（Sprint T1）：由階段推算；沒有 stages 的舊班走下面原本的邏輯，結果完全不變。
+  if (hasCustomStages(group)) return phaseFromStages(group, now);
   if (!group.startDate || now < groupStart(group.startDate)) return 'not_started';
   if (!group.endDate || now <= groupEnd(group.endDate)) return 'in_progress';
   if (!group.publishedAt) return 'closed';

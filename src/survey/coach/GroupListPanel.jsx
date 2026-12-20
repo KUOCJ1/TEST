@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { learnerCountOf } from '../utils/learnerCount.js';
 import { Archive, Plus, Star, Scale, ChevronDown, MoreHorizontal, Check } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment, REGISTRY } from '../data/assessments/index.js';
@@ -159,7 +160,7 @@ export default function GroupListPanel({
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-slate-800">{g.name}</span>
                             <span className="block truncate text-xs text-slate-400">
-                              {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {g.memberIds.length} 人
+                              {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {learnerCountOf(g)} 人
                             </span>
                           </span>
                           {selectedGroupId === g.id && <Check className="h-4 w-4 shrink-0 text-brass-600" aria-hidden="true" />}
@@ -300,7 +301,7 @@ export default function GroupListPanel({
                 <p className="font-semibold text-slate-800">{g.name}</p>
                 {g.companyName && <p className="text-xs text-slate-400">{g.companyName}</p>}
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {g.memberIds.length} 人
+                  {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {learnerCountOf(g)} 人
                 </p>
                 <div className="mt-1.5">
                   <PhaseBadge phase={g.phase} />
