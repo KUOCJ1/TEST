@@ -198,7 +198,7 @@ describe('管理員還原身分', () => {
     assert.equal(res.body.code, 'REASON_REQUIRED');
     assert.ok(noIdentity(res.body));
     for (const who of ['coach', 'ratee', 'otherCoach']) {
-      assert.equal((await agents[who].post(url).send({ assessmentId: COMPASS, reason: '客訴調查需要確認評分者' })).status, 403, who);
+      assert.equal((await agents[who].post(url).send({ assessmentId: COMPASS, reason: '客訴調查需要確認評分者的真實身分與評分依據' })).status, 403, who);
     }
   });
 
@@ -209,7 +209,7 @@ describe('管理員還原身分', () => {
     console.log = (l) => { lines.push(l); };
     let res;
     try {
-      res = await agents.admin.post(`/api/submissions/ratee/${ratee.id}/reveal`).send({ assessmentId: COMPASS, reason: '客訴調查需要確認評分者' });
+      res = await agents.admin.post(`/api/submissions/ratee/${ratee.id}/reveal`).send({ assessmentId: COMPASS, reason: '客訴調查需要確認評分者的真實身分與評分依據' });
     } finally { console.log = orig; }
     assert.equal(res.status, 200);
     const peers = res.body.submissions.filter((s) => s.raterType === 'peer');
@@ -219,7 +219,7 @@ describe('管理員還原身分', () => {
     assert.ok(logged);
     const stored = db.data.auditLog.find((a) => a.action === 'view_rater_identity');
     assert.equal(stored.rateeId, ratee.id);
-    assert.equal(stored.reason, '客訴調查需要確認評分者');
+    assert.equal(stored.reason, '客訴調查需要確認評分者的真實身分與評分依據');
     assert.equal(stored.actorEmail, 'admin@b.co');
     const list = await agents.admin.get('/api/admin/audit-log?action=view_rater_identity');
     assert.equal(list.status, 200);

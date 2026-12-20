@@ -4,7 +4,7 @@ import { isRetiredAssessment } from '../lib/retired.js';
 import { randomUUID } from 'node:crypto';
 import { asyncHandler, normalizeSubmission, getGroupPhase, validateResultShape, auditLog } from '../lib/helpers.js';
 import { notifyNewComment } from '../lib/notifications.js';
-import { isStrictPrivacy, presentRateeSubmissions } from '../lib/compassPrivacy.js';
+import { isStrictPrivacy, presentRateeSubmissions, REVEAL_REASON_MIN } from '../lib/compassPrivacy.js';
 import { recordRaterComments, visibleRaterComments } from '../lib/raterComments.js';
 import { POLICY_VERSION, CONSENT_REQUIRED_ASSESSMENTS } from '../lib/policy.js';
 import { isActiveInvite } from '../lib/invites.js';
@@ -297,7 +297,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     res.json({ submissions: subs, phase: groupPhase });
   });
 
-  // 管理員還原嚴格隱私題庫的評分者身分：要填理由（至少 5 個字），並寫入稽核紀錄。
+  // 管理員還原嚴格隱私題庫的評分者身分：要填理由（至少 REVEAL_REASON_MIN 個字），並寫入稽核紀錄。
   router.post('/submissions/ratee/:rateeId/reveal', requireAuth, (req, res) => {
     if (req.user.role !== 'admin') return res.status(403).json({ code: 'FORBIDDEN', error: '只有管理員可以還原評分者身分' });
     const { rateeId } = req.params;
@@ -306,8 +306,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     if (typeof assessmentId !== 'string' || !isStrictPrivacy(assessmentId)) {
       return res.status(400).json({ code: 'NOT_STRICT', error: '這份評量不需要還原身分' });
     }
-    if (reason.length < 5) {
-      return res.status(400).json({ code: 'REASON_REQUIRED', error: '還原評分者身分前，請填寫理由（至少 5 個字）。' });
+    if (reason.length < REVEAL_REASON_MIN) {
+      return res.status(400).json({ code: 'REASON_REQUIRED', error: `還原評分者身分前，請填寫理由（至少 ${REVEAL_REASON_MIN} 個字）。` });
     }
     const ratee = db.data.users.find((u) => u.id === rateeId);
     if (!ratee) return res.status(404).json({ error: '找不到受評者' });

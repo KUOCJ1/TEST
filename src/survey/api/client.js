@@ -104,6 +104,8 @@ export const api = {
   aiMaturityReport: (id) => request(`/public/ai-maturity/report/${encodeURIComponent(id)}`),
   // 管理員工作台（D1）與名單漏斗（D3：活動名單＋企業評測的顧問聯繫名單，一家公司一列）
   adminWorkbench: () => request('/admin/workbench'),
+  // 身分還原的候選名單：只有真的有嚴格隱私他評資料的受評者（D4）
+  revealCandidates: (assessmentId) => request(`/admin/reveal-candidates?assessmentId=${encodeURIComponent(assessmentId)}`).then((d) => d.candidates ?? []),
   adminFunnel: (includeTest = false) => request(`/admin/funnel${includeTest ? '?includeTest=1' : ''}`),
   adminUpdateFunnelAccount: (body) => request('/admin/funnel/accounts', { method: 'PATCH', body }).then((d) => d.account),
   adminMarketingRecipients: () => request('/admin/funnel/marketing-recipients').then((d) => d.recipients ?? []),

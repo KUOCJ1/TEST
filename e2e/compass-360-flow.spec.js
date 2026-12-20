@@ -118,11 +118,11 @@ test('羅盤 360°：沒有邀請不能評；同類滿 3 位才顯示；教練�
     // 管理員還原身分：沒理由不行、非管理員不行；有理由才看得到，並寫入稽核紀錄。
     const noReason = await admin.post(`/api/submissions/ratee/${ratee.id}/reveal`, { data: { assessmentId: ID, reason: '' } });
     expect(noReason.status()).toBe(400);
-    expect((await coach.ctx.post(`/api/submissions/ratee/${ratee.id}/reveal`, { data: { assessmentId: ID, reason: '教練想看看是誰評的' } })).status()).toBe(403);
-    const reveal = await ok(await admin.post(`/api/submissions/ratee/${ratee.id}/reveal`, { data: { assessmentId: ID, reason: 'E2E 驗證：確認稽核紀錄' } }), 'reveal');
+    expect((await coach.ctx.post(`/api/submissions/ratee/${ratee.id}/reveal`, { data: { assessmentId: ID, reason: '教練想看看是誰評的，不是正當理由' } })).status()).toBe(403);
+    const reveal = await ok(await admin.post(`/api/submissions/ratee/${ratee.id}/reveal`, { data: { assessmentId: ID, reason: 'E2E 驗證：確認稽核紀錄寫入正確' } }), 'reveal');
     expect(reveal.submissions.filter((s) => s.raterType === 'peer').map((s) => s.userName).sort()).toEqual(['同儕1', '同儕2', '同儕3']);
     const audit = await ok(await admin.get('/api/admin/audit-log?action=view_rater_identity'), 'audit');
-    expect(audit.entries.some((e) => e.rateeId === ratee.id && e.reason === 'E2E 驗證：確認稽核紀錄')).toBeTruthy();
+    expect(audit.entries.some((e) => e.rateeId === ratee.id && e.reason === 'E2E 驗證：確認稽核紀錄寫入正確')).toBeTruthy();
 
     for (const c of [rateeCtx, peerCtx]) await c.close();
     for (const u of [coach, ratee, outsider, ...peers]) await u.ctx.dispose();

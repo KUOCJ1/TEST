@@ -16,7 +16,7 @@ import { buildFunnel } from '../lib/funnel.js';
 import { closableGroups } from '../lib/coachWorkbench.js';
 import { mailFailureSummary } from '../lib/mailLog.js';
 import { readBackupStatus } from '../lib/backupStatus.js';
-import { stripRaterDetails } from '../lib/compassPrivacy.js';
+import { stripRaterDetails, isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
 import { sanitizeTemplate, publicTemplate } from '../lib/projectTemplates.js';
 import {
@@ -244,7 +244,9 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       // 管理員看得到會員資料（公司、職稱等）；教練的成員清單用 publicUser，看不到。
       users: (() => {
         const dup = possibleDuplicates(db.data.users);
-        return db.data.users.map((u) => ({ ...publicUser(u), profile: u.profile ?? null, googleLinked: Boolean(u.googleSub), isTest: u.isTest === true, possibleDuplicate: dup.has(u.id) }));
+        // 用戶管理的欄位（D4）：最近使用日（沿用既有的回訪紀錄 activeDays，只有日期、不是登入時間）、所屬班級（不含已封存的班）。
+        const liveGroups = (db.data.groups ?? []).filter((g) => !isArchived(g));
+        return db.data.users.map((u) => ({ ...publicUser(u), lastActiveDay: u.activeDays?.at(-1) ?? null, groupIds: liveGroups.filter((g) => (g.memberIds ?? []).includes(u.id)).map((g) => g.id), profile: u.profile ?? null, googleLinked: Boolean(u.googleSub), isTest: u.isTest === true, possibleDuplicate: dup.has(u.id) }));
       })(),
       // 嚴格隱私題庫（領導力羅盤）的他評同樣去識別化：管理員要還原評分者身分，
       // 只能走 /submissions/ratee/:id?deanonymize=1&reason=…（要填理由並留稽核）。
@@ -253,6 +255,26 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
         answers: undefined,
       }))),
     });
+  });
+
+  // 身分還原的候選名單（D4）：只列「真的有嚴格隱私（領導力羅盤）他評資料」的受評者，不再列出全部用戶——
+  // 以前下拉選單塞滿所有用戶，選錯人只會得到「沒有他評」，也很容易誤點。
+  router.get('/reveal-candidates', (req, res) => {
+    const assessmentId = String(req.query.assessmentId ?? '');
+    if (!isStrictPrivacy(assessmentId)) return res.status(400).json({ code: 'NOT_STRICT', error: '這份評量不需要還原身分' });
+    const counts = new Map();
+    for (const s of db.data.submissions ?? []) {
+      const n = normalizeSubmission(s);
+      if ((n.assessmentId ?? 'ai-competency') !== assessmentId || n.raterType === 'self') continue;
+      counts.set(n.rateeId, (counts.get(n.rateeId) ?? 0) + 1);
+    }
+    const candidates = [];
+    for (const [id, raterCount] of counts) {
+      const u = (db.data.users ?? []).find((x) => x.id === id);
+      if (u && u.role !== 'admin') candidates.push({ id, name: u.name, email: u.email, raterCount, isTest: u.isTest === true });
+    }
+    candidates.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    res.json({ candidates });
   });
 
   // 發展閉環漏斗（只有彙總數字，沒有任何個人內容）：看「訂目標 → 有行動 → 有追蹤 → 複測」每一步有多少人。

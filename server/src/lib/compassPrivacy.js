@@ -128,3 +128,6 @@ export function presentRateeSubmissions(subs, { managerConsent = false } = {}) {
   });
   return out;
 }
+
+/** 管理員還原評分者身分時，理由至少幾個字（D4：5 → 15，太短的理由等於沒有理由）。前端 RaterRevealTab 有一份相同的常數。 */
+export const REVEAL_REASON_MIN = 15;

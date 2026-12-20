@@ -11,10 +11,12 @@ export function ConfirmProvider({ children }) {
   const [state, setState] = useState(null);
   const cancelRef = useRef(null);
   const confirmRef = useRef(null);
+  const [typed, setTyped] = useState('');
 
   const confirm = useCallback((message, options = {}) => {
     const opts = typeof message === 'string' ? { message, ...options } : message;
     return new Promise((resolve) => {
+      setTyped('');
       setState({
         message: opts.message,
         title: opts.title ?? null,
@@ -24,6 +26,8 @@ export function ConfirmProvider({ children }) {
         // 第三顆按鈕（例如結案前的「先產報告」）：按下去 confirm() 回傳 'extra'。
         // 只有傳了 extraAction 的呼叫端會收到這個值，其他呼叫端維持 true／false。
         extraLabel: opts.extraAction?.label ?? null,
+        // 要求輸入一段文字才能按確認（例如「設為管理者」要輸入對方的 Email，避免手滑點錯人）。
+        requireText: opts.requireText ?? null,
         resolve,
       });
     });
@@ -46,6 +50,9 @@ export function ConfirmProvider({ children }) {
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [state, close]);
+
+  const needsText = Boolean(state?.requireText);
+  const textOk = !needsText || typed.trim().toLowerCase() === String(state.requireText.value).trim().toLowerCase();
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -74,6 +81,19 @@ export function ConfirmProvider({ children }) {
             >
               {state.message}
             </p>
+            {needsText && (
+              <div className="mt-3">
+                <label htmlFor="confirm-dialog-text" className="block text-sm font-medium text-slate-700">{state.requireText.label}</label>
+                <input
+                  id="confirm-dialog-text"
+                  className="input mt-1"
+                  value={typed}
+                  autoComplete="off"
+                  onChange={(e) => setTyped(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && textOk) close(true); }}
+                />
+              </div>
+            )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button ref={cancelRef} type="button" onClick={() => close(false)} className="btn-secondary btn-sm">
                 {state.cancelLabel}
@@ -86,8 +106,9 @@ export function ConfirmProvider({ children }) {
               <button
                 ref={confirmRef}
                 type="button"
+                disabled={!textOk}
                 onClick={() => close(true)}
-                className={state.danger ? 'btn-danger btn-sm' : 'btn-primary btn-sm'}
+                className={`${state.danger ? 'btn-danger btn-sm' : 'btn-primary btn-sm'} disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 {state.confirmLabel}
               </button>

@@ -274,7 +274,7 @@ export default function AdminDashboard() {
         />
       )}
       {tab === 'users' && (
-        <UsersTab users={users} onUserChanged={handleUserChanged} />
+        <UsersTab users={users} groups={adminGroups} onUserChanged={handleUserChanged} />
       )}
       {tab === 'groups' && (
         <GroupsTab groups={adminGroups} users={allUsers} onGroupUpdated={handleGroupUpdated} />
@@ -283,7 +283,7 @@ export default function AdminDashboard() {
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
       {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
-      {tab === 'reveal' && <RaterRevealTab users={allUsers} />}
+      {tab === 'reveal' && <RaterRevealTab />}
       {tab === 'audit' && <AuditLogTab />}
       {tab === 'system' && <SystemStatusTab />}
       {tab === 'import' && (

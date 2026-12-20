@@ -25,7 +25,7 @@ const ACTION_LABELS = {
   toggle_assessment: '開關評量',
 };
 
-const DETAIL_SKIP = new Set(['id', 'ts', 'actor', 'actorEmail', 'action']);
+const DETAIL_SKIP = new Set(['id', 'ts', 'actor', 'actorEmail', 'action', 'reason']); // 理由另外整段顯示（還原評分者身分時要看得到完整理由）
 
 function detailText(entry) {
   return Object.entries(entry)
@@ -105,6 +105,7 @@ export default function AuditLogTab() {
               </p>
               <p className="mt-0.5 break-all text-sm text-slate-600">{e.actorEmail ?? e.actor ?? '—'}</p>
               {detailText(e) && <p className="mt-1 break-all text-xs text-slate-500">{detailText(e)}</p>}
+              {e.reason && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700"><span className="font-semibold">理由：</span>{e.reason}</p>}
             </li>
           ))}
         </ul>
@@ -121,7 +122,10 @@ export default function AuditLogTab() {
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600">{formatDate(e.ts)} {String(e.ts).slice(11, 16)}</td>
                   <td className="px-3 py-2 text-slate-700">{e.actorEmail ?? e.actor ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-700">{ACTION_LABELS[e.action] ?? e.action}</td>
-                  <td className="break-all px-3 py-2 text-xs text-slate-500">{detailText(e)}</td>
+                  <td className="break-all px-3 py-2 text-xs text-slate-500">
+                    {detailText(e)}
+                    {e.reason && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700"><span className="font-semibold">理由：</span>{e.reason}</p>}
+                  </td>
                 </tr>
               ))}
             </tbody>

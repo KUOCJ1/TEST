@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { api } from '../api/client';
 import { REGISTRY } from '../data/assessments/index.js';
@@ -6,13 +6,14 @@ import { RATER_LABELS } from '../constants/raterTypes';
 import { formatDate } from '../utils/format';
 
 const STRICT = Object.values(REGISTRY).filter((c) => c.STRICT_RATER_PRIVACY);
-const MIN_REASON = 5;
+// 與伺服器的 REVEAL_REASON_MIN（server/src/lib/compassPrivacy.js）一致。
+const MIN_REASON = 15;
 
 /**
- * 管理員還原嚴格隱私題庫（領導力羅盤）的評分者身分。只有管理員能用，必須填理由（至少 5 個字），
+ * 管理員還原嚴格隱私題庫（領導力羅盤）的評分者身分。只有管理員能用，必須填理由（至少 15 個字），
  * 每次查看都會寫入稽核紀錄；教練與受評者永遠看不到這些資訊。
  */
-export default function RaterRevealTab({ users }) {
+export default function RaterRevealTab() {
   const [assessmentId, setAssessmentId] = useState(STRICT[0]?.ID ?? '');
   const [filter, setFilter] = useState('');
   const [rateeId, setRateeId] = useState('');
@@ -21,12 +22,19 @@ export default function RaterRevealTab({ users }) {
   const [error, setError] = useState('');
   const [data, setData] = useState(null);
 
+  // 候選名單由伺服器提供：只有「真的有這份評量他評資料」的受評者（D4），不再把全部用戶塞進下拉選單。
+  const [all, setAll] = useState(null);
+  const [listError, setListError] = useState('');
+  useEffect(() => {
+    if (!assessmentId) return undefined;
+    let alive = true;
+    api.revealCandidates(assessmentId).then((c) => { if (alive) { setAll(c); setListError(''); } }).catch((e) => { if (alive) setListError(e.message || '載入失敗'); });
+    return () => { alive = false; };
+  }, [assessmentId]);
   const candidates = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    return users
-      .filter((u) => u.role !== 'admin' && (!q || u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)))
-      .slice(0, 50);
-  }, [users, filter]);
+    return (all ?? []).filter((u) => !q || u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)).slice(0, 100);
+  }, [all, filter]);
 
   if (STRICT.length === 0) {
     return <p className="rounded-lg bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">目前沒有需要還原身分的評量。</p>;
@@ -63,7 +71,7 @@ export default function RaterRevealTab({ users }) {
         {STRICT.length > 1 && (
           <label className="block text-sm">
             <span className="mb-1 block font-semibold text-slate-700">評量</span>
-            <select value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <select value={assessmentId} onChange={(e) => { setAll(null); setRateeId(''); setAssessmentId(e.target.value); }} className="w-full rounded-lg border border-slate-300 px-3 py-2">
               {STRICT.map((c) => <option key={c.ID} value={c.ID}>{c.NAME}</option>)}
             </select>
           </label>
@@ -76,8 +84,10 @@ export default function RaterRevealTab({ users }) {
           <span className="mb-1 block font-semibold text-slate-700">受評者</span>
           <select value={rateeId} onChange={(e) => setRateeId(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
             <option value="">請選擇</option>
-            {candidates.map((u) => <option key={u.id} value={u.id}>{u.name}（{u.email}）</option>)}
+            {candidates.map((u) => <option key={u.id} value={u.id}>{u.name}（{u.email}）・{u.raterCount} 筆他評</option>)}
           </select>
+          {listError && <span role="alert" className="mt-1 block text-xs text-red-600">{listError}</span>}
+          {all && all.length === 0 && <span className="mt-1 block text-xs text-slate-500">目前沒有任何人有這份評量的他評資料，沒有可以還原的對象。</span>}
         </label>
         <label className="block text-sm sm:col-span-2">
           <span className="mb-1 block font-semibold text-slate-700">還原理由（必填，至少 {MIN_REASON} 個字）</span>

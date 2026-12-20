@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { useConfirm } from '../components/useConfirm';
 import { useToast } from '../components/useToast';
+import { formatDay } from '../utils/format';
 
 const ROLE_LABEL = { user: '一般用戶', coach: '教練', admin: '管理者' };
 const ROLE_BADGE = {
@@ -12,7 +13,7 @@ const ROLE_BADGE = {
   admin: 'bg-ink-700 text-white',
 };
 const FILTERS = [
-  ['all', '全部'], ['user', '一般用戶'], ['coach', '教練'], ['admin', '管理者'], ['disabled', '已停用'],
+  ['all', '全部'], ['user', '一般用戶'], ['coach', '教練'], ['admin', '管理者'], ['disabled', '已停用'], ['test', '測試資料'],
 ];
 const ROLE_HELP = [
   ['一般用戶', '填答評量、看自己的報告、設定發展目標、使用「我的學習」。'],
@@ -34,7 +35,7 @@ function roleChangeMessage(u, role) {
   return `取消「${u.name}」的教練身份？對方無法再使用教練後台；他名下的班級仍保留，可在「班別與發佈」轉給其他教練。${logout}`;
 }
 
-export default function UsersTab({ users, onUserChanged }) {
+export default function UsersTab({ users, groups = [], onUserChanged }) {
   const { user: me } = useAuth();
   const confirm = useConfirm();
   const [error, setError] = useState('');
@@ -44,6 +45,7 @@ export default function UsersTab({ users, onUserChanged }) {
   const [copied, setCopied] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [groupFilter, setGroupFilter] = useState('');
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const showToast = useToast();
@@ -54,16 +56,18 @@ export default function UsersTab({ users, onUserChanged }) {
     coach: users.filter((u) => u.role === 'coach').length,
     admin: users.filter((u) => u.role === 'admin').length,
     disabled: users.filter((u) => u.disabled).length,
+    test: users.filter((u) => u.isTest).length, // 「顯示測試資料」打開時才有（預設測試帳號不在 users 裡）
   }), [users]);
 
   // 用戶量一大（累積到兩三百人），整張表沒有搜尋、排序就只能靠瀏覽器 Ctrl-F（A-02）。
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    let list = users.filter((u) => (filter === 'all' ? true : filter === 'disabled' ? u.disabled : u.role === filter));
+    let list = users.filter((u) => (filter === 'all' ? true : filter === 'disabled' ? u.disabled : filter === 'test' ? u.isTest : u.role === filter));
+    if (groupFilter) list = list.filter((u) => (u.groupIds ?? []).includes(groupFilter));
     if (q) list = list.filter((u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => dir * String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? '')));
-  }, [users, search, filter, sortKey, sortDir]);
+  }, [users, search, filter, groupFilter, sortKey, sortDir]);
 
   const toggleSort = (key) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -93,6 +97,8 @@ export default function UsersTab({ users, onUserChanged }) {
       message: roleChangeMessage(u, role),
       confirmLabel: '確定變更',
       danger: role === 'admin' || u.role === 'admin',
+      // 設為管理者權限很大：要輸入對方的 Email 才能送出，避免在清單裡手滑點錯人（D4）。
+      requireText: role === 'admin' ? { value: u.email, label: `請輸入對方的 Email（${u.email}）以確認要設為管理者` } : undefined,
     });
     if (!ok) return;
     await run(u, () => api.setUserRole(u.id, role), `已將 ${u.name} 設為${ROLE_LABEL[role]}`);
@@ -190,7 +196,7 @@ export default function UsersTab({ users, onUserChanged }) {
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label="依角色篩選" className="flex flex-wrap gap-1.5">
-            {FILTERS.map(([id, label]) => (
+            {FILTERS.filter(([id]) => id !== 'test' || counts.test > 0).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -204,6 +210,15 @@ export default function UsersTab({ users, onUserChanged }) {
               </button>
             ))}
           </div>
+          {groups.length > 0 && (
+            <label className="flex items-center gap-1.5 text-xs text-slate-500">
+              班級
+              <select aria-label="依班級篩選" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} className="input w-auto py-1 text-xs">
+                <option value="">全部</option>
+                {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+          )}
           <div role="group" aria-label="排序" className="flex items-center gap-1 text-xs text-slate-500">
             排序：
             {[['name', '姓名'], ['email', 'Email'], ['role', '角色']].map(([key, label]) => (
@@ -240,7 +255,13 @@ export default function UsersTab({ users, onUserChanged }) {
                     </p>
                     <p className="truncate text-sm text-slate-500 sm:hidden">{u.email}</p>
                   </div>
-                  <p className="hidden truncate text-sm text-slate-500 sm:block">{u.email}</p>
+                  <div className="min-w-0">
+                    <p className="hidden truncate text-sm text-slate-500 sm:block">{u.email}</p>
+                    {/* 最近使用日只有日期（沿用回訪紀錄，不是登入時間）；班級數不含已封存的班 */}
+                    <p className="text-xs text-slate-400" data-testid="user-meta">
+                      最近使用：{u.lastActiveDay ? formatDay(u.lastActiveDay) : '還沒有'}・{(u.groupIds ?? []).length} 個班級・兩步驟驗證：{u.twoFactorEnabled ? '已啟用' : '未啟用'}
+                    </p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <label className="sr-only" htmlFor={`role-${u.id}`}>變更 {u.name} 的角色</label>
                     <select
