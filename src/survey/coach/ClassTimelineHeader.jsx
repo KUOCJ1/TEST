@@ -59,6 +59,7 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
   const showRate = cp && !cp.hidden && cp.available !== false && st.currentRate !== null && st.currentRate !== undefined;
   const pos = todayPosition(st.stages, now);
   const selected = st.stages.find((s) => s.id === selectedStageId) ?? null;
+  const reminded = (id) => group?.stageReminders?.[id] ?? 0; // T5：這個階段已自動提醒幾次（只有次數）
 
   return (
     <section aria-label="班級時程與狀態" className="panel" data-testid="class-timeline">
@@ -105,7 +106,7 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
                   type="button"
                   onClick={() => onSelectStage?.(selectedStageId === s.id ? null : s.id)}
                   aria-pressed={selectedStageId === s.id}
-                  aria-label={`第 ${s.index + 1} 站 ${s.label}，${STATE_TEXT[s.state]}${s.overdue ? '，有人逾期' : ''}`}
+                  aria-label={`第 ${s.index + 1} 站 ${s.label}，${STATE_TEXT[s.state]}${s.overdue ? '，有人逾期' : ''}${reminded(s.id) ? `，已自動提醒 ${reminded(s.id)} 次` : ''}`}
                   data-testid={`stage-block-${s.index}`}
                   data-state={s.state}
                   className={`flex min-h-[44px] w-full items-center justify-center rounded-lg px-1 text-xs font-bold ${BLOCK_STYLE[s.state]} ${s.overdue ? 'outline outline-2 outline-red-600' : ''} ${selectedStageId === s.id ? 'ring-2 ring-offset-1 ring-ink-800' : ''} ${s.optional ? 'border border-dashed border-ink-50' : ''}`}
@@ -114,6 +115,7 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
                 </button>
                 <p className="mt-1 hidden text-center text-xs leading-tight text-ink-50 sm:block"><span className="line-clamp-2">{s.label}</span></p>
                 <p className="mt-0.5 hidden text-center text-xs text-ink-50 sm:block">{md(s.endDate)}</p>
+                {reminded(s.id) > 0 && <p className="hidden text-center text-xs font-semibold text-ink-800 sm:block" data-testid={`stage-reminded-${s.index}`}>已提醒 {reminded(s.id)} 次</p>}
               </li>
             ))}
           </ol>
@@ -132,6 +134,7 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
           <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-ink-800" data-testid="stage-detail">
             <span className="font-bold">第 {selected.index + 1} 站 {selected.label}</span>
             <span className="ml-2 text-xs text-ink-50">{md(selected.startDate)}–{md(selected.endDate)}・{STATE_TEXT[selected.state]}</span>
+            {reminded(selected.id) > 0 && <span className="ml-2 text-xs font-semibold text-ink-800" data-testid="stage-detail-reminded">已自動提醒 {reminded(selected.id)} 次</span>}
             {selected.progress && !selected.progress.hidden && selected.progress.total !== null && selected.progress.available !== false && (
               <span className="ml-2 text-xs text-ink-50">完成 {selected.progress.done}／{selected.progress.total}</span>
             )}

@@ -75,6 +75,17 @@ export const isReminderChannelConfigured = () => isMailConfigured() || isLineCon
 export const senderFactory = (db, opts = {}) => (kind) => createReminderSender(db, { ...opts, kind });
 
 /** 某個班級自動提醒的彙總（只有次數，沒有名單）給教練看。 */
+/** Sprint T5：每個階段已自動提醒幾次（只有次數；ref 是「班:stage:階段:節點」）。 */
+export function stageReminderCounts(db, group) {
+  const out = {};
+  for (const r of log(db)) {
+    if (r.kind !== 'group-deadline' || !r.ref) continue;
+    const m = String(r.ref).match(new RegExp(`^${group.id}:stage:(.+):(end-3|end-1|end\\+2)$`));
+    if (m) out[m[1]] = (out[m[1]] ?? 0) + 1;
+  }
+  return out;
+}
+
 export function groupReminderSummary(db, group) {
   const entries = log(db).filter((r) => r.kind === 'group-deadline' && r.ref && String(r.ref).startsWith(`${group.id}:`));
   const last = entries.reduce((m, r) => (r.at > m ? r.at : m), '');

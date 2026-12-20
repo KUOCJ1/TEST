@@ -6,6 +6,9 @@
 import { appBaseUrl, formatTaipeiDate, isMailConfigured } from './mailer.js';
 import { isLineConfigured } from './line.js';
 import { isGroupArchived } from './groupArchive.js';
+import { hasCustomStages, stagesOf, stageStart, stageEnd } from './stages.js';
+import { learnerIdsOf } from './learners.js';
+import { buildStageContext, personStageDone } from './stageStatus.js';
 
 const DAY = 86400000;
 const hasChannel = () => isMailConfigured() || isLineConfigured();
@@ -41,11 +44,69 @@ function groupMail(user, group, moment) {
   };
 }
 
+// Sprint T5：有「階段」的班，節點綁在每個階段自己的截止日（不再看班級截止日）：
+// 截止前 3 天、前 1 天、逾期第 2 天各一次，只提醒「這個階段還沒完成」的受測者。
+// 只有「作答型」階段（課前評測 pre、課後複測 post）走這裡；目標、評分者、會後反思、追蹤各自有自己的提醒。
+// 選填階段不提醒。每個提醒只挑「目前到期的最新節點」：soon／last 只在截止前有效，逾期那封只在截止後 5 天內有效（停機後恢復不會補寄舊的）。
+export const STAGE_REMINDER_TYPES = ['pre', 'post'];
+export const STAGE_OVERDUE_WINDOW_DAYS = 5;
+export function stageMoments(stage) {
+  const start = stageStart(stage).getTime();
+  const end = stageEnd(stage).getTime();
+  return [
+    { key: 'end-3', at: end - 3 * DAY, kind: 'soon' },
+    { key: 'end-1', at: end - DAY, kind: 'last' },
+    { key: 'end+2', at: end + 2 * DAY, kind: 'overdue' },
+  ].filter((m) => m.kind === 'overdue' || m.at > start + DAY);
+}
+const momentValid = (m, stage, now) => (m.kind === 'overdue'
+  ? now <= stageEnd(stage).getTime() + STAGE_OVERDUE_WINDOW_DAYS * DAY
+  : now <= stageEnd(stage).getTime());
+
+function stageMail(user, group, stage, moment) {
+  const end = formatTaipeiDate(stage.endDate);
+  const opener = {
+    soon: `「${group.name}」的「${stage.name}」將在 ${end} 截止，你還沒有完成。`,
+    last: `「${group.name}」的「${stage.name}」明天（${end}）截止，你還沒有完成。`,
+    overdue: `「${group.name}」的「${stage.name}」已經過了截止日（${end}），你還沒有完成。如果還來得及，請盡快完成；有困難可以直接跟教練說。`,
+  }[moment.kind];
+  return {
+    subject: `【${group.name}】${{ soon: '', last: '明天截止，', overdue: '已過截止日，' }[moment.kind]}還差「${stage.name}」`,
+    text: [`${user.name || '同學'} 你好：`, '', opener, '大約 10～20 分鐘，進度會自動儲存，可以分幾次完成。', '', `前往作答：${appBaseUrl()}/`, '', FOOTER].join('\n'),
+  };
+}
+
+async function sendStageReminders(db, group, { now, createSender }) {
+  let sent = 0; let failed = 0; let deferred = 0;
+  const ctx = buildStageContext(db, group);
+  for (const stage of stagesOf(group)) {
+    if (!STAGE_REMINDER_TYPES.includes(stage.type) || stage.optional) continue;
+    const due = stageMoments(stage).filter((m) => m.at <= now && momentValid(m, stage, now));
+    const moment = due[due.length - 1];
+    if (!moment) continue;
+    const ref = `${group.id}:stage:${stage.id}:${moment.key}`;
+    const send = createSender('group-deadline');
+    for (const id of learnerIdsOf(db, group)) { // X2：只提醒受測者
+      const user = db.data.users.find((u) => u.id === id);
+      if (!wants(user, 'remindDeadline') || logHas(db, id, ref)) continue;
+      if (personStageDone(ctx, id, stage) !== false) continue; // 已完成或不適用
+      const res = await send({ ...stageMail(user, group, stage, moment), to: user.email, ref });
+      if (res.ok) sent += 1; else if (res.deferred) deferred += 1; else failed += 1;
+    }
+  }
+  return { sent, failed, deferred };
+}
+
 export async function sendGroupDeadlineReminders(db, { now = Date.now(), createSender, configured = hasChannel() } = {}) {
   if (!configured) return { sent: 0, failed: 0, deferred: 0 };
   let sent = 0; let failed = 0; let deferred = 0;
   for (const group of db.data.groups ?? []) {
     if (group.autoRemind !== true || group.archivedAt) continue; // 封存班一律不寄
+    if (hasCustomStages(group)) {
+      const r = await sendStageReminders(db, group, { now, createSender });
+      sent += r.sent; failed += r.failed; deferred += r.deferred;
+      continue;
+    }
     const end = Date.parse(group.endDate ?? '');
     if (Number.isFinite(end) && now > end) continue;
     const due = groupMoments(group).filter((m) => m.at <= now);

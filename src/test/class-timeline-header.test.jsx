@@ -60,4 +60,14 @@ describe('ClassTimelineHeader', () => {
     const { container } = render(<ClassTimelineHeader now={NOW} group={{ id: 'x' }} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('T5：階段已自動提醒幾次（只有次數）顯示在色塊下方與點開的說明裡', () => {
+    const g = { ...group([st('課前', -10, 4), st('課後', 9, 12)], [pr('課前'), pr('課後', { state: 'upcoming' })]), stageReminders: { 課前: 3 } };
+    const { rerender } = render(<ClassTimelineHeader now={NOW} group={g} />);
+    expect(screen.getByTestId('stage-reminded-0')).toHaveTextContent('已提醒 3 次');
+    expect(screen.queryByTestId('stage-reminded-1')).toBeNull();
+    expect(screen.getByLabelText(/第 1 站 課前，進行中，已自動提醒 3 次/)).toBeInTheDocument();
+    rerender(<ClassTimelineHeader now={NOW} group={g} selectedStageId="課前" />);
+    expect(screen.getByTestId('stage-detail-reminded')).toHaveTextContent('已自動提醒 3 次');
+  });
 });

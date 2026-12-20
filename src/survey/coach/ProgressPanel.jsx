@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ClipboardList, Copy, Check, Mail } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDate } from '../utils/format';
+import { hasCustomStages, stageState } from '../utils/stages.js';
 
 // 跟後端 routes/coach.js 的 REMINDER_COOLDOWN_MS 一致；後端才是權威（冷卻中會回
 // 429），這裡只是讓按鈕事先顯示「幾分鐘後可再寄」，不必讓教練按了才知道。
@@ -32,7 +33,9 @@ function SendReminderButton({ group, targetCount, phaseLabel, onGroupUpdated, sh
     ? new Date(group.lastReminderSentAt).getTime() + REMINDER_COOLDOWN_MS
     : 0;
   const coolingDown = cooldownUntil > now;
-  const notOpen = group.phase && group.phase !== 'in_progress';
+  // T5：班級截止後，只要還有作答型階段（課前／課後，含選填）開放中，仍可寄提醒給那個階段的未完成者
+  const stageOpen = hasCustomStages(group) && group.stages.some((s) => (s.type === 'pre' || s.type === 'post') && stageState(s) === 'current');
+  const notOpen = group.phase && group.phase !== 'in_progress' && !stageOpen;
 
   let hint = '';
   if (notOpen) hint = '目前不在施測期間，無法寄送提醒信';

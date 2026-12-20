@@ -25,10 +25,10 @@ import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
 import { stageProgressForGroup } from '../lib/stageStatus.js';
 import { stageMatrixForGroup, overdueStagesOf } from '../lib/stageMatrix.js';
-import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
+import { generateStages, hasCustomStages, sanitizeStages, stagesOf, stageState, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, buildTimeline, closableGroups } from '../lib/coachWorkbench.js';
-import { groupReminderSummary } from '../lib/reminders.js';
+import { groupReminderSummary, stageReminderCounts } from '../lib/reminders.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
 import { isArchived, archivedConflict, archiveGroup, closeSummary, ARCHIVE_REASON_CLOSED } from '../lib/groupArchive.js';
@@ -294,7 +294,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       .filter(Boolean);
     res.json({
       // learnerIds：算人頭的成員（X2：不含管理員、教練、停用與被排除的人）；前端的應填人數、完成率一律用它。
-      group: { ...group, phase: getGroupPhase(group), learnerIds: learnerIdsOf(db, group), stageProgress: stageProgressForGroup(db, group), reminderSummary: groupReminderSummary(db, group) },
+      group: { ...group, phase: getGroupPhase(group), learnerIds: learnerIdsOf(db, group), stageProgress: stageProgressForGroup(db, group), reminderSummary: groupReminderSummary(db, group), stageReminders: stageReminderCounts(db, group) },
       submissions: stripRaterDetails(memberSubs),
       // 班級與資料的一致性警告（例如成員有批次匯入的作答屬於別份評量）。
       warnings: groupWarnings(db.data, group),
@@ -581,7 +581,12 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請聯絡管理員設定 SMTP。' });
     }
     // 不在施測期間內寄催交信沒有意義：學員點進去也會被擋在「尚未開放／已截止」。
-    if (getGroupPhase(group) !== 'in_progress') {
+    // Sprint T5：班級截止後，只要還有「作答型階段」（課前／課後，含選填）開放中，仍可對那個階段的未完成者寄。
+    const inProgress = getGroupPhase(group) === 'in_progress';
+    const openTypes = new Set(hasCustomStages(group)
+      ? stagesOf(group).filter((s) => (s.type === 'pre' || s.type === 'post') && stageState(s, new Date()) === 'current').map((s) => s.type)
+      : []);
+    if (!inProgress && openTypes.size === 0) {
       return res.status(409).json({ code: 'NOT_IN_PROGRESS', error: '目前不在施測期間，無法寄送提醒信。' });
     }
     const last = group.lastReminderSentAt ? new Date(group.lastReminderSentAt).getTime() : 0;
@@ -610,14 +615,16 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       .map((i) => ({ name: i.name, email: i.email, link: inviteLink(i.code, appBaseUrl()) }));
     let phase;
     let recipients;
-    if (notStartedPre.length > 0 || pending.length > 0) {
+    const allowPre = inProgress || openTypes.has('pre');
+    const allowPost = inProgress || openTypes.has('post');
+    if (allowPre && (notStartedPre.length > 0 || pending.length > 0)) {
       phase = 'pre';
       recipients = [...notStartedPre.map((m) => ({ name: m.name, email: m.email })), ...pending];
     } else {
       phase = 'post';
-      recipients = members
-        .filter((m) => preDone.has(m.id) && !postDone.has(m.id))
-        .map((m) => ({ name: m.name, email: m.email }));
+      recipients = allowPost
+        ? members.filter((m) => preDone.has(m.id) && !postDone.has(m.id)).map((m) => ({ name: m.name, email: m.email }))
+        : [];
     }
 
     if (recipients.length === 0) {
