@@ -123,3 +123,17 @@ stage = {
 ## 10. 工作量與順序
 
 T1 實作（資料模型、範本、舊班相容、`getGroupPhase`、改名）約 1.5 天；T2→T3 各約 1.5 天；T4、T5、T6 各約 1 天。你確認第 9 節之後我才開始寫程式。
+
+---
+
+## 實作紀錄（2026-12-21）
+
+T1～T6 皆已完成，細節見 `CHANGELOG.md`「Sprint T」。落地時的幾個決定：
+
+- **完成條件**：`server/src/lib/stageStatus.js`（班級彙總與個人格）；隱私規則只在這一處（目標、追蹤、羅盤他評為「只給人數」，受測者少於 `MIN_GROUP` 時彙總也隱藏）。
+- **矩陣**：`server/src/lib/stageMatrix.js` 與 `GET /api/coach/groups/:id/stage-matrix`；個人提醒 `POST /groups/:id/members/:userId/remind`（記憶體內 1 小時冷卻，不新增個資，稽核不記是哪位學員）。
+- **甘特**：`GET /api/coach/workbench` 多一個 `timeline`（階段與每階段彙總，無個人資料）。
+- **自動提醒**：`autoReminders.js` 的 `stageMoments`，ref 為 `班:stage:階段:節點`，教練端每階段次數由 `stageReminderCounts` 算出。
+- **學員旅程**：`utils/journey.js`；「這週要做的」與 `NextStepCard` 共用 `utils/nextStepText.js`。
+- **班級狀態的紅色**：需求單指定「落後＝紅」，所以班級燈號與逾期框用 `red` 色階（一律搭配文字）；其他逾期提示仍用琥珀色。
+- **還沒有的**：上課出席紀錄（矩陣顯示「未記錄」）；要記出席會新增個人資料，須另開一項並升隱私權政策版本。

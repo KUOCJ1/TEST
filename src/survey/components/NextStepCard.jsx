@@ -1,46 +1,47 @@
 import { ClipboardCheck, RotateCcw, Users, ChartColumn, Sparkles, Footprints } from 'lucide-react';
 import { formatDay } from '../utils/format';
+import { NEXT_STEP_TITLE } from '../utils/nextStepText.js';
 
 const KIND_CONFIG = {
   pre: {
     Icon: ClipboardCheck,
-    title: (s) => `開始「${s.assessmentName}」課前評測`,
+    title: NEXT_STEP_TITLE['pre'],
     desc: () => '這是你在這門課程的基準點，作答時請依真實狀況勾選。',
     cta: '開始課前評測',
   },
   post: {
     Icon: RotateCcw,
-    title: (s) => `該回來複測了：「${s.assessmentName}」課後複測`,
+    title: NEXT_STEP_TITLE['post'],
     desc: () => '完成後即可在「我的分析」看到與課前相比的學習成長。',
     cta: '開始課後複測',
   },
   'keep-going': {
     Icon: Footprints,
-    title: () => '先練習，過一陣子再複測',
+    title: NEXT_STEP_TITLE['keep-going'],
     desc: (s) => `評測只是起點。先把這週的小步做起來，大約 ${formatDay(s.retestAt)} 之後再做課後複測，才看得出變化。`,
     cta: '看這週的小步',
   },
   'rate-others': {
     Icon: Users,
-    title: (s) => `還有 ${s.count} 位同事等你評分`,
+    title: NEXT_STEP_TITLE['rate-others'],
     desc: (s) => `「${s.assessmentName}」的 360° 多元評測需要你的回饋，花幾分鐘完成吧。`,
     cta: '前往評測他人',
   },
   'retest-reminder': {
     Icon: RotateCcw,
-    title: (s) => `該回來複測了：「${s.assessmentName}」`,
+    title: NEXT_STEP_TITLE['retest-reminder'],
     desc: (s) => `你設定的目標「${s.goalText}」建議這個時候回顧一下，看看有沒有改變。`,
     cta: '開始複測',
   },
   'view-report': {
     Icon: ChartColumn,
-    title: (s) => `看看你在「${s.assessmentName}」的成長報告`,
+    title: NEXT_STEP_TITLE['view-report'],
     desc: () => '目前沒有待完成的評測，回顧一下你的落點分析與歷程吧。',
     cta: '查看我的分析',
   },
   'start-any': {
     Icon: Sparkles,
-    title: (s) => `開始你的第一次評測：「${s.assessmentName}」`,
+    title: NEXT_STEP_TITLE['start-any'],
     desc: () => '完成後就能看到專屬於你的能力落點分析。',
     cta: '開始作答',
   },

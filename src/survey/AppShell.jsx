@@ -141,8 +141,10 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
     ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] != null),
     ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] == null),
   ];
+  // T6：「我的旅程」也要讓還沒開始、評測已截止（報告整理中）的班看得到自己在第幾站；只有已開放閱覽（結案）的班不顯示。
   const statusGroup = myGroups.find((g) => g.id === nextStep?.groupId)
     ?? myGroups.find((g) => g.phase === 'in_progress')
+    ?? myGroups.find((g) => g.phase !== 'published')
     ?? null;
 
   return (
@@ -174,7 +176,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
       {myGroups.length === 0 && <RedeemInviteBox onJoined={() => { setLoading(true); setReloadTick((t) => t + 1); }} />}
       {/* 班級狀態與目標摘要並排成一條資訊列（Sprint 8），不再各佔一整列。 */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row [&>*]:flex-1 [&:empty]:hidden">
-        <GroupStatusBar group={statusGroup} />
+        <GroupStatusBar group={statusGroup} nextStep={nextStep} mySubmissions={mySubmissions} goals={goals} />
       </div>
       {nextStep?.kind !== 'keep-going' && <ThisWeekCard goals={goals} onGoLearning={() => navigate('/learning')} />}
       <header id="assessment-cards" className="mb-6 scroll-mt-20">
