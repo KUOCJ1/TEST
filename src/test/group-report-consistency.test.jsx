@@ -74,6 +74,20 @@ describe('C1：構面名稱一律中文', () => {
   });
 });
 
+describe('C1：雷達圖的螢幕閱讀器表格不會撐寬頁面', () => {
+  it('數值表外面包一層 sr-only 的 div（table 本身不受 1px 寬度限制，內容長了手機會多出橫向捲動）；英文別名在列標題裡', async () => {
+    const { default: RadarChart } = await import('../survey/components/RadarChart.jsx');
+    const dims = cfg.DIMENSIONS.map((d, i) => ({ id: d.id, name: d.name, subtitle: d.subtitle, color: '#123456', percent: 40 + i * 5 }));
+    const { container } = render(<RadarChart dimensions={dims} friendly />);
+    const table = container.querySelector('table');
+    expect(table).not.toBeNull();
+    expect(table.parentElement.className).toContain('sr-only');
+    expect(table.className).not.toContain('sr-only');
+    const rowHeaders = [...table.querySelectorAll('tbody th')].map((th) => th.textContent);
+    expect(rowHeaders[0]).toBe('溝通力（Communication）');
+  });
+});
+
 describe('C1：群體敘事與摘要頁用同一套構面排序', () => {
   const latest = latestPerUser(subs);
   const results = latest.map((s) => s.result);

@@ -176,7 +176,9 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
     {/* 圖表本身是純視覺 SVG，螢幕閱讀器讀不到座標與色塊代表的數值——用視覺隱藏
         的表格提供同一份資料的文字版本，讓輔助科技使用者也能取得雷達圖傳達的
         構面落點資訊。 */}
-    <table className="sr-only">
+    {/* 螢幕閱讀器專用的數值表：table 本身不吃 sr-only 的 1px 寬度，內容一長就把頁面撐出捲軸（手機會多出一截），所以外面包一層 sr-only 的 div。 */}
+    <div className="sr-only">
+    <table>
       <caption>{dimensions.length} 大構面能力雷達圖數值</caption>
       <thead>
         <tr>
@@ -195,6 +197,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
         ))}
       </tbody>
     </table>
+    </div>
     </Wrap>
   );
 }
