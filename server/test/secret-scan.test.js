@@ -14,7 +14,7 @@ describe('機密掃描', () => {
   test('抓得到營運員金鑰格式、OpenRouter 金鑰、私鑰、真實的環境變數值', () => {
     assert.equal(scanText(`Authorization: Bearer ${fakeKey()}`, 'a.md')[0].rule, 'operator-key');
     assert.equal(scanText(`const k = "sk-or-v1-${randomBytes(16).toString('hex')}"`, 'a.js')[0].rule, 'openrouter-key');
-    assert.equal(scanText('-----BEGIN PRIVATE KEY-----', 'a.pem')[0].rule, 'private-key');
+    assert.equal(scanText(`${'-'.repeat(5)}BEGIN ${'PRIVATE'} KEY${'-'.repeat(5)}`, 'a.pem')[0].rule, 'private-key');
     assert.equal(scanText(`JWT_SECRET=${randomBytes(24).toString('hex')}`, '.env')[0].rule, 'env:JWT_SECRET');
     assert.equal(scanText(`OPENROUTER_API_KEY: ${randomBytes(20).toString('hex')}`, 'ci.yml')[0].rule, 'env:OPENROUTER_API_KEY');
     assert.equal(scanText(`export TOTP_ENC_KEY="${randomBytes(32).toString('hex')}"`, 'x.sh')[0].rule, 'env:TOTP_ENC_KEY');
