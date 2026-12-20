@@ -94,11 +94,13 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   // 「進行中」的班（多個時選最近更新的），沒有就選最新建立的。
   useEffect(() => {
     let active = true;
-    api.coachGroups()
-      .then((list) => {
+    // 同時取工作台：預設開「待辦最多」的班（工作台失敗就退回原本的規則，不影響進頁面）。
+    const workbench = Promise.resolve().then(() => api.coachWorkbench()).then((d) => d?.groups ?? []).catch(() => []);
+    Promise.all([api.coachGroups(), workbench])
+      .then(([list, wb]) => {
         if (!active) return;
         setGroups(list);
-        const pick = list.find((g) => g.id === initialGroupId) ?? pickDefaultGroup(list);
+        const pick = list.find((g) => g.id === initialGroupId) ?? pickDefaultGroup(list, wb);
         if (pick) loadGroup(pick.id);
       })
       .catch(() => {});

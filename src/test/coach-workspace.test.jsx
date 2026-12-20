@@ -8,8 +8,8 @@ import { ToastProvider } from '../survey/components/Toast';
 
 // Sprint 11 驗收條件 11.2、11.6：教練後台進頁面自動選班、班別標題列、新手引導文字、班級指定標示。
 
-const { coachGroups, getGroup, assessments } = vi.hoisted(() => ({ coachGroups: vi.fn(), getGroup: vi.fn(), assessments: vi.fn() }));
-vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments } }));
+const { coachGroups, getGroup, assessments, coachWorkbench } = vi.hoisted(() => ({ coachGroups: vi.fn(), getGroup: vi.fn(), assessments: vi.fn(), coachWorkbench: vi.fn() }));
+vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments, coachWorkbench } }));
 
 const grp = (id, name, phase, extra = {}) => ({
   id, name, phase, assessmentId: 'ai-competency', memberIds: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...extra,
@@ -20,12 +20,29 @@ function renderWorkspace() {
 }
 
 beforeEach(() => {
-  [coachGroups, getGroup, assessments].forEach((m) => m.mockReset());
+  [coachGroups, getGroup, assessments, coachWorkbench].forEach((m) => m.mockReset());
   assessments.mockResolvedValue([]);
+  coachWorkbench.mockResolvedValue({ groups: [] });
   getGroup.mockImplementation((id) => Promise.resolve({ group: grp(id, `班 ${id}`, 'in_progress', { companyName: '示範公司', startDate: '2026-10-01T00:00:00Z', endDate: '2026-12-31T00:00:00Z', memberIds: ['m1'] }), submissions: [], members: [{ id: 'm1', name: '林小美', email: 'm@x.co' }] }));
 });
 
 describe('GroupWorkspace：自動選班與標題列', () => {
+  it('B1：預設開工作台待辦最多的班（不是 0 人的空班）；工作台載入失敗時退回原規則', async () => {
+    coachGroups.mockResolvedValue([
+      grp('empty', '空班', 'in_progress', { updatedAt: '2026-12-01T00:00:00Z' }),
+      grp('busy', '有待辦的班', 'in_progress', { updatedAt: '2026-03-01T00:00:00Z' }),
+    ]);
+    coachWorkbench.mockResolvedValue({ groups: [{ id: 'empty', notDone: 0, uncommented: 0, warnings: 0 }, { id: 'busy', notDone: 8, uncommented: 0, warnings: 0 }] });
+    const { unmount } = renderWorkspace();
+    await waitFor(() => expect(getGroup).toHaveBeenCalledWith('busy'));
+    expect(getGroup).not.toHaveBeenCalledWith('empty');
+    unmount();
+    getGroup.mockClear();
+    coachWorkbench.mockRejectedValue(new Error('x'));
+    renderWorkspace();
+    await waitFor(() => expect(getGroup).toHaveBeenCalledWith('empty'));
+  });
+
   it('進頁面自動載入「進行中」的班別（多個時選最近更新的），並顯示標題列', async () => {
     coachGroups.mockResolvedValue([
       grp('old', '舊班', 'closed', { updatedAt: '2026-09-01T00:00:00Z' }),
