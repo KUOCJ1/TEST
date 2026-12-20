@@ -90,6 +90,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 隱私、保存期限、兩步驟驗證 | `docs/PRIVACY_COMPLIANCE.md` |
 | 題庫下架 | `docs/RETIRE_L9D.md` |
 | 部署、自動部署、監控 | `DEPLOYMENT.md`、`docs/AUTO_DEPLOY.md`、`docs/MONITORING.md` |
+| 驗收測試（教練、學員、管理者劇本，UAT） | `docs/UAT_TEST_PLAN.md`；結果放 `docs/uat/results/` |
 | 客戶專案、批次匯入 | `docs/CUSTOMER_PROJECT_PLAYBOOK.md`、`docs/BATCH_IMPORT_SOP.md` |
 | Sprint 歷史、決策紀錄 | `docs/SPRINT_PLAN.md`、`docs/IMPROVEMENT_PLAN_*.md`、`docs/archive/` |
 | 使用者看得到的改變 | `CHANGELOG.md`；畫面操作 `docs/user-manual.md` |
