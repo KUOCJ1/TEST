@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarPlus, MessageSquareReply, Trash2 } from 'lucide-react';
+import { CalendarPlus, MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDate, formatDay, toDateInputValue } from '../utils/format';
 import { useConfirm } from '../components/useConfirm';
@@ -71,6 +71,94 @@ function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToas
   );
 }
 
+// 編輯會談（C3-1）：主題、焦點、期限隨時可改；日期與參與者在「還沒有任何學員繳反思」之前可改，之後鎖定。
+// 只把「有改的欄位」送出去：沒碰的期限不會被改成別的時間，日期沒變也不會觸發重算期限或重設提醒。
+export function EditSessionForm({ session, members, onSaved, onCancel, showToast }) {
+  const initial = {
+    title: session.title,
+    focus: session.focus ?? '',
+    date: toDateInputValue(session.sessionDate),
+    due: toDateInputValue(session.dueAt),
+    ids: session.participants.map((p) => p.userId),
+  };
+  const [title, setTitle] = useState(initial.title);
+  const [focus, setFocus] = useState(initial.focus);
+  const [date, setDate] = useState(initial.date);
+  const [due, setDue] = useState(initial.due);
+  const [ids, setIds] = useState(initial.ids);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const locked = Boolean(session.locked);
+  const one = session.type === 'one-on-one';
+  // 選項＝班上現有成員＋已經在這場會談裡的人（已被排除的成員仍在名單上時，存檔不能悄悄把他拿掉）。
+  const options = [...members.map((m) => ({ id: m.id, name: m.name })), ...session.participants.filter((p) => !members.some((m) => m.id === p.userId)).map((p) => ({ id: p.userId, name: `${p.name}（已不在班上名單）` }))];
+  const toggle = (id) => setIds((cur) => (one ? [id] : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const idsChanged = ids.length !== initial.ids.length || ids.some((id) => !initial.ids.includes(id));
+
+  const submit = async () => {
+    const body = {};
+    if (title.trim() !== initial.title) body.title = title;
+    if (focus.trim() !== initial.focus) body.focus = focus;
+    if (!locked && date !== initial.date) body.sessionDate = new Date(`${date}T12:00:00`).toISOString();
+    if (due !== initial.due) body.dueAt = new Date(`${due}T12:00:00`).toISOString();
+    if (!locked && idsChanged) body.participantIds = ids;
+    if (Object.keys(body).length === 0) { showToast?.('沒有變更'); onCancel(); return; }
+    setBusy(true); setError('');
+    try {
+      const saved = await api.updateSession(session.id, body);
+      const added = body.participantIds ? saved.participants.filter((p) => !initial.ids.includes(p.userId)).length : 0;
+      showToast?.(added > 0 ? `已更新會談；新加入的 ${added} 位學員會收到會後反思通知` : '已更新會談');
+      onSaved(saved);
+    } catch (e) { setError(e.message || '儲存失敗'); } finally { setBusy(false); }
+  };
+
+  const id = `edit-${session.id}`;
+  return (
+    <section aria-label={`編輯會談「${session.title}」`} className="rounded-xl border border-brass-200 bg-brass-50 px-4 py-4">
+      <h4 className="font-bold text-ink-700">編輯會談</h4>
+      {locked && (
+        <p role="note" className="mt-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-600">已經有學員繳交會後反思，<strong className="font-semibold">會談日期與參與者已鎖定</strong>；主題、焦點與繳交期限仍可修改。</p>
+      )}
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9.5rem_9.5rem]">
+        <div>
+          <label htmlFor={`${id}-title`} className="text-sm font-medium text-slate-700">主題</label>
+          <input id={`${id}-title`} className="input mt-1" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor={`${id}-date`} className="text-sm font-medium text-slate-700">會談日期</label>
+          <input id={`${id}-date`} type="date" className="input mt-1 disabled:cursor-not-allowed disabled:opacity-60" value={date} disabled={locked} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor={`${id}-due`} className="text-sm font-medium text-slate-700">繳交期限</label>
+          <input id={`${id}-due`} type="date" className="input mt-1" value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
+      </div>
+      {!locked && date !== initial.date && due === initial.due && (
+        <p className="mt-1 text-xs text-slate-500">改了會談日期：如果繳交期限原本是預設的（會談後 3 天），會自動跟著重算；你自己設過的期限不會動。</p>
+      )}
+      <div className="mt-3">
+        <label htmlFor={`${id}-focus`} className="text-sm font-medium text-slate-700">本次焦點（學員填反思時看得到）</label>
+        <textarea id={`${id}-focus`} className="input mt-1" rows={2} maxLength={500} value={focus} onChange={(e) => setFocus(e.target.value)} />
+      </div>
+      <fieldset className="mt-3" disabled={locked}>
+        <legend className="text-sm font-medium text-slate-700">參與學員（{ids.length}）{locked ? '・已鎖定' : ''}</legend>
+        <div className="mt-1 flex max-h-48 flex-wrap gap-2 overflow-y-auto">
+          {options.map((m) => (
+            <label key={m.id} className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${ids.includes(m.id) ? 'border-ink-700/40 bg-white' : 'border-slate-200 bg-white/60 text-slate-500'}`}>
+              <input type={one ? 'radio' : 'checkbox'} name={`${id}-member`} checked={ids.includes(m.id)} onChange={() => toggle(m.id)} />{m.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="btn-primary" disabled={busy || !title.trim() || ids.length === 0} onClick={submit}>{busy ? '儲存中…' : '儲存變更'}</button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>取消</button>
+      </div>
+    </section>
+  );
+}
+
 function ReplyBox({ session, participant, onSaved, showToast }) {
   const [text, setText] = useState(participant.reflection?.coachReply?.text ?? '');
   const [busy, setBusy] = useState(false);
@@ -102,6 +190,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
   const [sessions, setSessions] = useState(null);
   const [creating, setCreating] = useState(Boolean(prefill));
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState(null);
   const confirm = useConfirm();
   const active = members.filter((m) => !m.excluded);
 
@@ -144,6 +233,15 @@ export default function CoachingSessionsSection({ group, members, prefill = null
             const done = s.participants.filter((p) => p.status === 'submitted').length;
             return (
               <li key={s.id} className="rounded-xl bg-white px-4 py-4 ring-1 ring-paper-300">
+                {editingId === s.id ? (
+                  <EditSessionForm
+                    session={s}
+                    members={active}
+                    showToast={showToast}
+                    onCancel={() => setEditingId(null)}
+                    onSaved={(saved) => { replace(saved); setEditingId(null); }}
+                  />
+                ) : (
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-brass-600">{s.typeLabel}・{formatDay(s.sessionDate)}・期限 {formatDay(s.dueAt)}</p>
@@ -153,6 +251,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-600">已繳 {done}／{s.participants.length}</span>
                     <span className="text-xs text-slate-500" data-testid="session-feedback">{feedbackText(s.feedback)}</span>
+                    <button type="button" aria-label={`編輯會談「${s.title}」`} className="btn-icon" onClick={() => setEditingId(s.id)}><Pencil className="h-4 w-4" /></button>
                     {done === 0 && (
                       <button type="button" aria-label={`刪除會談「${s.title}」`} className="btn-icon" onClick={async () => {
                         if (!(await confirm({ title: '刪除這場會談？', message: '學員的會後反思待辦也會一起移除。', confirmLabel: '刪除', danger: true }))) return;
@@ -165,6 +264,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                     )}
                   </div>
                 </div>
+                )}
                 <ul className="mt-3 divide-y divide-slate-100">
                   {s.participants.map((p) => {
                     const [label, tone] = STATUS[p.status];

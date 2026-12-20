@@ -23,6 +23,8 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   const forCoach = (s, viewer = {}) => ({
     id: s.id, groupId: s.groupId, type: s.type, typeLabel: SESSION_TYPES[s.type], title: s.title, focus: s.focus ?? '',
     sessionDate: s.sessionDate, dueAt: s.dueAt, createdAt: s.createdAt,
+    // 已經有人繳反思：日期與參與者鎖定（畫面據此停用欄位；伺服器另外把關）。
+    locked: reflections().some((r) => r.sessionId === s.id),
     participants: (s.participantIds ?? [])
       .filter((uid) => !db.data.users.find((u) => u.id === uid)?.deletionScheduledFor)
       .map((uid) => {
@@ -32,10 +34,11 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     feedback: sessionFeedback(db, s),
   });
 
-  async function notifyAssigned(s) {
+  // onlyIds：編輯會談時只通知「新加入」的參與者，已經收過信的人不重寄。
+  async function notifyAssigned(s, onlyIds = null) {
     if (!isMailConfigured()) return;
     const coach = db.data.users.find((u) => u.id === s.coachId);
-    for (const uid of s.participantIds) {
+    for (const uid of onlyIds ?? s.participantIds) {
       const u = db.data.users.find((x) => x.id === uid);
       if (!u?.email || u.disabled || u.preferences?.notifyAssessment === false) continue;
       await sendMail({
@@ -103,11 +106,66 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   router.patch('/coach/sessions/:sid', requireAuth, requireCoach, (req, res) => {
     const s = ownSession(req, res);
     if (!s) return;
-    const { title, focus, dueAt } = req.body ?? {};
-    if (title !== undefined) { const t = clean(title, MAX.title); if (!t) return res.status(400).json({ error: '會談主題不能是空的' }); s.title = t; }
-    if (focus !== undefined) s.focus = clean(focus, MAX.focus);
-    if (dueAt !== undefined) { if (!isDate(dueAt)) return res.status(400).json({ error: '繳交期限格式不正確' }); s.dueAt = new Date(dueAt).toISOString(); }
-    db.persist();
+    const { title, focus, dueAt, sessionDate, participantIds } = req.body ?? {};
+    const group = groupOf(s.groupId);
+    const locked = reflections().some((r) => r.sessionId === s.id);
+    const LOCKED = { code: 'SESSION_LOCKED', error: '已經有學員繳交會後反思，會談日期與參與者不能再更改（主題、焦點與期限仍可修改）。' };
+
+    // 先全部驗證、再一次套用：任何一項不合法就整筆不改（不會改一半）。
+    let nextTitle; let nextFocus; let nextDue; let nextDate; let nextIds;
+    if (title !== undefined) { nextTitle = clean(title, MAX.title); if (!nextTitle) return res.status(400).json({ error: '會談主題不能是空的' }); }
+    if (focus !== undefined) nextFocus = clean(focus, MAX.focus);
+    if (dueAt !== undefined) { if (!isDate(dueAt)) return res.status(400).json({ error: '繳交期限格式不正確' }); nextDue = new Date(dueAt).toISOString(); }
+    if (sessionDate !== undefined) {
+      if (!isDate(sessionDate)) return res.status(400).json({ error: '會談日期格式不正確' });
+      const iso = new Date(sessionDate).toISOString();
+      if (new Date(iso).getTime() !== new Date(s.sessionDate).getTime()) {
+        if (locked) return res.status(409).json(LOCKED);
+        nextDate = iso;
+      }
+    }
+    if (participantIds !== undefined) {
+      if (!Array.isArray(participantIds)) return res.status(400).json({ error: '參與學員格式不正確' });
+      const ids = [...new Set(participantIds)];
+      const cur = s.participantIds ?? [];
+      const same = ids.length === cur.length && ids.every((id) => cur.includes(id));
+      if (!same) {
+        if (locked) return res.status(409).json(LOCKED);
+        if (ids.length === 0) return res.status(400).json({ error: '請選擇參與的學員' });
+        if (s.type === 'one-on-one' && ids.length !== 1) return res.status(400).json({ error: '一對一會談只能選一位學員' });
+        if (ids.some((id) => !(group?.memberIds ?? []).includes(id))) return res.status(400).json({ error: '參與者必須是這個班的成員' });
+        nextIds = ids;
+      }
+    }
+
+    const changed = [];
+    if (nextTitle !== undefined && nextTitle !== s.title) { s.title = nextTitle; changed.push('title'); }
+    if (nextFocus !== undefined && nextFocus !== (s.focus ?? '')) { s.focus = nextFocus; changed.push('focus'); }
+    if (nextDate) {
+      // 期限若還是「預設（會談日 + 3 天）」就跟著新日期重算；教練自己改過的、或這次一起傳了新期限就不動。
+      const wasDefault = new Date(s.dueAt).getTime() === new Date(defaultDueAt(s.sessionDate)).getTime();
+      s.sessionDate = nextDate;
+      if (nextDue === undefined && wasDefault) s.dueAt = defaultDueAt(nextDate);
+      s.remindedIds = []; // 日期變了，「第 2 天還沒交」的提醒要重新判斷
+      changed.push('sessionDate');
+    }
+    if (nextDue !== undefined && nextDue !== s.dueAt) { s.dueAt = nextDue; changed.push('dueAt'); }
+    let added = [];
+    let removed = [];
+    if (nextIds) {
+      const cur = s.participantIds ?? [];
+      added = nextIds.filter((id) => !cur.includes(id));
+      removed = cur.filter((id) => !nextIds.includes(id));
+      s.participantIds = nextIds;
+      s.remindedIds = (s.remindedIds ?? []).filter((id) => nextIds.includes(id));
+      changed.push('participants');
+    }
+    if (changed.length) {
+      db.persist();
+      // 稽核只記「哪些欄位變了、加減幾人」，不記內容。
+      auditLog(req, 'update_coaching_session', { sessionId: s.id, groupId: s.groupId, fields: changed, added: added.length, removed: removed.length });
+      if (added.length) notifyAssigned(s, added);
+    }
     res.json({ session: forCoach(s, req.user) });
   });
 
