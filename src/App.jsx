@@ -85,7 +85,7 @@ function readPulseId() {
 
 const MARKETING_TITLES = {
   '/about': '平台理念', '/how-it-works': '功能總覽', '/showcase': '範例報告', '/faq': '常見問題',
-  '/ai-check': '中小企業 AI 成熟度快速評估', '/privacy': '隱私權政策', '/terms': '服務條款', '/framework': '領導力羅盤八向評測', '/welcome': '首頁',
+  '/ai-check': '免費 AI 成熟度量表', '/privacy': '隱私權政策', '/terms': '服務條款', '/framework': '領導力羅盤八向評測', '/welcome': '首頁',
 };
 
 function AppRoutes() {

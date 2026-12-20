@@ -5,8 +5,8 @@ import { DIMENSIONS, SCALE, SIZE_OPTIONS, LEVELS, scoreLocally, topActions } fro
 import { useReportFilename } from '../hooks/useReportFilename';
 import { cleanPart, dateStamp } from '../utils/reportFilename';
 
-// 行銷活動：中小企業 AI 成熟度快速評估（/ai-check，免註冊）。
-// 流程：說明 → 6 個面向的題目（每步一個面向）→ 簡要分數＋留資料 → 完整報告＋預約 30 分鐘免費諮詢。
+// 行銷活動：免費 AI 成熟度量表（/ai-check，免註冊）。
+// 流程：說明 → 6 個面向的題目（每步一個面向）→ 簡要分數＋留資料 → 完整報告＋預約 30 分鐘免費線上診斷聊。
 // 信裡的報告連結是 /ai-check?report=<id>。對象是企業主與主管，稱呼用「您」。
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'ref'];
@@ -61,10 +61,10 @@ export default function AiMaturityPage() {
         <section aria-labelledby="aim-title" className="space-y-5">
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <p className="text-sm font-semibold text-brass-600">免費・免註冊・約 5 分鐘</p>
-          <h1 id="aim-title" className="font-serif text-3xl font-bold leading-tight sm:text-4xl">中小企業 AI 成熟度快速評估</h1>
+          <h1 id="aim-title" className="font-serif text-3xl font-bold leading-tight sm:text-4xl">免費 AI 成熟度量表</h1>
           <p className="text-base leading-relaxed text-slate-700">
             18 個問題，從策略、應用、資料、人才、工具到風險治理六個面向，看看貴公司導入 AI 走到哪一步、卡在哪裡。
-            完成後立即看到成熟度等級；留下聯絡資料，就能拿到完整報告、建議先做的三件事，並預約 30 分鐘免費線上諮詢。
+            完成後立即看到成熟度等級；留下聯絡資料，就能拿到完整報告、建議先做的三件事，並預約 30 分鐘免費線上診斷聊。
           </p>
           <ul className="grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
             {DIMENSIONS.map((d) => <li key={d.id} className="rounded-lg bg-white px-3 py-2 ring-1 ring-paper-300"><strong>{d.name}</strong>：{d.intro}</li>)}
@@ -176,7 +176,7 @@ function BriefAndForm({ brief, answers, source, onBack, onDone }) {
         <p className="mt-2 leading-relaxed">{LEVELS[brief.level.id].summary}</p>
       </section>
       <section aria-labelledby="aim-form-title" className="space-y-4">
-        <h2 id="aim-form-title" className="text-xl font-bold">領取完整報告，並預約 30 分鐘免費諮詢</h2>
+        <h2 id="aim-form-title" className="text-xl font-bold">領取完整報告，並預約 30 分鐘免費線上診斷聊</h2>
         <p className="text-sm text-slate-600">完整報告包含六個面向的分數、最需要補強的兩個面向，以及建議先做的三件事，也會寄一份到您的 Email。</p>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           {field('name', '姓名', { autoComplete: 'name' })}
@@ -198,7 +198,7 @@ function BriefAndForm({ brief, answers, source, onBack, onDone }) {
           <div className="space-y-2 text-sm sm:col-span-2">
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-1" />
-              <span>我已閱讀<Link to="/privacy" target="_blank" className="underline">隱私權政策</Link>，同意貴公司用以上資料寄送評估報告，並以電話、LINE 或 Email 聯絡我安排免費諮詢。<span className="text-red-700"> *</span></span>
+              <span>我已閱讀<Link to="/privacy" target="_blank" className="underline">隱私權政策</Link>，同意貴公司用以上資料寄送評估報告，並以電話、LINE 或 Email 聯絡我安排免費線上診斷聊。<span className="text-red-700"> *</span></span>
             </label>
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-1" />
@@ -226,7 +226,7 @@ function FullReport({ report }) {
     <article aria-label="AI 成熟度完整報告" className="space-y-8">
       {report.justSubmitted && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 print:hidden">已送出！報告也寄了一份到您的 Email，我們的顧問會盡快與您聯絡。</p>}
       <header>
-        <p className="text-sm text-slate-500">中小企業 AI 成熟度快速評估・完整報告</p>
+        <p className="text-sm text-slate-500">免費 AI 成熟度量表・完整報告</p>
         <h1 className="mt-1 font-serif text-3xl font-bold">{company}</h1>
       </header>
       <section className="surface-hero rounded-xl px-5 py-6">
@@ -262,7 +262,7 @@ function FullReport({ report }) {
         </ol>
       </section>
       <section aria-labelledby="aim-book" className="rounded-xl bg-white px-5 py-6 ring-1 ring-paper-300 print:hidden">
-        <h2 id="aim-book" className="text-xl font-bold">預約 30 分鐘免費線上諮詢</h2>
+        <h2 id="aim-book" className="text-xl font-bold">預約 30 分鐘免費線上診斷聊</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-700">顧問會依這份報告，和您一起找出最值得先做的 AI 應用，並給您一份可以馬上開始的行動建議。名額有限，依預約順序安排。</p>
         {report.bookingEmbedUrl ? (
           <>
