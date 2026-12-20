@@ -1,3 +1,5 @@
+import { createOperatorRouter, createOperatorContext } from './routes/operator.js';
+import { createOperatorAdminRouter } from './routes/operatorAdmin.js';
 import { markTestData } from './lib/testData.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +50,8 @@ export {
  * staticDir：選填。有設定（且資料夾存在）時，由這支 Node 程式一併提供前端靜態檔與 SPA 回退，
  * 給「只能跑單一 Node.js 應用」的主機（如 Hostinger Node.js 託管）用；VPS 正式站由 Nginx 提供，不設定。
  */
+const OPERATOR_KEY_IN_HEADER = /aiop_/i;
+
 export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0, staticDir = '', cspMode = 'report-only', enforceProfile = false }) {
   if (!jwtSecret) throw new Error('createApp 需要 jwtSecret');
 
@@ -84,6 +88,16 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
 
   const { requireAuth, requireAdmin, requireCoach, setAuthCookie, COOKIE_NAME, currentUser } =
     createAuthContext({ db, jwtSecret, secureCookies, enforceProfile });
+
+  // AI 營運員金鑰（aiop_）只能用在 /api/operator/*；其他所有端點（管理員、教練、學員、公開）看到這種標頭一律 401，
+  // 兩邊的認證互不通用。放在所有路由之前。
+  app.use((req, res, next) => {
+    if (OPERATOR_KEY_IN_HEADER.test(String(req.headers.authorization ?? '')) && !/^\/api\/operator(\/|$)/.test(req.path)) {
+      return res.status(401).json({ code: 'OPERATOR_KEY_NOT_ACCEPTED', error: '營運員金鑰不能用在這個端點' });
+    }
+    return next();
+  });
+  const operatorCtx = createOperatorContext({ db });
 
   // ?deep=1：額外回報第二大腦／OpenRouter 這兩個外部依賴的狀態（見
   // lib/health.js），供外部監控服務輪詢；平常（無此參數）維持原本輕量、
@@ -130,6 +144,9 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // 否則會攔截同樣掛在 /api 的其他路由（例如非 admin 使用者呼叫 /api/coach/* 會先被
   // admin router 的 requireAdmin 擋下）。
   app.use('/api', createCoachingRouter({ db, requireAuth, requireCoach }));
+  // AI 營運員：金鑰管理與核准（管理員 cookie）、營運員本身的端點（只認 Bearer 金鑰）。見 docs/AI_OPERATOR_API.md。
+  app.use('/api/admin/ai-operator', createOperatorAdminRouter({ db, requireAuth, requireAdmin, jwtSecret, ctx: operatorCtx }));
+  app.use('/api/operator', createOperatorRouter({ db, ctx: operatorCtx }));
   app.use('/api/admin', createCampaignAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createFunnelAdminRouter({ db, requireAuth, requireAdmin }));

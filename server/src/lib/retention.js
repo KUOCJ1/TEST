@@ -12,6 +12,8 @@ import { purgeGroup, purgeAtOf } from './groupArchive.js';
 import { pruneFunnelStates } from './funnel.js';
 import { MAIL_FAILURE_RETENTION_DAYS } from './mailLog.js';
 import { randomUUID } from 'node:crypto';
+import { sweepKeys } from './aiOperator.js';
+import { sweepApprovals } from './operatorApprovals.js';
 import { sendMail, isMailConfigured, appBaseUrl } from './mailer.js';
 
 const DAY = 86400000;
@@ -76,6 +78,11 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
     if (u.resetTokenHash && (u.resetTokenExpires ?? 0) < now) { delete u.resetTokenHash; delete u.resetTokenExpires; tokens += 1; }
   }
   if (tokens) removed.expiredTokens = tokens;
+  // AI 營運員：撤銷或到期超過保留期的金鑰紀錄、已處理超過保留期的核准紀錄；沒人處理的待核准到期後標記為過期。
+  const keysRemoved = sweepKeys(db, now);
+  if (keysRemoved) removed.aiOperatorKeys = keysRemoved;
+  const appr = sweepApprovals(db, now);
+  if (appr.removed) removed.aiOperatorApprovals = appr.removed;
   if (Object.keys(removed).length) db.persist();
   return removed;
 }

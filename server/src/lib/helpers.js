@@ -84,6 +84,15 @@ export function auditLog(req, action, extra = {}) {
     action,
     ...extra,
   };
+  // AI 營運員代為執行時（lib/operatorDispatch.js），稽核寫成 ai_operator，並帶金鑰名稱與核准者；
+  // 金鑰本身永遠不進稽核（req.operator 只有名稱與識別碼）。
+  if (req.operator) {
+    entry.actor = 'ai_operator';
+    entry.actorEmail = `ai_operator:${req.operator.keyName}`;
+    entry.operatorKeyId = req.operator.keyId;
+    if (req.operator.approvedBy) entry.approvedBy = req.operator.approvedBy;
+    if (req.operator.approvalId) entry.approvalId = req.operator.approvalId;
+  }
   console.log(JSON.stringify(entry));
   const db = req.auditDb;
   if (db) {
