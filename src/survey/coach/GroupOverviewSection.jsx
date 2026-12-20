@@ -23,6 +23,7 @@ import LevelBadge from '../components/LevelBadge';
 import { dimLabel } from '../utils/dimensionLabel';
 import Collapsible from '../components/Collapsible';
 import ClassTimelineHeader from './ClassTimelineHeader';
+import StageMatrix from './StageMatrix';
 
 // 「總覽」分頁內容：KPI 卡、班級雷達圖、能力熱力圖、成員比較表、班級敘事報告、
 // 學習成效面板、班級整體評語表單。從 GroupWorkspace 拆出（Sprint 5.6）——
@@ -125,7 +126,7 @@ function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTota
 
 export default function GroupOverviewSection({
   group, members, groupStats, memberRows, strongestWeakest, commentedCount,
-  submissions, onGroupUpdated, showToast, confirm, onOpenMember, pendingInviteCount = 0, sharedGoals = [], goalSummary = null, coachingSummary = null, mailConfigured = false, warnings = [],
+  submissions, onGroupUpdated, showToast, confirm, onOpenMember, pendingInviteCount = 0, sharedGoals = [], goalSummary = null, coachingSummary = null, mailConfigured = false, warnings = [], onPlanSession = () => {},
 }) {
   const has360 = memberRows.some((r) => r.others);
   const mobile = useIsMobile();
@@ -168,7 +169,15 @@ export default function GroupOverviewSection({
   return (
     <div className="space-y-5">
       {/* T2：第一屏＝班級燈號、目前第幾站、本階段完成率、下一個截止，加一條階段時間軸 */}
-      <ClassTimelineHeader group={group} selectedStageId={selectedStageId} onSelectStage={setSelectedStageId} />
+      <ClassTimelineHeader group={group} selectedStageId={selectedStageId} onSelectStage={(id) => {
+        setSelectedStageId(id);
+        // 點時間軸色塊 → 跳到下方矩陣並篩選那一站（取消選取不捲動）
+        if (id) setTimeout(() => document.getElementById('stage-matrix')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
+      }} />
+      <StageMatrix
+        group={group} memberRows={memberRows} selectedStageId={selectedStageId} onSelectStage={setSelectedStageId}
+        onOpenMember={onOpenMember} onPlanSession={onPlanSession} mailConfigured={mailConfigured} showToast={showToast}
+      />
 
       {/* 手機第一屏：四個數字（完成率、已作答／應作答、平均、未完成人數），其餘往下捲。 */}
       {mobile && groupStats && <MobileKpis group={group} members={members} groupStats={groupStats} commentedCount={commentedCount} memberTotal={memberRows.length} />}

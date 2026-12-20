@@ -12,7 +12,7 @@ import { aggregateStats } from '../survey/utils/analytics.js';
 import { getAssessment } from '../survey/data/assessments/index.js';
 import { buildResult } from '../survey/utils/scoring.js';
 
-vi.mock('../survey/api/client', () => ({ api: { getCourseSurveySummary: vi.fn().mockResolvedValue({ attached: false }) } }));
+vi.mock('../survey/api/client', () => ({ api: { getCourseSurveySummary: vi.fn().mockResolvedValue({ attached: false }), groupStageMatrix: vi.fn().mockResolvedValue({ columns: [], rows: [] }) } }));
 
 // 隱私修補（2026-12-19）：(A) 成員比較表的他評欄在評分者不足時不顯示平均；(B) 班級報告完成人數不足時不顯示分數。
 

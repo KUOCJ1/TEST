@@ -112,18 +112,18 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
                 >
                   {s.index + 1}
                 </button>
-                <p className="mt-1 hidden text-center text-[11px] leading-tight text-ink-50 sm:block"><span className="line-clamp-2">{s.label}</span></p>
-                <p className="mt-0.5 hidden text-center text-[11px] text-ink-50 sm:block">{md(s.endDate)}</p>
+                <p className="mt-1 hidden text-center text-xs leading-tight text-ink-50 sm:block"><span className="line-clamp-2">{s.label}</span></p>
+                <p className="mt-0.5 hidden text-center text-xs text-ink-50 sm:block">{md(s.endDate)}</p>
               </li>
             ))}
           </ol>
           {pos !== null && (
             <div className="pointer-events-none absolute -top-1 bottom-0 w-0.5 bg-red-600" style={{ left: `${pos}%` }} data-testid="today-line" aria-hidden="true">
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-red-600 px-1 text-[10px] font-bold leading-4 text-white">今天</span>
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-red-600 px-1 text-xs font-bold leading-4 text-white">今天</span>
             </div>
           )}
         </div>
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-50">
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-50">
           <span>深色＝已過</span><span>綠色＝進行中</span><span>空白＝未到</span><span>虛線框＝選填</span>
           {st.overdueCount > 0 && <span className="font-semibold text-red-700">紅框＝有人逾期（{st.overdueCount} 站）</span>}
         </p>

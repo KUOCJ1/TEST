@@ -232,6 +232,8 @@ export const api = {
   remindGroupRaters: (id) => request(`/coach/groups/${id}/remind-raters`, { method: 'POST' }),
   // kind：batch360（預設，360° 批次匯出）、client／coach（班級報告客戶版／教練版）、diagnosis（羅盤班級組織診斷）
   logReportExport: (id, count = 0, kind = 'batch360') => request(`/coach/groups/${id}/report-export`, { method: 'POST', body: { count, kind } }),
+  groupStageMatrix: (id) => request(`/coach/groups/${id}/stage-matrix`),
+  remindGroupMember: (id, userId) => request(`/coach/groups/${id}/members/${userId}/remind`, { method: 'POST' }),
   remindGroupGoals: (id) => request(`/coach/groups/${id}/remind-goals`, { method: 'POST' }),
   adminRetention: () => request('/admin/retention'),
   sendGroupReminders: (id) => request(`/coach/groups/${id}/remind`, { method: 'POST' }),

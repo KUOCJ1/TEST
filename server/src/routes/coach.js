@@ -24,6 +24,7 @@ import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
 import { stageProgressForGroup } from '../lib/stageStatus.js';
+import { stageMatrixForGroup, overdueStagesOf } from '../lib/stageMatrix.js';
 import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
@@ -641,6 +642,55 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     }
     auditLog(req, 'send_reminders', { groupId: group.id, phase, sent, failed: failed.length });
     res.json({ phase, sent, failed, group: { ...group, phase: getGroupPhase(group) } });
+  }));
+
+  // Sprint T3：「學員 × 階段」狀態矩陣。目標、追蹤、羅盤他評只給人數（個人格 'class-only'），在這裡就不回個人狀態。
+  router.get('/groups/:id/stage-matrix', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    res.json(stageMatrixForGroup(db, group));
+  });
+
+  // Sprint T3：只寄「這個人」逾期的項目（信裡只列他自己逾期的階段）。1 小時內同一人只寄一次（記憶體內計時，重啟即清，不新增個資）。
+  const personReminderAt = new Map();
+  router.post('/groups/:id/members/:userId/remind', asyncHandler(async (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    if (!isMailConfigured()) return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請聯絡管理員設定 SMTP。' });
+    const userId = req.params.userId;
+    if (!learnerIdsOf(db, group).includes(userId)) return res.status(404).json({ error: '這位不是這個班的受測者' });
+    const stages = overdueStagesOf(db, group, userId);
+    if (!stages.length) return res.status(409).json({ code: 'NOTHING_OVERDUE', error: '這位學員目前沒有逾期的項目，不需要提醒。' });
+    const key = `${group.id}|${userId}`;
+    const waitMs = (personReminderAt.get(key) ?? 0) + REMINDER_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+      return res.status(429).json({ code: 'REMINDER_COOLDOWN', error: `1 小時內已提醒過這位學員，請 ${Math.ceil(waitMs / 60000)} 分鐘後再試。`, retryAfterSeconds: Math.ceil(waitMs / 1000) });
+    }
+    const user = db.data.users.find((u) => u.id === userId);
+    if (!user?.email || user.preferences?.notifyAssessment === false) {
+      return res.json({ sent: 0, note: '沒有寄出（對方沒有可用的信箱，或已關閉通知）。' });
+    }
+    const md = (ymd) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
+    const r = await sendMail({
+      to: user.email,
+      subject: `【${group.name}】還有項目已過截止日`,
+      text: [
+        `${user.name || '同學'} 你好：`,
+        '',
+        `在「${group.name}」裡，下面的項目已經過了截止日，還沒完成：`,
+        ...stages.map((s) => `・${s.name}（截止 ${md(s.endDate)}）`),
+        '',
+        '如果還來得及，請盡快登入平台完成；有困難可以直接跟你的教練說。',
+        `前往平台：${appBaseUrl()}/`,
+        '',
+        `（此信由評測平台代 ${group.coachName || '授課教練'} 寄出，只提醒你自己的項目。不想收到這類信，可到「個人設定 → 通知偏好」關閉「評測提醒」。）`,
+      ].join('\n'),
+    });
+    if (r.ok) personReminderAt.set(key, Date.now());
+    auditLog(req, 'send_member_reminder', { groupId: group.id, stages: stages.length, sent: r.ok ? 1 : 0 }); // 不記是哪位學員
+    res.json({ sent: r.ok ? 1 : 0, stages: stages.map((s) => s.name) });
   }));
 
   // 提醒「還沒設定發展目標」的成員（Sprint 26）。教練看不到是哪幾位沒設定，只能對全體未設定者發送；

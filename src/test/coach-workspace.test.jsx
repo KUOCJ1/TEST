@@ -9,7 +9,7 @@ import { ToastProvider } from '../survey/components/Toast';
 // Sprint 11 驗收條件 11.2、11.6：教練後台進頁面自動選班、班別標題列、新手引導文字、班級指定標示。
 
 const { coachGroups, getGroup, assessments, coachWorkbench } = vi.hoisted(() => ({ coachGroups: vi.fn(), getGroup: vi.fn(), assessments: vi.fn(), coachWorkbench: vi.fn() }));
-vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments, coachWorkbench } }));
+vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments, coachWorkbench, groupStageMatrix: vi.fn().mockResolvedValue({ columns: [], rows: [] }) } }));
 
 const grp = (id, name, phase, extra = {}) => ({
   id, name, phase, assessmentId: 'ai-competency', memberIds: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...extra,

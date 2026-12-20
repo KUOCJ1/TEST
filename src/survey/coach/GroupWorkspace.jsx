@@ -350,6 +350,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 showToast={showToast}
                 confirm={confirm}
                 onOpenMember={setDrawerIndex}
+                onPlanSession={(m) => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}` }); setSection('sessions'); }}
                 pendingInviteCount={(groupDetail.memberInvites ?? []).filter((i) => i.state === 'invited').length}
                 sharedGoals={groupDetail.sharedGoals ?? []}
                 goalSummary={groupDetail.goalSummary ?? null}

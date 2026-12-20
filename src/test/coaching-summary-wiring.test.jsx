@@ -8,7 +8,7 @@ import { getAssessment } from '../survey/data/assessments/index.js';
 
 // A3：getGroup 回傳的 coachingSummary 要一路接到班級總覽與班級報告（以前 loadGroup 解構時漏掉，報告永遠沒有會談段落）。
 const { coachGroups, getGroup, assessments, getCourseSurveySummary } = vi.hoisted(() => ({ coachGroups: vi.fn(), getGroup: vi.fn(), assessments: vi.fn(), getCourseSurveySummary: vi.fn() }));
-vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments, getCourseSurveySummary } }));
+vi.mock('../survey/api/client', () => ({ api: { coachGroups, getGroup, assessments, getCourseSurveySummary, groupStageMatrix: vi.fn().mockResolvedValue({ columns: [], rows: [] }) } }));
 
 const cfg = getAssessment('ai-competency');
 const res = (v) => buildResult(Object.fromEntries(cfg.ALL_QUESTIONS.map((q) => [q.id, v])), cfg);
