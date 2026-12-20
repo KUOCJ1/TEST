@@ -55,6 +55,11 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
     const page = await context.newPage();
     await page.goto('/coach');
     await expect(page.getByTestId('coach-gantt')).toBeVisible({ timeout: 30000 });
+    // 手機：預設收合成一行摘要（第一屏留給班級名稱與完成率）；點開才看到卡片
+    if (vp.w < 640) {
+      await expect(page.getByTestId('gantt-summary')).toHaveText('1 個落後、1 個正常、1 個尚未開始');
+      await page.getByTestId('gantt-summary').click();
+    }
 
     const names = await page.getByTestId('gantt-row').evaluateAll((els) => els.map((e) => e.querySelector('button')?.textContent?.trim()));
     expect(names).toEqual([`落後班 ${suffix}`, `正常班 ${suffix}`, `未開始班 ${suffix}`]);

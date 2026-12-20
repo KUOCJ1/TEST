@@ -199,15 +199,23 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   await expectNoHorizontalOverflow(page, '教練總覽');
   await expect(page.getByRole('navigation', { name: '主要導覽' })).toBeVisible();
 
-  // 第一屏：班級名稱與完成率（四個數字）在畫面內，班別列表沒有佔滿第一屏。
+  // 第一屏：班級名稱在畫面內，班別列表沒有佔滿第一屏；「班級時程」收合成一行摘要。
+  // Sprint T2 起總覽最上方是班級燈號、第幾站、下一個截止與時間軸（手機收成三行），四個關鍵數字緊接在它下面。
   await expect(page.getByRole('heading', { name: groupName })).toBeInViewport();
+  await expect(page.getByTestId('gantt-summary')).toBeInViewport();
+  const timeline = page.getByTestId('class-timeline');
+  await expect(timeline).toBeVisible();
+  await expect(timeline.getByTestId('class-light')).toBeVisible();
+  expect((await timeline.boundingBox()).height, '手機上班級時程這一塊要夠矮').toBeLessThan(260);
   const kpis = page.getByRole('group', { name: '班級關鍵數字' }).or(page.locator('dl[aria-label="班級關鍵數字"]'));
+  await kpis.scrollIntoViewIfNeeded();
   await expect(kpis.getByText('完成率')).toBeInViewport();
   await expect(kpis.getByText('未完成')).toBeInViewport();
 
   // 成員比較改成卡片：不需要左右滑，姓名、分數、落點都看得到。
   await expect(page.getByRole('region', { name: '成員比較表' })).toHaveCount(0);
-  const card = page.getByRole('listitem').filter({ hasText: '手機學員2' });
+  // 矩陣（T3）的學員清單也有姓名：成員卡片是有「查看」按鈕的那一個
+  const card = page.getByRole('listitem').filter({ hasText: '手機學員2' }).filter({ has: page.getByRole('button', { name: /查看/ }) });
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText(/分/)).toBeVisible();
   await expectMinHeight(card.getByRole('button', { name: /查看/ }), '成員卡片「查看」');

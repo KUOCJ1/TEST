@@ -51,10 +51,28 @@ export default function CoachGantt({ timeline = [], onOpenGroup, onCloseGroup = 
     if (months.length > 12) break;
   }
 
-  return (
+  // 手機：預設收合成一行摘要（「1 個落後、1 個注意」），第一屏留給班級名稱與完成率；點開才看一班一張的卡片。
+  const counts = ['落後', '注意', '正常', '尚未開始', '可以結案'].map((label, rank) => ({ label, n: rows.filter((g) => g.rank === rank).length })).filter((c) => c.n > 0);
+  const summary = counts.map((c) => `${c.n} 個${c.label}`).join('、');
+  const title = <h3 className="flex items-center gap-1.5 text-lg font-bold text-ink-700"><CalendarRange className="h-5 w-5" aria-hidden="true" /> 班級時程</h3>;
+  const hint = <p className="mb-3 mt-0.5 text-xs text-ink-50">依風險排序：落後、注意、正常、尚未開始；可以結案的班放最後。點班名進入該班。</p>;
+
+  const frame = (children) => (mobile ? (
+    <details className="mb-4 rounded-xl border border-slate-100 bg-white" data-testid="coach-gantt">
+      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-ink-700">
+        <span className="flex items-center gap-1.5"><CalendarRange className="h-4 w-4" aria-hidden="true" />班級時程</span>
+        <span className="text-xs font-medium text-ink-50" data-testid="gantt-summary">{summary}</span>
+      </summary>
+      <div className="px-3 pb-3">{hint}{children}</div>
+    </details>
+  ) : (
     <section aria-label="所有班級時程" className="mb-5 rounded-2xl border border-slate-100 bg-white px-4 py-4 sm:px-5" data-testid="coach-gantt">
-      <h3 className="flex items-center gap-1.5 text-lg font-bold text-ink-700"><CalendarRange className="h-5 w-5" aria-hidden="true" /> 班級時程</h3>
-      <p className="mb-3 mt-0.5 text-xs text-ink-50">依風險排序：落後、注意、正常、尚未開始；可以結案的班放最後。點班名進入該班。</p>
+      {title}{hint}{children}
+    </section>
+  ));
+
+  return frame(
+    <>
 
       {mobile ? (
         <ul className="space-y-2" data-testid="gantt-cards">
@@ -114,6 +132,6 @@ export default function CoachGantt({ timeline = [], onOpenGroup, onCloseGroup = 
           <p className="mt-2 text-xs text-ink-50">深色＝已過、綠色＝進行中、空白＝未到、虛線框＝選填、紅框＝有人逾期、紅線＝今天</p>
         </div>
       )}
-    </section>
+    </>,
   );
 }

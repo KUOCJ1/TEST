@@ -49,6 +49,7 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
     await expect(async () => {
       const closeSheet = page.getByRole('button', { name: '關閉', exact: true });
       if (await closeSheet.isVisible().catch(() => false)) await closeSheet.click({ timeout: 2000 });
+      if (vp.w < 640 && !(await page.getByTestId('gantt-row').first().isVisible().catch(() => false))) await page.getByTestId('gantt-summary').click({ timeout: 3000 });
       await page.getByTestId('gantt-row').filter({ hasText: name }).locator('button').first().click({ timeout: 3000 });
       await expect(page.getByTestId('class-timeline')).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 45000 });

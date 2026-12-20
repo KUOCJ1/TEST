@@ -1,5 +1,6 @@
 import { CalendarClock, Flag, Gauge, Route } from 'lucide-react';
 import { classStatus, timeProgress } from '../utils/classStatus.js';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 // Sprint T2：班級總覽第一屏——四張狀態卡＋一條階段時間軸（有「今天」的線）。
 // 資料：group.stageProgress（伺服器算好，隱私門檻在伺服器）＋ group.stages（沒有就用開始日／截止日推算兩站）。
@@ -51,6 +52,7 @@ function todayPosition(stages, now) {
 }
 
 export default function ClassTimelineHeader({ group, now = new Date(), selectedStageId = null, onSelectStage }) {
+  const mobile = useIsMobile();
   const st = classStatus(group, now);
   if (!st.stages.length) return null;
   const style = LIGHT_STYLE[st.light];
@@ -63,6 +65,26 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
 
   return (
     <section aria-label="班級時程與狀態" className="panel" data-testid="class-timeline">
+      {mobile ? (
+        // 手機：四張卡收成三行摘要，讓下面的四個關鍵數字仍在第一屏（完成率、已作答、平均、未完成）
+        <div className="space-y-1.5" data-testid="timeline-compact">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${style.chip}`} data-testid="class-light" data-light={st.light}>
+              <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />{st.lightLabel}
+            </span>
+            <span className="min-w-0 text-xs leading-snug text-ink-50">{st.reason}</span>
+          </p>
+          <p className="text-sm font-semibold text-ink-800">
+            第 {st.currentNo}／{st.total} 站 {cur?.label}
+            <span className="ml-1 text-xs font-normal text-ink-50">
+              {showRate ? `完成 ${cp.done}／${cp.total}・` : ''}時間進度 {st.currentTimePct}%
+            </span>
+          </p>
+          <p className="text-xs text-ink-50">
+            下一個截止：{st.next ? <span className="font-semibold text-ink-800">{md(st.next.date)} {st.next.stage.label}（{st.next.days < 0 ? '已截止' : st.next.days === 0 ? '今天' : `還有 ${st.next.days} 天`}{st.next.missing > 0 ? `，還差 ${st.next.missing} 人` : ''}）</span> : '所有階段都已結束'}
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Card icon={Flag} title="班級狀態">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${style.chip}`} data-testid="class-light" data-light={st.light}>
@@ -96,6 +118,7 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
           ) : <p className="text-xs text-ink-50">所有階段都已結束</p>}
         </Card>
       </div>
+      )}
 
       <div className="mt-4">
         <div className="relative">
@@ -125,8 +148,9 @@ export default function ClassTimelineHeader({ group, now = new Date(), selectedS
             </div>
           )}
         </div>
+        {/* 手機：圖例收掉（色塊的狀態在螢幕閱讀器標籤與點開的說明裡），只留逾期提示，讓四個關鍵數字留在第一屏 */}
         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-50">
-          <span>深色＝已過</span><span>綠色＝進行中</span><span>空白＝未到</span><span>虛線框＝選填</span>
+          {!mobile && <><span>深色＝已過</span><span>綠色＝進行中</span><span>空白＝未到</span><span>虛線框＝選填</span></>}
           {st.overdueCount > 0 && <span className="font-semibold text-red-700">紅框＝有人逾期（{st.overdueCount} 站）</span>}
         </p>
         {/* 手機看不到各站名稱（色塊太窄）：點到哪一站就在下方顯示那一站的名稱與日期 */}
