@@ -27,7 +27,7 @@ import { stageProgressForGroup } from '../lib/stageStatus.js';
 import { stageMatrixForGroup, overdueStagesOf } from '../lib/stageMatrix.js';
 import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
-import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
+import { buildWorkbench, buildTimeline, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary } from '../lib/reminders.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
@@ -740,7 +740,8 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
 
   // 教練工作台（Sprint 29）：每班的待辦人數（只有人數、沒有名單）。
   router.get('/workbench', (req, res) => {
-    res.json({ groups: buildWorkbench(db, req.user), closable: closableGroups(db, req.user), mailConfigured: isMailConfigured() });
+    const closable = closableGroups(db, req.user);
+    res.json({ groups: buildWorkbench(db, req.user), closable, timeline: buildTimeline(db, req.user, new Set(closable.map((c) => c.id))), mailConfigured: isMailConfigured() });
   });
 
   // 評語範本（Sprint 28）：存在教練帳號上，換電腦、換手機都在。整批取代；數量與長度有上限。

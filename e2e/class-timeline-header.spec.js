@@ -45,15 +45,11 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
     const page = await context.newPage();
     await page.goto('/coach');
 
-    // 選到這個班（手機是下拉選單，桌機是卡片）；整段包進可重試區塊（開發伺服器剛啟動時頁面會重新載入一次）
+    // 從教練首頁的甘特圖點班名進入該班：頁面會捲到班級區，總覽第一屏就是燈號、第幾站、下一個截止與時間軸
     await expect(async () => {
-      const picker = page.getByRole('button', { name: /目前班級/ });
-      if (await picker.isVisible().catch(() => false)) {
-        await picker.click({ timeout: 3000 });
-        await page.getByText(name, { exact: false }).first().click({ timeout: 3000 });
-      } else {
-        await page.getByText(name, { exact: false }).first().click({ timeout: 3000 });
-      }
+      const closeSheet = page.getByRole('button', { name: '關閉', exact: true });
+      if (await closeSheet.isVisible().catch(() => false)) await closeSheet.click({ timeout: 2000 });
+      await page.getByTestId('gantt-row').filter({ hasText: name }).locator('button').first().click({ timeout: 3000 });
       await expect(page.getByTestId('class-timeline')).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 45000 });
 
@@ -64,9 +60,9 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
     // 名單與報到：目標 3 人、0 人加入、已過 → 落後（紅），原因寫出是哪一站
     await expect(page.getByTestId('class-light')).toHaveAttribute('data-light', 'red');
     await expect(page.getByTestId('class-light')).toContainText('落後');
-    await expect(page.getByText(/名單與報到 已逾期未完成/)).toBeVisible();
-    await expect(page.getByText('第 2／4 站')).toBeVisible();
-    await expect(page.getByText('下一個截止')).toBeVisible();
+    await expect(page.getByTestId('class-timeline').getByText(/名單與報到 已逾期未完成/)).toBeVisible();
+    await expect(page.getByTestId('class-timeline').getByText('第 2／4 站')).toBeVisible();
+    await expect(page.getByTestId('class-timeline').getByText('下一個截止')).toBeVisible();
     await expect(page.getByTestId('today-line')).toBeVisible();
     await expect(page.getByTestId('stage-block-0')).toHaveAttribute('data-state', 'past');
     await expect(page.getByTestId('stage-block-1')).toHaveAttribute('data-state', 'current');
@@ -74,9 +70,9 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
 
     // 桌機與平板：不捲動就看得到四張卡與時間軸。手機上方有頁首、班級選單與分頁（約 700px），
     // 所以手機要求的是：它是總覽分頁裡的第一個區塊，而且整塊夠矮（不吃掉整個螢幕）。
-    const box = await page.getByTestId('class-timeline').boundingBox();
-    if (vp.w >= 768) expect(box.y + box.height, '時間軸在第一屏內').toBeLessThan(vp.h);
-    else expect(box.height, '手機上這一塊要夠矮').toBeLessThan(vp.h * 0.6);
+    const boxOf = async () => page.getByTestId('class-timeline').boundingBox();
+    if (vp.w >= 768) await expect.poll(async () => { const b = await boxOf(); return b.y + b.height; }, { message: '時間軸在第一屏內', timeout: 8000 }).toBeLessThan(vp.h);
+    else expect((await boxOf()).height, '手機上這一塊要夠矮').toBeLessThan(vp.h * 0.6);
 
     // 點色塊 → 顯示該站名稱與日期；再點一次取消
     await page.getByTestId('stage-block-2').click();

@@ -8,6 +8,8 @@ import { COURSE_SURVEY_ID } from './courseSurvey.js';
 import { pendingReflectionsForGroup } from './coaching.js';
 import { MIN_GROUP } from './privacyThreshold.js';
 import { learnerIdsOf } from './learners.js';
+import { stagesOf } from './stages.js';
+import { stageProgressForGroup } from './stageStatus.js';
 
 const GROUP_MIN = MIN_GROUP; // 同儕／部屬少於這個數字視為「他評不足」
 
@@ -85,6 +87,28 @@ export function closableGroups(db, user, now = Date.now()) {
     if (!Number.isFinite(end) || now < end + CLOSABLE_AFTER_DAYS * 86400000) continue;
     if (todoTotal(workbenchForGroup(db, g, user.id)) > 0) continue;
     out.push({ id: g.id, name: g.name, companyName: g.companyName ?? '', endedDaysAgo: Math.floor((now - end) / 86400000) });
+  }
+  return out;
+}
+
+/**
+ * Sprint T4：教練首頁甘特圖用的資料——每個班的階段（沒有就由開始日／截止日推算）與每階段完成彙總。
+ * 只有人數與日期，沒有任何個人狀態（目標、追蹤、羅盤他評的彙總在受測者不足時已被伺服器隱藏）。
+ * 範圍：名下沒封存、沒發佈的班，加上「可以結案了」的班（closable: true，甘特圖放最後一列附結案按鈕）。
+ */
+export function buildTimeline(db, user, closableIds = new Set(), now = Date.now()) {
+  const out = [];
+  for (const g of db.data.groups ?? []) {
+    if ((g.coachId !== user.id && user.role !== 'admin') || g.archivedAt) continue;
+    const closable = closableIds.has(g.id);
+    if (getGroupPhase(g) === 'published' && !closable) continue;
+    out.push({
+      id: g.id, name: g.name, companyName: g.companyName ?? '', phase: getGroupPhase(g),
+      startDate: g.startDate ?? null, endDate: g.endDate ?? null,
+      stages: stagesOf(g).map((s) => ({ id: s.id, name: s.name, type: s.type, order: s.order, startDate: s.startDate, endDate: s.endDate, optional: Boolean(s.optional) })),
+      stageProgress: stageProgressForGroup(db, g, now),
+      closable,
+    });
   }
   return out;
 }

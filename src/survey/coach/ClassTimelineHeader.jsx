@@ -11,7 +11,7 @@ const LIGHT_STYLE = {
 };
 const BLOCK_STYLE = {
   past: 'bg-ink-700/80 text-white',
-  current: 'bg-sage-500 text-ink-800 ring-2 ring-ink-700',
+  current: 'bg-brand-300 text-ink-800 ring-2 ring-ink-700',
   upcoming: 'bg-white text-ink-50 ring-1 ring-slate-300',
 };
 const STATE_TEXT = { past: '已過', current: '進行中', upcoming: '未到' };

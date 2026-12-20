@@ -5,6 +5,7 @@ import { useToast } from '../components/useToast';
 import PhaseBadge from '../components/PhaseBadge';
 import { todoTotal } from '../utils/workbench.js';
 import { useIsMobile } from '../hooks/useIsMobile';
+import CoachGantt from './CoachGantt';
 
 // 教練「今天要做什麼」工作台（Sprint 29）：每班的待辦只有人數，沒有名單（延續「教練看不到誰沒設定目標」的隱私決定）。
 // 一鍵動作沿用各自的既有 API 與冷卻；要看名單、要處理，進入該班原本的頁面。
@@ -19,7 +20,7 @@ function Chip({ label, n, action, unit = '人' }) {
   );
 }
 
-export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null }) {
+export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null, onOpenReport = null }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState('');
   const showToast = useToast();
@@ -27,7 +28,7 @@ export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null }) {
 
   useEffect(() => {
     let active = true;
-    api.coachWorkbench().then((d) => active && setData(d)).catch(() => active && setData({ groups: [], closable: [], mailConfigured: false }));
+    api.coachWorkbench().then((d) => active && setData(d)).catch(() => active && setData({ groups: [], closable: [], timeline: [], mailConfigured: false }));
     return () => { active = false; };
   }, []);
 
@@ -107,13 +108,17 @@ export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null }) {
     </section>
   );
 
+  // T4：甘特圖放在「今天要做什麼」上方；手機的「今天要做什麼」會收合，甘特（卡片）留在外面。
+  const gantt = <CoachGantt timeline={data.timeline ?? []} onOpenGroup={onOpenGroup} onCloseGroup={onCloseGroup} onOpenReport={onOpenReport} />;
   // 手機：預設收合（第一屏留給班級名稱與完成率），標題顯示待辦總數。
-  if (!mobile) return body;
+  if (!mobile) return <>{gantt}{body}</>;
   const total = withTodo.reduce((n, x) => n + todoTotal(x), 0);
   // 標題列也要提到「可以結案」的班，不然收合時看起來像「沒有待辦」，教練不會點開來找結案入口。
   const closableN = (data.closable ?? []).length;
   const summaryText = [total > 0 && `${total} 項待辦`, closableN > 0 && `${closableN} 個班可結案`].filter(Boolean).join('・') || '沒有待辦';
   return (
+    <>
+    {gantt}
     <details className="mb-4 rounded-xl border border-brass-200 bg-brass-50">
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-ink-700">
         <span>今天要做什麼</span>
@@ -121,5 +126,6 @@ export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null }) {
       </summary>
       {body}
     </details>
+    </>
   );
 }

@@ -29,6 +29,13 @@ export default function CoachDashboard() {
     onClosed: () => { setOpenRequest({ id: null, n: Date.now() }); setWorkbenchKey((k) => k + 1); },
   });
 
+  // 從甘特圖／工作台「進入班級」：頁面要捲到班級區的最上面（班級總覽第一屏＝燈號、第幾站、下一個截止、時間軸）。
+  useEffect(() => {
+    if (!openRequest?.id) return;
+    const t = setTimeout(() => document.getElementById('group-workspace')?.scrollIntoView?.({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [openRequest]);
+
   useEffect(() => {
     api.coachOverview()
       .then(setOverview)
@@ -73,7 +80,8 @@ export default function CoachDashboard() {
       <div className="sm:rounded-2xl sm:bg-white sm:px-7 sm:py-6 sm:shadow-lg sm:shadow-slate-200/60">
         {tab === 'group' && (
           <>
-            <CoachWorkbench key={workbenchKey} onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} onCloseGroup={closeFromWorkbench} />
+            <CoachWorkbench key={workbenchKey} onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} onCloseGroup={closeFromWorkbench} onOpenReport={(id) => setOpenRequest({ id, n: Date.now(), report: true })} />
+            <div id="group-workspace" className="scroll-mt-4" />
             <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} initialOpenReport={Boolean(openRequest?.report)} />
           </>
         )}
