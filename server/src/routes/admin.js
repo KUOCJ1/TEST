@@ -17,6 +17,9 @@ import { buildFunnel } from '../lib/funnel.js';
 import { closableGroups } from '../lib/coachWorkbench.js';
 import { mailFailureSummary } from '../lib/mailLog.js';
 import { readBackupStatus } from '../lib/backupStatus.js';
+import { operatorEnabled, keysExpiringSoon } from '../lib/aiOperator.js';
+import { pendingApprovalCount } from '../lib/operatorApprovals.js';
+import { operatorActivity } from './operatorAdmin.js';
 import { stripRaterDetails, isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
 import { sanitizeTemplate, publicTemplate } from '../lib/projectTemplates.js';
@@ -69,6 +72,8 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       backup: readBackupStatus(now),
       admins: (db.data.users ?? []).filter((u) => u.role === 'admin' && !u.disabled).map((u) => ({ id: u.id, name: u.name, twoFactor: Boolean(u.totp) })),
       ai: aiStatusView(db),
+      // AI 營運員（docs/AI_OPERATOR_API.md）：待核准件數、14 天內到期的金鑰、今天的呼叫數。
+      aiOperator: { enabled: operatorEnabled(), pendingApprovals: pendingApprovalCount(db, now), keysExpiringSoon: keysExpiringSoon(db, now), callsToday: operatorActivity(db, { now }).callsToday },
       assessments: { total: assessments.length, enabled: assessments.filter((a) => a.enabled && !a.retired).length, retired: assessments.filter((a) => a.retired).length },
     });
   });
@@ -323,9 +328,10 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   router.get('/audit-log', (req, res) => {
     const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
     const action = typeof req.query.action === 'string' ? req.query.action : '';
+    const actor = typeof req.query.actor === 'string' ? req.query.actor : ''; // 例：ai_operator（AI 營運員代為執行的操作）
     const before = typeof req.query.before === 'string' ? req.query.before : '';
     const all = (db.data.auditLog ?? [])
-      .filter((e) => (!action || e.action === action) && (!before || e.ts < before))
+      .filter((e) => (!action || e.action === action) && (!actor || e.actor === actor) && (!before || e.ts < before))
       .sort((a, b) => (a.ts < b.ts ? 1 : -1));
     const entries = all.slice(0, limit);
     const actions = [...new Set((db.data.auditLog ?? []).map((e) => e.action))].sort();

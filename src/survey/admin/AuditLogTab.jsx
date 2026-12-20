@@ -26,6 +26,15 @@ const ACTION_LABELS = {
   publish_assessment_content: '發佈題庫文字',
   rollback_assessment_content: '還原題庫文字',
   discard_assessment_content_draft: '丟棄題庫文字草稿',
+  operator_call: 'AI 營運員呼叫',
+  operator_key_create: '產生營運員金鑰',
+  operator_key_revoke: '撤銷營運員金鑰',
+  operator_auth_blocked: '營運員驗證失敗過多（已封鎖）',
+  operator_approval_executed: '核准並執行營運員操作',
+  operator_approval_rejected: '拒絕營運員操作',
+  operator_approval_failed: '營運員操作核准後執行失敗',
+  operator_approval_blocked: '營運員操作前提不成立（未執行）',
+  operator_approval_tampered: '營運員操作內容被改動（已拒絕）',
 };
 
 const DETAIL_SKIP = new Set(['id', 'ts', 'actor', 'actorEmail', 'action', 'reason']); // 理由另外整段顯示（還原評分者身分時要看得到完整理由）
@@ -46,6 +55,7 @@ export default function AuditLogTab() {
   const [entries, setEntries] = useState([]);
   const [actions, setActions] = useState([]);
   const [action, setAction] = useState('');
+  const [actor, setActor] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -53,7 +63,7 @@ export default function AuditLogTab() {
 
   useEffect(() => {
     let active = true;
-    api.adminAuditLog({ action })
+    api.adminAuditLog({ action, actor })
       .then((d) => {
         if (!active) return;
         setEntries(d.entries);
@@ -64,14 +74,15 @@ export default function AuditLogTab() {
       .catch((e) => active && setError(e.message || '載入失敗'))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [action, tick]);
+  }, [action, actor, tick]);
 
   const changeAction = (value) => { setLoading(true); setAction(value); };
+  const changeActor = (value) => { setLoading(true); setActor(value); };
   const refresh = () => { setLoading(true); setTick((t) => t + 1); };
   const loadMore = async () => {
     setLoading(true);
     try {
-      const d = await api.adminAuditLog({ action, before: entries.at(-1)?.ts });
+      const d = await api.adminAuditLog({ action, actor, before: entries.at(-1)?.ts });
       setEntries((prev) => [...prev, ...d.entries]);
       setHasMore(Boolean(d.hasMore));
     } catch (e) {
@@ -89,6 +100,13 @@ export default function AuditLogTab() {
           <select value={action} onChange={(e) => changeAction(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
             <option value="">全部</option>
             {actions.map((a) => <option key={a} value={a}>{ACTION_LABELS[a] ?? a}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-slate-600">
+          操作者
+          <select value={actor} onChange={(e) => changeActor(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+            <option value="">全部</option>
+            <option value="ai_operator">AI 營運員</option>
           </select>
         </label>
         <button type="button" onClick={refresh} className="btn-secondary btn-sm">重新整理</button>

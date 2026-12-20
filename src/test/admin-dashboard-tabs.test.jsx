@@ -21,6 +21,7 @@ vi.mock('../survey/admin/GroupsTab', () => ({ default: () => <div data-testid="t
 vi.mock('../survey/admin/SystemStatusTab', () => ({ default: () => <div data-testid="tab-body">系統狀態內容</div> }));
 vi.mock('../survey/admin/ContentEditorTab', () => ({ default: () => <div data-testid="tab-body">題庫內容內容</div> }));
 vi.mock('../survey/admin/AuditLogTab', () => ({ default: () => <div data-testid="tab-body">稽核紀錄內容</div> }));
+vi.mock('../survey/admin/AiOperatorTab', () => ({ default: () => <div data-testid="tab-body">AI 營運員內容</div> }));
 vi.mock('../survey/admin/RaterRevealTab', () => ({ default: () => <div data-testid="tab-body">身分還原內容</div> }));
 vi.mock('../survey/admin/FunnelTab', () => ({ default: () => <div data-testid="tab-body">名單內容</div> }));
 vi.mock('../survey/admin/ProjectTemplatesTab', () => ({ default: () => <div data-testid="tab-body">專案範本內容</div> }));
@@ -35,17 +36,17 @@ const mount = async (url = '/admin') => {
 };
 beforeEach(() => { mobileFlag.value = false; });
 
-const GROUPS = { 營運: ['工作台', '班級分析', '班別與發佈', '專案範本'], 名單: ['名單', '企業成熟度'], 題庫與資料: ['各評量統計', '題庫內容', '批次上傳'], 帳號與安全: ['用戶管理', '身分還原', '稽核紀錄', '系統狀態'] };
+const GROUPS = { 營運: ['工作台', '班級分析', '班別與發佈', '專案範本'], 名單: ['名單', '企業成熟度'], 題庫與資料: ['各評量統計', '題庫內容', '批次上傳'], 帳號與安全: ['用戶管理', 'AI 營運員', '身分還原', '稽核紀錄', '系統狀態'] };
 
 describe('管理後台：分組與網址', () => {
-  it('桌機：左側分組選單，四組、十三個分頁，名稱照規格分組', async () => {
+  it('桌機：左側分組選單，四組、十四個分頁，名稱照規格分組', async () => {
     await mount();
     const nav = screen.getByRole('navigation', { name: '管理功能' });
     for (const [group, tabs] of Object.entries(GROUPS)) {
       expect(within(nav).getAllByText(group, { exact: true }).length).toBeGreaterThan(0); // 「名單」同時是群組名稱與分頁名稱
       for (const t of tabs) expect(within(nav).getByRole('button', { name: t, exact: true })).toBeInTheDocument();
     }
-    expect(within(nav).getAllByRole('button')).toHaveLength(13);
+    expect(within(nav).getAllByRole('button')).toHaveLength(14);
   });
 
   it('沒帶 ?tab= 或不認得的值：預設「工作台」', async () => {
@@ -89,7 +90,7 @@ describe('管理後台：分組與網址', () => {
     const groups = [...select.querySelectorAll('optgroup')];
     expect(groups.map((g) => g.label)).toEqual(Object.keys(GROUPS));
     expect(groups.map((g) => [...g.querySelectorAll('option')].map((o) => o.textContent))).toEqual(Object.values(GROUPS));
-    expect(select.querySelectorAll('option')).toHaveLength(13);
+    expect(select.querySelectorAll('option')).toHaveLength(14);
     expect(select).toHaveValue('home');
     fireEvent.change(select, { target: { value: 'system' } });
     await waitFor(() => expect(screen.getByTestId('tab-body')).toHaveTextContent('系統狀態內容'));

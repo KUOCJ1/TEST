@@ -22,7 +22,7 @@ describe('稽核紀錄分頁', () => {
     m.adminAuditLog.mockResolvedValueOnce({ entries: [{ id: '2', ts: '2026-10-17T10:00:00.000Z', actorEmail: 'a@x.co', action: 'delete_group' }], actions: [], hasMore: false });
     fireEvent.click(screen.getByRole('button', { name: '載入更多' }));
     expect(await screen.findByRole('cell', { name: '刪除班級' })).toBeInTheDocument();
-    expect(m.adminAuditLog).toHaveBeenLastCalledWith({ action: '', before: '2026-10-18T10:00:00.000Z' });
+    expect(m.adminAuditLog).toHaveBeenLastCalledWith({ action: '', actor: '', before: '2026-10-18T10:00:00.000Z' });
     expect(screen.queryByRole('button', { name: '載入更多' })).not.toBeInTheDocument();
   });
 

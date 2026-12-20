@@ -41,7 +41,7 @@ export default function AdminWorkbench({ onGoto }) {
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!w) return <p className="text-sm text-slate-500">載入中…</p>;
 
-  const { funnel, closableGroups, retestRisk = { count: 0, groups: [], minGapDays: 14 }, mail, backup, admins, ai, assessments } = w;
+  const { funnel, closableGroups, retestRisk = { count: 0, groups: [], minGapDays: 14 }, mail, backup, admins, ai, assessments, aiOperator = null } = w;
   const noTwoFactor = admins.filter((a) => !a.twoFactor);
 
   // 備份：失敗／過期是錯誤；沒設定異地副本、還沒有紀錄是提醒。
@@ -125,6 +125,20 @@ export default function AdminWorkbench({ onGoto }) {
           ) : <p>最近沒有失敗紀錄。</p>}
           {ai.lastSuccess && <p className="mt-1 text-xs text-slate-500">最近一次成功：{formatDate(ai.lastSuccess.at)}</p>}
         </Card>
+
+        {aiOperator && (aiOperator.enabled || aiOperator.pendingApprovals > 0 || aiOperator.keysExpiringSoon.length > 0) && (
+          <Card
+            title="AI 營運員"
+            tone={aiOperator.pendingApprovals > 0 || aiOperator.keysExpiringSoon.length > 0 ? 'warn' : 'ok'}
+            badge={aiOperator.pendingApprovals > 0 ? `待核准 ${aiOperator.pendingApprovals} 筆` : undefined}
+            actionLabel="前往 AI 營運員"
+            onAction={() => onGoto('operator')}
+          >
+            {aiOperator.pendingApprovals > 0 ? <Big n={aiOperator.pendingApprovals} unit="筆待核准" /> : <p>沒有待核准的項目。</p>}
+            <p className="mt-1 text-xs text-slate-500">今天營運員呼叫 {aiOperator.callsToday} 次。</p>
+            {aiOperator.keysExpiringSoon.map((k) => <p key={k.id} className="mt-1 font-semibold text-amber-900">金鑰「{k.name}」{k.daysLeft} 天後到期，請換新。</p>)}
+          </Card>
+        )}
 
         <Card title="題庫啟用狀態" tone="info" badge={`${assessments.enabled}／${assessments.total} 啟用中`} actionLabel="前往調整" onAction={() => onGoto('analytics')}>
           <p>{assessments.enabled} 份啟用中{assessments.retired > 0 ? `、${assessments.retired} 份已下架（資料保留，不能再啟用）` : ''}。</p>

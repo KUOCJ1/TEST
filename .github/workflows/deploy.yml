@@ -33,6 +33,10 @@ jobs:
 
       - run: npm ci
 
+      # repo 是公開的：金鑰（aiop_…、sk-or-…）、私鑰、真實的環境變數值被提交就讓檢查失敗（最後一道防線）。
+      - name: Secret scan
+        run: node scripts/scan-secrets.mjs
+
       # 正式環境相依（前端打包進去的、後端執行的）不能有 high 以上的已知漏洞。
       # 開發／建置工具（vite、vitest…）的漏洞不在這裡擋，見 docs/SITE_REVIEW_2026-10.md 第 5 節。
       - name: Audit production dependencies

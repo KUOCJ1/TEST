@@ -102,6 +102,26 @@ function AiStatusRow({ ai, onTested }) {
   );
 }
 
+// AI 營運員：總開關、今天的呼叫數與最近活動。細節與金鑰管理在「AI 營運員」分頁；這裡只讓你一眼看到有沒有異常活動。
+function OperatorRow() {
+  const [info, setInfo] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.operatorActivity().then((d) => { if (alive) setInfo(d); }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, []);
+  if (failed) return <Row tone="warn" label="AI 營運員">讀取失敗。</Row>;
+  if (!info) return null;
+  const last = info.recent?.[0];
+  return (
+    <Row tone={info.enabled ? 'ok' : 'warn'} label="AI 營運員">
+      <p>{info.enabled ? '功能已開啟（伺服器 AI_OPERATOR_ENABLED）。' : '功能已關閉，所有營運員端點回 404。'}</p>
+      <p>今天呼叫 {info.callsToday} 次{last ? `；最近一筆：${formatDate(last.ts)}${last.keyName ? `，金鑰「${last.keyName}」` : ''}${last.method ? `，${last.method} ${last.path}` : ''}` : ''}。</p>
+    </Row>
+  );
+}
+
 function StatusRows({ status, setStatus }) {
   const { version, deps, mail, healthWatch, connection, fetchedAt } = status;
   const mismatch = isVersionMismatch(FRONTEND_BUILD, version);
@@ -127,6 +147,8 @@ function StatusRows({ status, setStatus }) {
           ? `連線正常（${deps.secondBrain.baseUrl}）`
           : `無法連線（${deps.secondBrain.baseUrl}）：${deps.secondBrain.error ?? `HTTP ${deps.secondBrain.status}`}。學員報告頁的延伸閱讀會暫時顯示空狀態。`}
       </Row>
+
+      <OperatorRow />
 
       <Row tone={deps.openRouter.configured ? 'ok' : 'warn'} label="OpenRouter（AI 小幫手）">
         {deps.openRouter.configured ? '已設定 API 金鑰' : '未設定 OPENROUTER_API_KEY，AI 小幫手目前停用。'}

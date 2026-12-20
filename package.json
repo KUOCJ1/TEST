@@ -8,6 +8,7 @@
     "build": "vite build",
     "postbuild": "node scripts/prerender-ai-check.mjs",
     "lint": "eslint .",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

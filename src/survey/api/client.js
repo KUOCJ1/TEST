@@ -163,9 +163,17 @@ export const api = {
   adminMarkTestUser: (id, isTest) => request(`/admin/users/${id}/test`, { method: 'PATCH', body: { isTest } }),
   adminArchivedGroups: () => request('/admin/archived-groups').then((d) => d.groups ?? []),
   adminTestAi: () => request('/admin/ai-status/test', { method: 'POST' }),
+  // AI 營運員（docs/AI_OPERATOR_API.md）：金鑰、待核准、最近活動。
+  operatorKeys: () => request('/admin/ai-operator/keys'),
+  operatorCreateKey: (payload) => request('/admin/ai-operator/keys', { method: 'POST', body: payload }),
+  operatorRevokeKey: (id) => request(`/admin/ai-operator/keys/${id}`, { method: 'DELETE' }),
+  operatorApprovals: () => request('/admin/ai-operator/approvals'),
+  operatorApprove: (id) => request(`/admin/ai-operator/approvals/${id}/approve`, { method: 'POST' }),
+  operatorReject: (id) => request(`/admin/ai-operator/approvals/${id}/reject`, { method: 'POST' }),
+  operatorActivity: () => request('/admin/ai-operator/activity'),
   // 稽核紀錄（只讀）與管理員還原嚴格隱私題庫的評分者身分（要填理由，會寫入稽核紀錄）。
-  adminAuditLog: ({ action = '', before = '', limit = 50 } = {}) => {
-    const qs = new URLSearchParams({ limit: String(limit), ...(action && { action }), ...(before && { before }) });
+  adminAuditLog: ({ action = '', actor = '', before = '', limit = 50 } = {}) => {
+    const qs = new URLSearchParams({ limit: String(limit), ...(action && { action }), ...(actor && { actor }), ...(before && { before }) });
     return request(`/admin/audit-log?${qs}`);
   },
   revealRaters: (rateeId, payload) => request(`/submissions/ratee/${rateeId}/reveal`, { method: 'POST', body: payload }),

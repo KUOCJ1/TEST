@@ -4,7 +4,7 @@ import SystemStatusTab from '../survey/admin/SystemStatusTab';
 import { isVersionMismatch } from '../survey/utils/buildInfo';
 import { api } from '../survey/api/client';
 
-vi.mock('../survey/api/client', () => ({ api: { adminSystemStatus: vi.fn() } }));
+vi.mock('../survey/api/client', () => ({ api: { adminSystemStatus: vi.fn(), operatorActivity: vi.fn().mockResolvedValue({ enabled: false, callsToday: 0, recent: [] }) } }));
 
 // Sprint 7 驗收條件 7.1、7.3。
 

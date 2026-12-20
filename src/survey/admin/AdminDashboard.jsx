@@ -9,6 +9,7 @@ import LoadingState from '../components/LoadingState';
 import SystemStatusTab from './SystemStatusTab';
 import ContentEditorTab from './ContentEditorTab';
 import AuditLogTab from './AuditLogTab';
+import AiOperatorTab from './AiOperatorTab';
 import RaterRevealTab from './RaterRevealTab';
 import FunnelTab from './FunnelTab';
 import AdminWorkbench from './AdminWorkbench';
@@ -35,6 +36,7 @@ const TABS = [
   { id: 'import', label: '批次上傳', hint: '用 CSV 匯入既有的作答與 360° 評分資料。' },
   { id: 'reveal', label: '身分還原', hint: '嚴格隱私評量（領導力羅盤）的評分者身分，只有管理員能查，必須填理由並留下稽核紀錄。' },
   { id: 'audit', label: '稽核紀錄', hint: '敏感操作的永久紀錄：還原評分者身分、刪班、調整成員、評語等（只讀）。' },
+  { id: 'operator', label: 'AI 營運員', hint: '讓 Claude 透過專用金鑰代管建班、設定與匯出：產生與撤銷金鑰、核准需要確認的操作、看最近活動。' },
   { id: 'system', label: '系統狀態', hint: '版本、外部服務連線、寄信設定與伺服器看到的 IP。' },
 ];
 
@@ -43,7 +45,7 @@ const GROUPS = [
   { id: 'ops', label: '營運', tabs: ['home', 'quickAnalysis', 'groups', 'templates'] },
   { id: 'lists', label: '名單', tabs: ['leads', 'companyMaturity'] },
   { id: 'data', label: '題庫與資料', tabs: ['analytics', 'content', 'import'] },
-  { id: 'security', label: '帳號與安全', tabs: ['users', 'reveal', 'audit', 'system'] },
+  { id: 'security', label: '帳號與安全', tabs: ['users', 'operator', 'reveal', 'audit', 'system'] },
 ];
 const TAB_IDS = new Set(TABS.map((t) => t.id));
 const tabById = (id) => TABS.find((t) => t.id === id);
@@ -285,6 +287,7 @@ export default function AdminDashboard() {
       {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
       {tab === 'reveal' && <RaterRevealTab />}
       {tab === 'audit' && <AuditLogTab />}
+      {tab === 'operator' && <AiOperatorTab />}
       {tab === 'system' && <SystemStatusTab />}
       {tab === 'import' && (
         <Suspense fallback={<LoadingState />}>
