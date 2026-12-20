@@ -217,7 +217,8 @@ export const api = {
   commentTemplates: () => request('/coach/comment-templates').then((d) => d.templates),
   saveCommentTemplates: (templates) => request('/coach/comment-templates', { method: 'PUT', body: { templates } }).then((d) => d.templates),
   remindGroupRaters: (id) => request(`/coach/groups/${id}/remind-raters`, { method: 'POST' }),
-  logReportExport: (id, count) => request(`/coach/groups/${id}/report-export`, { method: 'POST', body: { count } }),
+  // kind：batch360（預設，360° 批次匯出）、client／coach（班級報告客戶版／教練版）、diagnosis（羅盤班級組織診斷）
+  logReportExport: (id, count = 0, kind = 'batch360') => request(`/coach/groups/${id}/report-export`, { method: 'POST', body: { count, kind } }),
   remindGroupGoals: (id) => request(`/coach/groups/${id}/remind-goals`, { method: 'POST' }),
   adminRetention: () => request('/admin/retention'),
   sendGroupReminders: (id) => request(`/coach/groups/${id}/remind`, { method: 'POST' }),

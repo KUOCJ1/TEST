@@ -51,6 +51,19 @@ describe('客戶版成效報告', () => {
     expect(text()).toContain('教練版');
   });
 
+  it('C2：按「列印／存為 PDF」會回報目前是客戶版或教練版（結案前檢查清單要用）', () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const onPrinted = vi.fn();
+    render(<GroupPrintableReport group={group} submissions={full} users={users} onClose={() => {}} onPrinted={onPrinted} />);
+    fireEvent.click(screen.getByRole('button', { name: /列印/ }));
+    expect(onPrinted).toHaveBeenLastCalledWith('client');
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /切到教練版/ }));
+    fireEvent.click(screen.getByRole('button', { name: /列印/ }));
+    expect(onPrinted).toHaveBeenLastCalledWith('coach');
+    printSpy.mockRestore();
+  });
+
   it('沒有課後資料：不出現前後比較，也不報錯', () => {
     const pre = users.map((u) => sub(u, 'pre', 3, '01'));
     render(<GroupPrintableReport group={group} submissions={pre} users={users} onClose={() => {}} />);

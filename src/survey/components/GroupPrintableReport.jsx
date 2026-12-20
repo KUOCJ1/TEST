@@ -491,7 +491,7 @@ function CourseSurveyPage({ group, summary, date }) {
 }
 
 // ─── Main export ───────────────────────────────────────────────
-export default function GroupPrintableReport({ group, submissions, users, goalSummary = null, coachingSummary = null, onClose }) {
+export default function GroupPrintableReport({ group, submissions, users, goalSummary = null, coachingSummary = null, onClose, onPrinted = null }) {
   // 客戶版：給 HR／老闆，不含個人排名與成員個別頁；教練版：保留排名與成員頁。預設客戶版。
   const [variant, setVariant] = useState('client');
   const isClient = variant === 'client';
@@ -571,7 +571,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button
-            onClick={print}
+            onClick={() => { onPrinted?.(variant); print(); }}
             style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
           >
             列印 / 存為 PDF

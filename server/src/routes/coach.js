@@ -723,13 +723,22 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     res.json({ sent });
   }));
 
-  // 批次匯出報告時留稽核紀錄（Sprint 27）：只記班級與份數。
+  // 產出報告時留紀錄（Sprint 27；C2 擴充）。只記「哪一種報告、什麼時候」，不含任何個人資料：
+  //   batch360＝360° 批次匯出（沒帶 kind 的舊前端視為這一種）、client＝班級報告客戶版、coach＝班級報告教練版、
+  //   diagnosis＝羅盤的班級組織診斷。最後產出時間放在班級的 reportExports，結案前的檢查清單要用（closeSummary）。
+  // 瀏覽器沒辦法知道使用者最後有沒有真的存成 PDF，所以記的是「按下列印／存為 PDF 的時間」。
+  const REPORT_EXPORT_KINDS = new Set(['batch360', 'client', 'coach', 'diagnosis']);
   router.post('/groups/:id/report-export', (req, res) => {
     const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
     if (!group) return res.status(404).json({ error: '班別不存在' });
     if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    const kind = req.body?.kind === undefined ? 'batch360' : String(req.body.kind);
+    if (!REPORT_EXPORT_KINDS.has(kind)) return res.status(400).json({ error: '報告類型不正確' });
     const count = Math.max(0, Math.min(500, Math.floor(Number(req.body?.count) || 0)));
-    auditLog(req, 'export_360_batch', { groupId: group.id, count });
+    group.reportExports = { ...(group.reportExports ?? {}), [kind]: { at: new Date().toISOString() } };
+    db.persist();
+    if (kind === 'batch360') auditLog(req, 'export_360_batch', { groupId: group.id, count });
+    else auditLog(req, 'export_group_report', { groupId: group.id, kind });
     res.json({ ok: true });
   });
 

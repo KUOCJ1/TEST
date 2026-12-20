@@ -4,12 +4,13 @@ import { api } from '../api/client';
 import { getAssessment, REGISTRY } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { formatDay } from '../utils/format';
 
 // 左側「班別列表」欄位：班別清單 + 建立班別表單。從 GroupWorkspace 拆出
 // （Sprint 5.6）——建立/刪除班別的狀態與邏輯只有這裡用得到，獨立成元件後
 // GroupWorkspace 不必再管這塊表單的所有輸入欄位。
 export default function GroupListPanel({
-  groups, setGroups, selectedGroupId, onSelectGroup, onGroupDeleted,
+  groups, setGroups, selectedGroupId, onSelectGroup, onGroupDeleted, onOpenReport,
   showToast, confirm, onCompareCohorts,
 }) {
   const [creating, setCreating] = useState(false);
@@ -96,16 +97,23 @@ export default function GroupListPanel({
   const handleDeleteGroup = async (id) => {
     setError('');
     let line = '';
+    let reportLine = '';
     try {
       const s = await api.groupCloseSummary(id);
       line = `這個班有 ${s.members} 位成員、${s.submissions} 筆作答、${s.sessions} 場會談、${s.openInvites} 筆未完成的邀請。`;
+      // 封存後不能再產報告，所以結案前先讓教練看到「客戶版報告最後是哪一天產的」（C2）。
+      reportLine = s.lastClientReportAt
+        ? `這班最後一次產出客戶版報告是 ${formatDay(s.lastClientReportAt)}（以按下列印／存為 PDF 為準）。`
+        : '這班還沒有產出過客戶版報告。';
     } catch { /* 摘要失敗不擋結案，只是少一行說明 */ }
-    const ok = await confirm({
+    const picked = await confirm({
       title: '結案並封存這個班？',
-      message: `${line}封存後資料全部保留，但班級變成唯讀：不能再產出報告、匯出資料或寄信，報到 QR 與邀請連結失效，教練後台也不再列出。要還原請聯絡管理員。請先確認客戶要的最後一份報告已經產出。`,
+      message: `${line}${reportLine ? ` ${reportLine}` : ''} 封存後資料全部保留，但班級變成唯讀：不能再產出報告、匯出資料或寄信，報到 QR 與邀請連結失效，教練後台也不再列出。要還原請聯絡管理員。請先確認客戶要的最後一份報告已經產出。`,
       confirmLabel: '結案並封存',
+      extraAction: onOpenReport ? { label: '先產報告' } : undefined,
     });
-    if (!ok) return;
+    if (picked === 'extra') { onOpenReport(id); return; }
+    if (!picked) return;
     try {
       await api.closeGroup(id);
       setGroups((prev) => prev.filter((g) => g.id !== id));

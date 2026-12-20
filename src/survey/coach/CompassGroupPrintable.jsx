@@ -16,7 +16,7 @@ const pct = (avg) => Math.round((avg / 5) * 100);
  * 領導力羅盤的班級組織診斷列印版。內容與畫面上的 CompassGroupReport 完全一致，
  * 並沿用同一份匿名分級（report.tier）：人數不足時列印出來也不會多出任何細節。
  */
-export default function CompassGroupPrintable({ report, group, phaseLabel, onClose }) {
+export default function CompassGroupPrintable({ report, group, phaseLabel, onClose, onPrinted = null }) {
   const filename = reportFilename({ kind: REPORT_KIND.groupDiagnosis, assessmentId: group.assessmentId, groupName: group.name, detail: phaseLabel });
   const print = useReportFilename(filename);
   const mobile = useIsMobile();
@@ -34,7 +34,7 @@ export default function CompassGroupPrintable({ report, group, phaseLabel, onClo
       <div className="report-toolbar">
         <div><span style={{ fontWeight: 700, fontSize: 14 }}>班級組織診斷報告</span><span style={{ fontSize: 12, opacity: 0.55, marginLeft: 10 }}>{group.name}</span><span style={{ fontSize: 11, opacity: 0.5, marginLeft: 10 }}>存檔檔名：{filename}.pdf</span></div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={print} style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>列印 / 存為 PDF</button>
+          <button onClick={() => { onPrinted?.(); print(); }} style={{ background: '#153f36', color: '#fff', border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>列印 / 存為 PDF</button>
           {mobile && (
             <button onClick={() => setShowA4((v) => !v)} style={{ background: 'transparent', color: 'rgba(255,255,255,0.85)', border: '1px solid rgba(255,255,255,0.25)', padding: '8px 14px', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>{showA4 ? '看閱讀版' : '看 A4 原版'}</button>
           )}

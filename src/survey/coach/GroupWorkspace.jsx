@@ -124,6 +124,20 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
     requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }));
   };
 
+  // 結案前的檢查清單按「先產報告」：切到這個班的總覽，開班級報告（羅盤班沒有這個彈窗，
+  // 組織診斷就在總覽裡，只提示在哪裡按）。切班被「未儲存的變更」擋下來時不動作。
+  const handleOpenReport = async (id) => {
+    if (id !== selectedGroupId && !(await guard.confirmLeave())) return;
+    await loadGroup(id);
+    setSection('overview');
+    const target = groups.find((g) => g.id === id);
+    if (getAssessment(target?.assessmentId)?.REPORT === 'compass') {
+      showToast('請在「總覽」按「列印報告」產出班級組織診斷，產出後再回來結案');
+      return;
+    }
+    setShowGroupReport(true);
+  };
+
   const handleGroupUpdated = (updated) => {
     setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
     setGroupDetail((prev) => (prev ? { ...prev, group: updated } : prev));
@@ -238,6 +252,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
         selectedGroupId={selectedGroupId}
         onSelectGroup={handleSelectGroup}
         onGroupDeleted={handleGroupDeleted}
+        onOpenReport={handleOpenReport}
         showToast={showToast}
         confirm={confirm}
         onCompareCohorts={() => setShowCohortCompare(true)}
@@ -399,6 +414,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           users={users}
           goalSummary={groupDetail.goalSummary ?? null}
           coachingSummary={groupDetail.coachingSummary ?? null}
+          onPrinted={(variant) => { api.logReportExport(groupDetail.group.id, 0, variant === 'client' ? 'client' : 'coach').catch(() => {}); }}
           onClose={() => setShowGroupReport(false)}
         />
       )}

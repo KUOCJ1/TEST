@@ -21,6 +21,9 @@ export function ConfirmProvider({ children }) {
         confirmLabel: opts.confirmLabel ?? '確定',
         cancelLabel: opts.cancelLabel ?? '取消',
         danger: opts.danger ?? true,
+        // 第三顆按鈕（例如結案前的「先產報告」）：按下去 confirm() 回傳 'extra'。
+        // 只有傳了 extraAction 的呼叫端會收到這個值，其他呼叫端維持 true／false。
+        extraLabel: opts.extraAction?.label ?? null,
         resolve,
       });
     });
@@ -71,10 +74,15 @@ export function ConfirmProvider({ children }) {
             >
               {state.message}
             </p>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button ref={cancelRef} type="button" onClick={() => close(false)} className="btn-secondary btn-sm">
                 {state.cancelLabel}
               </button>
+              {state.extraLabel && (
+                <button type="button" onClick={() => close('extra')} className="btn-secondary btn-sm">
+                  {state.extraLabel}
+                </button>
+              )}
               <button
                 ref={confirmRef}
                 type="button"

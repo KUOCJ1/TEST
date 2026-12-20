@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ShieldCheck, FileText } from 'lucide-react';
 import CompassGroupPrintable from './CompassGroupPrintable.jsx';
+import { api } from '../api/client';
 import { buildCompassGroupReport, latestSelfByUser, FULL_MIN, BASIC_MIN } from '../utils/compassGroup.js';
 import { TENSION_TYPE_LABEL } from '../utils/compassText.js';
 
@@ -128,7 +129,7 @@ export default function CompassGroupReport({ group, members, submissions }) {
       <CompassGroupBody report={report} />
 
       <p className="text-sm text-slate-400">自評與他評落差的群體分布需要伺服器彙整，目前尚未提供。</p>
-      {printing && <CompassGroupPrintable report={report} group={group} phaseLabel={activePhase === 'pre' ? '課前' : '課後'} onClose={() => setPrinting(false)} />}
+      {printing && <CompassGroupPrintable report={report} group={group} phaseLabel={activePhase === 'pre' ? '課前' : '課後'} onClose={() => setPrinting(false)} onPrinted={() => { api.logReportExport(group.id, 0, 'diagnosis').catch(() => {}); }} />}
     </div>
   );
 }

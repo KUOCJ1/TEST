@@ -75,7 +75,11 @@ export function archiveRetiredGroups(db, retiredIds, { now = Date.now() } = {}) 
 /** 教練結案前讓他看清楚會封存什麼：成員、作答、會談、未完成的邀請。 */
 export function closeSummary(db, g) {
   const own = (s) => s.groupId === g.id || s.surveyGroupId === g.id;
+  // 客戶版報告＝班級報告客戶版，或羅盤的班級組織診斷；取兩者較晚的時間。從沒產出過就是 null。
+  const ex = g.reportExports ?? {};
+  const clientTimes = [ex.client?.at, ex.diagnosis?.at].filter(Boolean).sort();
   return {
+    lastClientReportAt: clientTimes.length ? clientTimes[clientTimes.length - 1] : null,
     members: (g.memberIds ?? []).length,
     submissions: (db.data.submissions ?? []).filter(own).length,
     sessions: (db.data.coachingSessions ?? []).filter((s) => s.groupId === g.id).length,

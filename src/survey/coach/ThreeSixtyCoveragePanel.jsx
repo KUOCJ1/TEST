@@ -17,7 +17,7 @@ export default function ThreeSixtyCoveragePanel({ group, memberRows, mailConfigu
 
   const needMore = rows.filter((r) => r.none || r.low.length > 0).length;
   const openBatch = () => {
-    api.logReportExport(group.id, rows.length).catch(() => {});
+    api.logReportExport(group.id, rows.length, 'batch360').catch(() => {});
     setBatch(true);
   };
   const remind = async () => {

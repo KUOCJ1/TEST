@@ -40,7 +40,7 @@ describe('教練結案並封存', () => {
   test('close-summary 列出成員、作答、會談、未完成邀請的筆數', async () => {
     const { coach, login } = await setup();
     const s = (await (await login(coach)).get('/api/coach/groups/g1/close-summary')).body.summary;
-    assert.deepEqual(s, { members: 2, submissions: 2, sessions: 1, openInvites: 2 });
+    assert.deepEqual(s, { lastClientReportAt: null, members: 2, submissions: 2, sessions: 1, openInvites: 2 });
   });
 
   test('DELETE 改成封存（closed_by_coach）：資料全部保留、報到碼與邀請失效、教練列表不再出現、稽核記一筆', async () => {
@@ -117,5 +117,56 @@ describe('管理員：解除封存與真刪除', () => {
     const log = db.data.auditLog.find((e) => e.action === 'delete_group');
     assert.equal(log.sessions, 1); assert.equal(log.reflections, 1); assert.equal(log.submissionsUnlinked, 2);
     assert.ok(db.data.groups.some((g) => g.id === 'g2'), '其他班不受影響');
+  });
+});
+
+describe('結案前的報告檢查（C2）：report-export 記下最後產出時間，close-summary 回傳客戶版報告的最後時間', () => {
+  test('沒產出過 → lastClientReportAt 為 null；按下客戶版列印後有時間；教練版與 360° 批次不算客戶版', async () => {
+    const { coach, login } = await setup();
+    const a = await login(coach);
+    const sum = async () => (await a.get('/api/coach/groups/g1/close-summary')).body.summary;
+    assert.equal((await sum()).lastClientReportAt, null);
+
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'coach' }).expect(200);
+    await a.post('/api/coach/groups/g1/report-export').send({ count: 5 }).expect(200); // 舊前端沒帶 kind＝360° 批次
+    assert.equal((await sum()).lastClientReportAt, null, '教練版與 360° 批次不是客戶版報告');
+
+    const before = Date.now();
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'client' }).expect(200);
+    const t = (await sum()).lastClientReportAt;
+    assert.ok(t && new Date(t).getTime() >= before - 1000, `客戶版時間應該是剛剛：${t}`);
+  });
+
+  test('羅盤班級組織診斷（diagnosis）也算客戶版報告，取兩者較晚的時間', async () => {
+    const { coach, login, db } = await setup();
+    const a = await login(coach);
+    const g = db.data.groups.find((x) => x.id === 'g1');
+    g.reportExports = { client: { at: '2026-01-01T00:00:00.000Z' } };
+    db.persist();
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'diagnosis' }).expect(200);
+    const t = (await a.get('/api/coach/groups/g1/close-summary')).body.summary.lastClientReportAt;
+    assert.ok(new Date(t).getTime() > new Date('2026-01-02').getTime(), '診斷報告比舊的客戶版晚');
+  });
+
+  test('不認得的報告類型回 400；別班的教練回 403；紀錄只有時間，沒有個人資料；稽核留下 export_group_report', async () => {
+    const { coach, other, login, db } = await setup();
+    const a = await login(coach);
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'whatever' }).expect(400);
+    await (await login(other)).post('/api/coach/groups/g1/report-export').send({ kind: 'client' }).expect(403);
+    assert.equal(db.data.groups.find((x) => x.id === 'g1').reportExports, undefined, '被拒絕的請求不留紀錄');
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'client' }).expect(200);
+    const g = db.data.groups.find((x) => x.id === 'g1');
+    assert.deepEqual(Object.keys(g.reportExports.client), ['at']);
+    const hit = db.data.auditLog.filter((e) => e.action === 'export_group_report');
+    assert.equal(hit.length, 1);
+    assert.equal(hit[0].kind, 'client');
+    assert.equal(hit[0].groupId, 'g1');
+  });
+
+  test('封存後再打 report-export 回 409（班級唯讀，不能再產報告）', async () => {
+    const { coach, login } = await setup();
+    const a = await login(coach);
+    await a.delete('/api/coach/groups/g1').expect(200);
+    await a.post('/api/coach/groups/g1/report-export').send({ kind: 'client' }).expect(409);
   });
 });
