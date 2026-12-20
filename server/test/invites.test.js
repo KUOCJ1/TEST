@@ -355,3 +355,22 @@ describe('掃碼報到的保護：限定 Email 網域、人數上限、排除不
     assert.equal((await agents.coach2.put(url).send({ userId: users.b.id, excluded: true })).status, 403);
   });
 });
+
+describe('一次排除／恢復多位成員（B3「客戶名單」流程）', () => {
+  test('userIds：一次排除多位、一次恢復；任一位不在班上整批不套用（沒有做一半）；稽核每位一筆', async () => {
+    const { agents, group, db } = await setup();
+    const members = db.data.users.filter((u) => group.memberIds.includes(u.id) && u.role !== 'admin');
+    assert.ok(members.length >= 1);
+    const ids = members.slice(0, 2).map((u) => u.id);
+    const bad = await agents.coach.put(`/api/coach/groups/${group.id}/exclusions`).send({ userIds: [...ids, 'nobody'], excluded: true });
+    assert.equal(bad.status, 404);
+    assert.deepEqual(db.data.groups.find((g) => g.id === group.id).excludedUserIds ?? [], [], '整批不套用');
+    const ok = await agents.coach.put(`/api/coach/groups/${group.id}/exclusions`).send({ userIds: ids, excluded: true });
+    assert.equal(ok.status, 200);
+    assert.deepEqual([...db.data.groups.find((g) => g.id === group.id).excludedUserIds].sort(), [...ids].sort());
+    assert.equal(db.data.auditLog.filter((e) => e.action === 'exclude_member').length, ids.length);
+    await agents.coach.put(`/api/coach/groups/${group.id}/exclusions`).send({ userIds: ids, excluded: false });
+    assert.deepEqual(db.data.groups.find((g) => g.id === group.id).excludedUserIds, []);
+    assert.equal((await agents.coach.put(`/api/coach/groups/${group.id}/exclusions`).send({ userIds: [], excluded: true })).status, 400);
+  });
+});

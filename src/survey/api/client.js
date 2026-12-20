@@ -207,6 +207,7 @@ export const api = {
   sendMemberInvites: (groupId, inviteIds) =>
     request(`/coach/groups/${groupId}/member-invites/send`, { method: 'POST', body: inviteIds ? { inviteIds } : {} }),
   // 排除／恢復「不列入統計」（掃碼報到先收後審用）：資料不刪除，只是不進班級報告、統計與匯出。
+  setGroupExclusions: (id, userIds, excluded) => request(`/coach/groups/${id}/exclusions`, { method: 'PUT', body: { userIds, excluded } }).then((d) => d.group),
   setGroupExclusion: (id, userId, excluded) =>
     request(`/coach/groups/${id}/exclusions`, { method: 'PUT', body: { userId, excluded } }).then((d) => d.group),
   publishGroup: (id) => request(`/coach/groups/${id}/publish`, { method: 'POST' }).then((d) => d.group),

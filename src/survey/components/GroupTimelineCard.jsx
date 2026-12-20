@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useEffect } from 'react';
 import PhaseBadge from './PhaseBadge';
 import { useToast } from './useToast';
 import { api } from '../api/client';
@@ -7,7 +7,7 @@ import { toDateInputValue } from '../utils/format';
 // 教練輸入的是純日期（YYYY-MM-DD，原樣回填）；系統自動帶入的開課日是含時間的 ISO，要換成當地日期（台灣不能直接切 UTC 前 10 碼）。
 const dateInput = (v) => (!v ? '' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : toDateInputValue(v));
 
-export default function GroupTimelineCard({ group, onUpdated, showHeader = false }) {
+export default function GroupTimelineCard({ group, onUpdated, showHeader = false, guard = null }) {
   // 管理後台一頁會有好幾張這個卡片，標籤與欄位的關聯 id 必須唯一。
   const idBase = useId();
   const [startDate, setStartDate] = useState(dateInput(group.startDate));
@@ -15,6 +15,9 @@ export default function GroupTimelineCard({ group, onUpdated, showHeader = false
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const showToast = useToast();
+  // 日期有改但還沒儲存：登記給「未儲存變更」守門（教練後台切分頁／切班前會先確認；管理後台沒有守門就略過）。
+  const dirty = startDate !== dateInput(group.startDate) || endDate !== dateInput(group.endDate);
+  useEffect(() => { guard?.setDirty('schedule-dates', dirty); return () => guard?.setDirty('schedule-dates', false); }, [dirty, guard]);
 
   const handleSaveDates = async () => {
     setSaving(true);

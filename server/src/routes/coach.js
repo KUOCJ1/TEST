@@ -345,20 +345,26 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
     if (!group) return res.status(404).json({ error: '班別不存在' });
     if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
-    const { userId, excluded } = req.body ?? {};
-    if (typeof userId !== 'string' || typeof excluded !== 'boolean') {
+    // 一次一位（userId）或一次多位（userIds，「客戶名單」流程勾選後一次送出）；全部通過檢查才會套用，沒有「做一半」。
+    const { userId, userIds, excluded } = req.body ?? {};
+    const ids = Array.isArray(userIds) ? [...new Set(userIds)] : [userId];
+    if (typeof excluded !== 'boolean' || ids.length === 0 || ids.length > 200 || ids.some((x) => typeof x !== 'string')) {
       return res.status(400).json({ code: 'INVALID_EXCLUSION', error: '請指定成員與是否排除' });
     }
-    const user = db.data.users.find((u) => u.id === userId);
-    const isMember = (group.memberIds ?? []).includes(userId);
-    const hasData = db.data.submissions.some((s) => s.groupId === group.id && s.userId === userId);
-    if (!user || (!isMember && !hasData)) return res.status(404).json({ error: '這個人不在這個班級裡' });
+    const users = [];
+    for (const id of ids) {
+      const user = db.data.users.find((u) => u.id === id);
+      const isMember = (group.memberIds ?? []).includes(id);
+      const hasData = db.data.submissions.some((s) => s.groupId === group.id && s.userId === id);
+      if (!user || (!isMember && !hasData)) return res.status(404).json({ error: '這個人不在這個班級裡' });
+      users.push(user);
+    }
     const set = new Set(group.excludedUserIds ?? []);
-    if (excluded) set.add(userId); else set.delete(userId);
+    for (const id of ids) { if (excluded) set.add(id); else set.delete(id); }
     group.excludedUserIds = [...set];
     group.updatedAt = new Date().toISOString();
     db.persist();
-    auditLog(req, excluded ? 'exclude_member' : 'restore_member', { groupId: group.id, groupName: group.name, userId, email: user.email });
+    for (const user of users) auditLog(req, excluded ? 'exclude_member' : 'restore_member', { groupId: group.id, groupName: group.name, userId: user.id, email: user.email });
     res.json({ group: { ...group, phase: getGroupPhase(group) } });
   });
 

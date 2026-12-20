@@ -64,7 +64,7 @@ describe('成員管理：目前成員＋搜尋加入', () => {
     expect(screen.queryByRole('button', { name: '加入 林小美' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '加入 張新人' }));
     expect(screen.getByText('目前成員（3）')).toBeInTheDocument();
-    expect(screen.getByText(/有尚未儲存的變更/)).toBeInTheDocument();
+    expect(screen.getAllByText(/有尚未儲存的變更/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: '加入 張新人' })).not.toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe('成員管理：目前成員＋搜尋加入', () => {
     renderSection();
     await type('查無此人');
     expect(await screen.findByText(/找不到符合的已註冊用戶/)).toBeInTheDocument();
-    expect(screen.getByText(/找不到符合的已註冊用戶.*批量匯入名單/)).toBeInTheDocument();
+    expect(screen.getByText(/找不到符合的已註冊用戶.*客戶名單/)).toBeInTheDocument();
   });
 
   it('搜尋失敗顯示錯誤', async () => {

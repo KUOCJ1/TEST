@@ -20,6 +20,7 @@ import MemberDrawer from './MemberDrawer';
 import CohortCompare from './CohortCompare';
 import { useToast } from '../components/useToast';
 import { useConfirm } from '../components/useConfirm';
+import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
 
 // 教練後台「班級管理」主頁。這支元件原本超過 900 行，把「班別列表 + 建立班別」
 // （GroupListPanel）、「總覽」分頁內容（GroupOverviewSection）、「成員與設定」
@@ -75,7 +76,14 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const [showCohortCompare, setShowCohortCompare] = useState(false);
   const showToast = useToast();
   const confirm = useConfirm();
+  // 表單類的區塊有改動還沒儲存時，切分頁、切班級、關頁面前都先確認（B2）。
+  const guard = useUnsavedGuard(confirm);
   const detailRef = useRef(null);
+  const goSection = async (id) => {
+    if (id === section) return;
+    if (!(await guard.confirmLeave())) return;
+    setSection(id);
+  };
 
   const loadGroup = async (id) => {
     setSelectedGroupId(id);
@@ -109,6 +117,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
 
   // 使用者「自己點」班別時，窄螢幕（詳情排在清單下方）要自動捲到詳情，否則看起來沒反應。
   const handleSelectGroup = async (id) => {
+    if (id !== selectedGroupId && !(await guard.confirmLeave())) return;
     await loadGroup(id);
     if (typeof window === 'undefined' || !window.matchMedia?.('(max-width: 1023px)').matches) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -256,7 +265,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                     key={s.id}
                     type="button"
                     aria-current={section === s.id ? 'page' : undefined}
-                    onClick={() => setSection(s.id)}
+                    onClick={() => goSection(s.id)}
                     className={`shrink-0 whitespace-nowrap rounded-md px-4 py-1.5 transition-colors ${
                       section === s.id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
@@ -344,6 +353,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 onGroupUpdated={handleGroupUpdated}
                 refreshSubmissions={refreshSubmissions}
                 showToast={showToast}
+                confirm={confirm}
+                guard={guard}
               />
             )}
           </div>
