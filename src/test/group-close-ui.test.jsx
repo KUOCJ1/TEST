@@ -23,7 +23,7 @@ describe('教練端：結案並封存', () => {
     const props = { groups: [group], setGroups: vi.fn(), selectedGroupId: null, onSelectGroup: vi.fn(), onGroupDeleted: vi.fn(), showToast: vi.fn(), confirm, onCompareCohorts: vi.fn() };
     render(<GroupListPanel {...props} />);
     expect(screen.queryByRole('button', { name: /刪除班別/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     const arg = confirm.mock.calls[0][0];
     expect(arg.title).toContain('結案並封存');
@@ -40,7 +40,7 @@ describe('教練端：結案並封存', () => {
     m.groupCloseSummary.mockResolvedValue({ members: 2, submissions: 5, sessions: 1, openInvites: 0, lastClientReportAt: null });
     const confirm = vi.fn().mockResolvedValue(false);
     render(<GroupListPanel groups={[group]} setGroups={vi.fn()} selectedGroupId={null} onSelectGroup={vi.fn()} onGroupDeleted={vi.fn()} onOpenReport={vi.fn()} showToast={vi.fn()} confirm={confirm} onCompareCohorts={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     const arg = confirm.mock.calls[0][0];
     expect(arg.message).toContain('這班還沒有產出過客戶版報告');
@@ -51,7 +51,7 @@ describe('教練端：結案並封存', () => {
     m.groupCloseSummary.mockResolvedValue({ members: 2, submissions: 5, sessions: 1, openInvites: 0, lastClientReportAt: '2026-12-18T05:30:00.000Z' });
     const confirm = vi.fn().mockResolvedValue(false);
     render(<GroupListPanel groups={[group]} setGroups={vi.fn()} selectedGroupId={null} onSelectGroup={vi.fn()} onGroupDeleted={vi.fn()} onOpenReport={vi.fn()} showToast={vi.fn()} confirm={confirm} onCompareCohorts={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(confirm.mock.calls[0][0].message).toContain('這班最後一次產出客戶版報告是 2026/12/18');
     expect(confirm.mock.calls[0][0].message).not.toContain('還沒有產出過');
@@ -62,7 +62,7 @@ describe('教練端：結案並封存', () => {
     const confirm = vi.fn().mockResolvedValue('extra');
     const onOpenReport = vi.fn();
     render(<GroupListPanel groups={[group]} setGroups={vi.fn()} selectedGroupId={null} onSelectGroup={vi.fn()} onGroupDeleted={vi.fn()} onOpenReport={onOpenReport} showToast={vi.fn()} confirm={confirm} onCompareCohorts={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(onOpenReport).toHaveBeenCalledWith('g1'));
     expect(m.closeGroup).not.toHaveBeenCalled();
   });
@@ -71,7 +71,7 @@ describe('教練端：結案並封存', () => {
     m.groupCloseSummary.mockResolvedValue({ members: 0, submissions: 0, sessions: 0, openInvites: 0 });
     const confirm = vi.fn().mockResolvedValue(false);
     render(<GroupListPanel groups={[group]} setGroups={vi.fn()} selectedGroupId={null} onSelectGroup={vi.fn()} onGroupDeleted={vi.fn()} showToast={vi.fn()} confirm={confirm} onCompareCohorts={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(confirm.mock.calls[0][0].extraAction).toBeUndefined();
   });
@@ -80,7 +80,7 @@ describe('教練端：結案並封存', () => {
     m.groupCloseSummary.mockResolvedValue({ members: 0, submissions: 0, sessions: 0, openInvites: 0 });
     const confirm = vi.fn().mockResolvedValue(false);
     render(<GroupListPanel groups={[group]} setGroups={vi.fn()} selectedGroupId={null} onSelectGroup={vi.fn()} onGroupDeleted={vi.fn()} showToast={vi.fn()} confirm={confirm} onCompareCohorts={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '結案並封存' }));
+    fireEvent.click(screen.getByRole('button', { name: /結案並封存/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(m.closeGroup).not.toHaveBeenCalled();
   });

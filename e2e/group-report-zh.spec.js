@@ -61,6 +61,15 @@ test('客戶版班級報告：構面名稱是中文、敘事與摘要頁的重�
   await portal.getByText('班級整體落點總覽').scrollIntoViewIfNeeded();
   await shot('c1-overview');
   const radarLabels = await portal.locator('svg text').allTextContents();
+  // 客戶版總覽的雷達圖：構面名與百分比在 A4 列印上不小於 10pt（＝13.33px）。實際字級＝標籤字級 × 圖的縮放比（顯示寬 ÷ viewBox 寬）。
+  const radar = portal.locator('svg[role="img"]').first();
+  const eff = await radar.evaluate((svg) => {
+    const [, , vbw] = svg.getAttribute('viewBox').split(' ').map(Number);
+    const scale = svg.getBoundingClientRect().width / vbw;
+    return { scale, fonts: [...svg.querySelectorAll('text')].map((t) => Number(t.getAttribute('font-size')) * scale) };
+  });
+  expect(eff.fonts.length).toBeGreaterThan(0);
+  for (const f of eff.fonts) expect(f, `雷達圖標籤實際字級 ${f.toFixed(1)}px（縮放 ${eff.scale.toFixed(2)}）應 ≥ 13.33px（10pt）`).toBeGreaterThanOrEqual(13.33);
   expect(radarLabels.join('|')).toContain('溝通力');
   expect(radarLabels.join('|')).not.toMatch(/Communication|Task Management|Leadership Impact/);
   expect(pageText).toContain('構面英文名稱對照：');

@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { getAssessment, REGISTRY } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
-import { formatDay } from '../utils/format';
+import { closeGroupFlow } from './closeGroupFlow';
 
 // 左側「班別列表」欄位：班別清單 + 建立班別表單。從 GroupWorkspace 拆出
 // （Sprint 5.6）——建立/刪除班別的狀態與邏輯只有這裡用得到，獨立成元件後
@@ -93,35 +93,13 @@ export default function GroupListPanel({
     }
   };
 
-  // 結案並封存（取代「刪除班別」）：資料全部保留，班級變唯讀。確認視窗先列出會受影響的數量。
-  const handleDeleteGroup = async (id) => {
+  // 結案並封存（取代「刪除班別」）：資料全部保留，班級變唯讀。流程與確認視窗在 closeGroupFlow.js（四個入口共用）。
+  const handleDeleteGroup = (id) => {
     setError('');
-    let line = '';
-    let reportLine = '';
-    try {
-      const s = await api.groupCloseSummary(id);
-      line = `這個班有 ${s.members} 位成員、${s.submissions} 筆作答、${s.sessions} 場會談、${s.openInvites} 筆未完成的邀請。`;
-      // 封存後不能再產報告，所以結案前先讓教練看到「客戶版報告最後是哪一天產的」（C2）。
-      reportLine = s.lastClientReportAt
-        ? `這班最後一次產出客戶版報告是 ${formatDay(s.lastClientReportAt)}（以按下列印／存為 PDF 為準）。`
-        : '這班還沒有產出過客戶版報告。';
-    } catch { /* 摘要失敗不擋結案，只是少一行說明 */ }
-    const picked = await confirm({
-      title: '結案並封存這個班？',
-      message: `${line}${reportLine ? ` ${reportLine}` : ''} 封存後資料全部保留，但班級變成唯讀：不能再產出報告、匯出資料或寄信，報到 QR 與邀請連結失效，教練後台也不再列出。要還原請聯絡管理員。請先確認客戶要的最後一份報告已經產出。`,
-      confirmLabel: '結案並封存',
-      extraAction: onOpenReport ? { label: '先產報告' } : undefined,
+    return closeGroupFlow(id, {
+      confirm, showToast, onOpenReport, onError: setError,
+      onClosed: (gid) => { setGroups((prev) => prev.filter((g) => g.id !== gid)); onGroupDeleted(gid); },
     });
-    if (picked === 'extra') { onOpenReport(id); return; }
-    if (!picked) return;
-    try {
-      await api.closeGroup(id);
-      setGroups((prev) => prev.filter((g) => g.id !== id));
-      onGroupDeleted(id);
-      showToast('已結案並封存，資料保留');
-    } catch (e) {
-      setError(e.message || '結案失敗');
-    }
   };
 
   return (
@@ -328,10 +306,13 @@ export default function GroupListPanel({
                   <PhaseBadge phase={g.phase} />
                 </div>
               </div>
+              {/* 以前只有一個沒有文字的灰色小圖示，沒人找得到：加上「結案」字樣與說明，aria-label 帶班名（讀屏才分得出是哪一班）。 */}
               <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteGroup(g.id); }}
-                aria-label="結案並封存"
-                className="shrink-0 rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500">
-                <Archive className="h-4 w-4" />
+                aria-label={`結案並封存 ${g.name}`}
+                title="結案並封存：資料全部保留，班級變唯讀，不能再產報告或寄信"
+                className="flex shrink-0 flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-ink-700">
+                <Archive className="h-4 w-4" aria-hidden="true" />
+                <span className="text-xs font-semibold" aria-hidden="true">結案</span>
               </button>
             </div>
           </div>

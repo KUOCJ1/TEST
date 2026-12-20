@@ -1,5 +1,6 @@
 import { Fragment, useId } from 'react';
 import { dimLabel, englishAlias } from '../utils/dimensionLabel.js';
+import { PRINT_LABEL_FONT, printPadX } from '../utils/radarPrint.js';
 
 /**
  * 純 SVG 六角雷達圖，無第三方相依。
@@ -10,10 +11,12 @@ import { dimLabel, englishAlias } from '../utils/dimensionLabel.js';
  * @param {Array<{id,label,color,values:Array<{id,percent}>}>} [extraSeries] 其他數列（如主管／同儕／部屬各一條實線），圖例請自行放在圖外
  * @param {boolean} [presentation] 投影／課堂用：友善版的標示方式，畫布最大 420
  * @param {boolean} [zhLabels] 列印版也一律用中文構面名（題庫副標是英文時改用中文名稱；客戶版班級報告用）。
+ * @param {boolean} [printLabels] A4 列印用：標籤字級 14px（約 10.5pt），留白依最長的中文名稱計算，viewBox 寬度＝實際顯示寬度（縮放 1:1）；
+ *   呼叫端的欄寬要不小於這個寬度（見 utils/radarPrint.js 的 printRadarWidth），列印出來的字才不會被縮到看不清楚。客戶版班級報告總覽用。
  * @param {boolean} [friendly] 螢幕（手機）友善版：標籤優先用中文、較小的左右留白、較大的字。列印報告不要開，
  *   維持原本的版面。
  */
-export default function RadarChart({ dimensions, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, zhLabels = false, presentation = false, extraSeries = null }) {
+export default function RadarChart({ dimensions, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, zhLabels = false, printLabels = false, presentation = false, extraSeries = null }) {
   // presentation：投影／課堂用——沿用友善版的標示方式（百分比大字＋圖例），但畫布可以放大到 420。
   const friendly = friendlyProp || presentation;
   // 手機友善版：畫布縮小、標籤留白加寬、字放大——viewBox 縮到約 360px 寬時，標籤實際字級才會有 14px 左右。
@@ -22,16 +25,16 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
   const cx = size / 2;
   const cy = size / 2;
   const radius = size * 0.36;
-  const labelRadius = radius + (friendly ? 22 : 26);
+  const labelRadius = radius + (friendly ? 22 : printLabels ? 20 : 26);
   const n = dimensions.length;
   const rings = [0.25, 0.5, 0.75, 1];
   // 標籤（如 "Succession Readiness"）以 start/end 錨點向外延伸，
   // 這段寬度不在畫布邊界內，需另外留白避免被 SVG 邊界裁切。
   // 手機友善版：圖上只標「百分比」（大字），構面名稱改放圖下方的圖例（HTML 文字，可換行、字級正常）。
-  const padX = friendly ? (presentation ? 64 : 52) : 130;
-  const labelFont = friendly ? (presentation ? 26 : 24) : 11;
+  const labelFont = friendly ? (presentation ? 26 : 24) : printLabels ? PRINT_LABEL_FONT : 11;
+  const padX = friendly ? (presentation ? 64 : 52) : printLabels ? printPadX(dimensions) : 130;
   // 英文構面名稱（如 Communication）又長又不直覺：友善版改用中文名稱；本來就是中文副標的維持原樣。
-  const zh = friendly || zhLabels;
+  const zh = friendly || zhLabels || printLabels;
   const labelOf = (d) => (zh ? dimLabel(d) : d.subtitle);
   const padY = 40;
   const viewBox = `${-padX} ${-padY} ${size + padX * 2} ${size + padY * 2}`;

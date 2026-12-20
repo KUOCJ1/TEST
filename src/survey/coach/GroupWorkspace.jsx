@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, Copy, Presentation } from 'lucide-react';
+import { FileText, Copy, Presentation, Archive } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
@@ -12,6 +12,7 @@ import CompassGroupReport from './CompassGroupReport.jsx';
 import BatchPrintableReport from '../components/BatchPrintableReport';
 import GroupPrintableReport from '../components/GroupPrintableReport';
 import GroupListPanel from './GroupListPanel';
+import { closeGroupFlow } from './closeGroupFlow';
 import GroupOverviewSection from './GroupOverviewSection';
 import ClassroomMode from './ClassroomMode';
 import CoachingSessionsSection from './CoachingSessionsSection';
@@ -39,7 +40,7 @@ const SECTIONS = [
 const DIAGNOSIS_SECTION = { id: 'diagnosis', label: '組織診斷' };
 
 // 選中班別的標題列（Sprint 11）：以前右側直接是「總覽／成員與設定」分頁，看不出現在看的是哪個班。
-function GroupHeader({ group, memberCount }) {
+function GroupHeader({ group, memberCount, onClose }) {
   const assessmentName = getAssessment(group.assessmentId)?.NAME ?? group.assessmentId;
   const range = group.startDate
     ? `${formatDay(group.startDate)} – ${group.endDate ? formatDay(group.endDate) : '未設定截止日'}`
@@ -50,6 +51,10 @@ function GroupHeader({ group, memberCount }) {
         <h3 className="text-xl font-bold text-slate-900">{group.name}</h3>
         <PhaseBadge phase={group.phase} />
         {group.templateId && <span className="chip bg-ink-700 text-white" title="這個班使用專案範本，評量已鎖定">專案範本・評量已鎖定</span>}
+        {/* 結案入口放在班級自己的標題列：手機與平板的班級列表是下拉選單、看不到卡片上的入口（Sprint C 驗收）。 */}
+        <button type="button" onClick={onClose} className="btn-secondary btn-sm ml-auto whitespace-nowrap" title="結案並封存：資料全部保留，班級變唯讀，不能再產報告或寄信" aria-label={`結案並封存 ${group.name}`}>
+          <Archive className="h-3.5 w-3.5" aria-hidden="true" /> 結案並封存
+        </button>
       </div>
       <p className="mt-1 text-sm text-slate-500">
         {group.companyName && <>{group.companyName} · </>}{assessmentName} · {memberCount} 人 · {range}
@@ -59,7 +64,7 @@ function GroupHeader({ group, memberCount }) {
 }
 
 // initialGroupId：工作台（Sprint 29）點「進入班級」時，父層用 key 重新掛載並指定要選的班。
-export default function GroupWorkspace({ users, currentUserId, initialGroupId = null }) {
+export default function GroupWorkspace({ users, currentUserId, initialGroupId = null, initialOpenReport = false }) {
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [groupDetail, setGroupDetail] = useState(null);
@@ -109,11 +114,17 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
         if (!active) return;
         setGroups(list);
         const pick = list.find((g) => g.id === initialGroupId) ?? pickDefaultGroup(list, wb);
-        if (pick) loadGroup(pick.id);
+        if (pick) {
+          loadGroup(pick.id).then(() => {
+            if (!initialOpenReport || pick.id !== initialGroupId) return;
+            if (getAssessment(pick.assessmentId)?.REPORT === 'compass') showToast('請在「總覽」按「列印報告」產出班級組織診斷，產出後再回來結案');
+            else setShowGroupReport(true);
+          });
+        }
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [initialGroupId]);
+  }, [initialGroupId, initialOpenReport, showToast]); // showToast 是穩定的（useCallback）；initialOpenReport 每次掛載固定
 
   // 使用者「自己點」班別時，窄螢幕（詳情排在清單下方）要自動捲到詳情，否則看起來沒反應。
   const handleSelectGroup = async (id) => {
@@ -137,6 +148,14 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
     }
     setShowGroupReport(true);
   };
+
+  // 結案並封存（班級標題列的按鈕）：和班別列表、工作台同一個流程與確認視窗（closeGroupFlow.js）。
+  const handleCloseGroup = (id) => closeGroupFlow(id, {
+    confirm, showToast,
+    onError: setError,
+    onOpenReport: handleOpenReport,
+    onClosed: (gid) => { setGroups((prev) => prev.filter((g) => g.id !== gid)); handleGroupDeleted(gid); },
+  });
 
   const handleGroupUpdated = (updated) => {
     setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
@@ -271,7 +290,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           </div>
         ) : (
           <div>
-            <GroupHeader group={groupDetail.group} memberCount={groupDetail.members.length} />
+            <GroupHeader group={groupDetail.group} memberCount={groupDetail.members.length} onClose={() => handleCloseGroup(groupDetail.group.id)} />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               {/* 分頁標籤不換行（手機上「成員與設定」以前被切成三行）；放不下時整列可左右滑動。 */}
               <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold">

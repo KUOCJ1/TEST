@@ -19,7 +19,7 @@ function Chip({ label, n, action, unit = '人' }) {
   );
 }
 
-export default function CoachWorkbench({ onOpenGroup }) {
+export default function CoachWorkbench({ onOpenGroup, onCloseGroup = null }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState('');
   const showToast = useToast();
@@ -85,11 +85,19 @@ export default function CoachWorkbench({ onOpenGroup }) {
         <div role="note" className="mt-3 rounded-lg bg-white/70 px-3 py-3 text-sm text-slate-700">
           <p className="font-semibold text-slate-800">可以結案了</p>
           <p className="mt-0.5 text-xs text-slate-500">這些班截止日已過 30 天、而且沒有待辦。結案會封存（資料保留，不能再產報告或寄信），請先確認最後一份報告已產出；不會自動封存。</p>
+          {/* 手機：班名在上、按鈕在下（班名很長時按鈕不會被擠出畫面）；sm 以上同一列、按鈕靠右。 */}
           <ul className="mt-2 space-y-1.5">
             {data.closable.map((g) => (
-              <li key={g.id} className="flex items-center justify-between gap-2">
-                <span>{g.name}{g.companyName ? `（${g.companyName}）` : ''}<span className="ml-2 text-xs text-slate-400">截止 {g.endedDaysAgo} 天</span></span>
-                <button type="button" className="btn-ghost btn-sm shrink-0" onClick={() => onOpenGroup(g.id)}>去看</button>
+              <li key={g.id} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                <span className="min-w-0 break-words">{g.name}{g.companyName ? `（${g.companyName}）` : ''}<span className="ml-2 text-xs text-slate-400">截止 {g.endedDaysAgo} 天</span></span>
+                <span className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => onOpenGroup(g.id)} aria-label={`去看 ${g.name}`}>去看</button>
+                  {onCloseGroup && (
+                    <button type="button" className="btn-secondary btn-sm whitespace-nowrap" onClick={() => onCloseGroup(g.id)} aria-label={`結案並封存 ${g.name}`}>
+                      結案並封存
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -102,11 +110,14 @@ export default function CoachWorkbench({ onOpenGroup }) {
   // 手機：預設收合（第一屏留給班級名稱與完成率），標題顯示待辦總數。
   if (!mobile) return body;
   const total = withTodo.reduce((n, x) => n + todoTotal(x), 0);
+  // 標題列也要提到「可以結案」的班，不然收合時看起來像「沒有待辦」，教練不會點開來找結案入口。
+  const closableN = (data.closable ?? []).length;
+  const summaryText = [total > 0 && `${total} 項待辦`, closableN > 0 && `${closableN} 個班可結案`].filter(Boolean).join('・') || '沒有待辦';
   return (
     <details className="mb-4 rounded-xl border border-brass-200 bg-brass-50">
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-ink-700">
         <span>今天要做什麼</span>
-        <span className="text-xs font-medium text-slate-500">{total > 0 ? `${total} 項待辦` : '沒有待辦'}</span>
+        <span className="text-xs font-medium text-slate-500">{summaryText}</span>
       </summary>
       {body}
     </details>

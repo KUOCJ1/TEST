@@ -11,6 +11,7 @@ import { dimLabel, englishAlias } from '../utils/dimensionLabel';
 import { useIsMobile } from '../hooks/useIsMobile.js';
 import { GroupReadView } from './MobileReportViews.jsx';
 import RadarChart from './RadarChart';
+import { printRadarWidth } from '../utils/radarPrint.js';
 import { getAssessment } from '../data/assessments/index.js';
 import { aggregateStats, latestPerUser } from '../utils/analytics';
 import { buildGroupNarrative, buildOverallSummary } from '../utils/narrative';
@@ -169,10 +170,11 @@ function OverviewPage({ group, stats, date }) {
       <PageMeta groupName={group.name} section="班級總覽" date={date} />
       <SectionTitle sub="全班平均構面雷達圖與落點等級分佈">班級整體落點總覽</SectionTitle>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 32, alignItems: 'start', marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `${printRadarWidth(stats.dimensionAverages)}px 1fr`, gap: 24, alignItems: 'start', marginBottom: 24 }}>
         <div>
           <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8, textAlign: 'center' }}>全班平均雷達圖</div>
-          <RadarChart dimensions={stats.dimensionAverages} size={260} zhLabels />
+          {/* A4 列印：標籤 14px（約 10.5pt）、1:1 顯示，構面名與百分比不小於 10pt。 */}
+          <RadarChart dimensions={stats.dimensionAverages} size={180} printLabels />
         </div>
         <div>
           <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>構面平均達成率</div>

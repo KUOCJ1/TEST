@@ -7,13 +7,27 @@ import MultiRaterTab from './MultiRaterTab';
 import OnboardingBanner from '../components/OnboardingBanner';
 import { showCoachOnboarding } from '../utils/onboarding';
 import LoadingState from '../components/LoadingState';
+import { useConfirm } from '../components/useConfirm';
+import { useToast } from '../components/useToast';
+import { closeGroupFlow } from './closeGroupFlow';
 
 export default function CoachDashboard() {
   const { user } = useAuth();
   const [tab, setTab] = useState('group');
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
-  const [openRequest, setOpenRequest] = useState(null); // 工作台點「進入班級」：{ id, n }
+  const [openRequest, setOpenRequest] = useState(null); // 工作台點「進入班級」：{ id, n, report? }
+  const [workbenchKey, setWorkbenchKey] = useState(0);
+  const confirm = useConfirm();
+  const showToast = useToast();
+  // 工作台「可以結案了」每一列的「結案並封存」：和班別列表、標題列同一個流程與確認視窗。
+  // 結案成功後重新載入工作台與班級區（班級清單才不會還留著剛封存的班）；「先產報告」直接進該班並開報告。
+  const closeFromWorkbench = (id) => closeGroupFlow(id, {
+    confirm, showToast,
+    onError: (msg) => showToast(msg, 'error'),
+    onOpenReport: (gid) => setOpenRequest({ id: gid, n: Date.now(), report: true }),
+    onClosed: () => { setOpenRequest({ id: null, n: Date.now() }); setWorkbenchKey((k) => k + 1); },
+  });
 
   useEffect(() => {
     api.coachOverview()
@@ -59,8 +73,8 @@ export default function CoachDashboard() {
       <div className="sm:rounded-2xl sm:bg-white sm:px-7 sm:py-6 sm:shadow-lg sm:shadow-slate-200/60">
         {tab === 'group' && (
           <>
-            <CoachWorkbench onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} />
-            <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} />
+            <CoachWorkbench key={workbenchKey} onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} onCloseGroup={closeFromWorkbench} />
+            <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} initialOpenReport={Boolean(openRequest?.report)} />
           </>
         )}
         {tab === 'multirater' && (
