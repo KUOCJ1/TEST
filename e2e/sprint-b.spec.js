@@ -1,3 +1,4 @@
+/* global process */
 import { test, expect, request as pwRequest } from '@playwright/test';
 
 // Sprint B 驗收：沒有權限的說明頁、平板寬度導覽不截字、成員與設定的子分頁與客戶名單、新手引導。
