@@ -1,6 +1,6 @@
-# AI 營運員 API：設計說明（E1，待 CJ哥 確認）
+# AI 營運員 API
 
-> 狀態：**設計稿，尚未寫任何程式**。CJ哥 回覆「確認」後才做 E2 以後。
+> 狀態：**已實作（E2–E6）**，設計於 2026-12-20 經 CJ哥 確認（第 8 節的六點都照預設）。第 9 節起是操作說明。
 > 前提：repo 是公開的。設計假設攻擊者看得到全部原始碼與端點清單，安全只靠三件事：**金鑰強度**、**伺服器端強制檢查**、**人工核准**。「別人不知道端點在哪」不算防護。
 
 ## 1. 要解決什麼、不解決什麼
@@ -35,7 +35,7 @@ CJ哥 一人營運，想讓 Claude 透過 API 代管建班、設定、名單與�
 說明：
 - 附錄左邊是**現有端點**，右邊是營運員等級與對應的**新營運員端點**。A、B 級是新寫的窄介面，不是現有端點直接開放。
 - 「C 不開放」代表沒有任何營運員端點；萬一程式漏寫，E3 的測試會列舉所有 routes，營運員端點沒宣告等級就失敗，預設拒絕。
-- 已封存班級的寫入一律 409（沿用 `GROUP_ARCHIVED`）；L9D 與 70 題屬 `RETIRED_ASSESSMENT_IDS`，營運員開關評測模組時一律 409，不能上架。
+- 已封存班級的寫入一律 409（沿用 `GROUP_ARCHIVED`）；L9D 與 70 題屬 `RETIRED_ASSESSMENT_IDS`，營運員要上架這類題庫時一律 403（`ASSESSMENT_RETIRED`），不能上架。
 
 ## 4. 金鑰格式與儲存
 
@@ -67,7 +67,7 @@ Claude 呼叫 B 級端點
 - 營運員**不新增蒐集任何個資**，也不讀個人層級資料，所以不需要為「蒐集」升版。
 - 但政策第一次出現「自動化工具協助營運」的描述，建議加一句：「平台營運得由受委託之自動化工具在受限權限下協助，所有操作皆留稽核紀錄。」版本號遞增，改動處記入 `docs/POLICY_CHANGES_2026-12.md`，標示**須請律師審閱**（E6 處理）。
 
-## 8. 請 CJ哥 確認的事（回覆「確認」或直接改）
+## 8. 確認結果（2026-12-20：全部照預設）
 
 1. **等級分類**（第 3 節與附錄）是否同意？特別是：「重新產生邀請連結」放 A（只回連結、不寄信）；「重設 AI 成熟度設定」放 B。
 2. **金鑰怎麼交給 Claude**：我建議用環境的「網路機密」（Claude Code 的 request_credential 表單輸入，明文只在你輸入時出現、Claude 看不到），主機名稱 `assess.rong-rise.com`。不放 `.env`、不貼對話。
@@ -75,6 +75,66 @@ Claude 呼叫 B 級端點
 4. **匯出格式**：班級報告彙總與名單先給 JSON；要 CSV 的話 E3 再加。
 5. **「學員換班」的範圍**：目前只做「把學員加入或移出某班」，不含合併帳號、不含刪資料。
 6. **速率限制數字**照你指定（每把每分鐘 60 次、寫入類 20 次；失敗 10 次／10 分鐘／IP）。
+
+## 9. 開啟與交付金鑰（一次性設定）
+
+1. **VPS 的 `.env`** 設定 `AI_OPERATOR_ENABLED=true`（`bash deploy/deploy.sh` 之後重啟服務；沒設或設成其他值＝關閉，所有營運員端點回 404）。選填 `AI_OPERATOR_ALLOWED_IPS=1.2.3.4,5.6.7.8`（空白＝不限制）。
+2. 管理員帳號先啟用**兩步驟驗證**（個人設定）。沒啟用時，後台不會顯示產生金鑰的表單。
+3. 管理後台 →「帳號與安全」→「AI 營運員」→ 填名稱、有效天數（預設 90、最長 180）、驗證 App 的 6 位數驗證碼 → 產生。
+4. 金鑰**只顯示一次**。交給 Claude 的方式：用 Claude Code 環境的「網路機密」表單（主機名稱 `assess.rong-rise.com`，標頭 `Authorization`、前綴 `Bearer`），明文只在你輸入時出現。**不要**貼進對話、`.env`、文件或程式碼。
+5. 同時有效最多 3 把；到期前 14 天管理員工作台會提醒。
+
+## 10. 端點與範例
+
+所有營運員端點都在 `/api/operator`，**只認** `Authorization: Bearer aiop_…`，不讀 cookie；請求本文只能含該端點宣告的欄位，其他欄位回 400 `UNKNOWN_FIELD`。寫入類請求可帶 `Idempotency-Key`（24 小時內同一個 key 只執行一次）。
+
+**A 級（直接執行）**
+
+| 方法與路徑 | 用途 | 請求欄位 |
+|---|---|---|
+| `GET /status` | 版本、依賴與 AI 服務狀態（不含金鑰） | — |
+| `POST /status/ai-test` | 送一則最短的訊息測 AI 服務 | — |
+| `GET /groups`、`GET /groups/:id` | 進行中班級列表與單班摘要（不含成員 id、Email、報到碼） | — |
+| `GET /groups/:id/report` | 班級報告彙總：只有受測者 ≥ 3 人才給分數，排除管理員、教練與測試資料 | — |
+| `POST /groups` | 建立班級 | `coachId`、`name`、`companyName`、`templateId`、`eventDate`、`targetHeadcount`、`assessmentId` |
+| `PATCH /groups/:id` | 改名稱、公司、起訖日、階段 | `name`、`companyName`、`startDate`、`endDate`、`stages` |
+| `POST /groups/:id/stages/apply-template` | 依專案範本與上課日重新帶入階段 | `eventDate` |
+| `POST`／`DELETE /groups/:id/join-code` | 產生或停用報到碼 | — |
+| `POST /groups/:id/member-invites/:inviteId/regenerate` | 重新產生邀請連結（只回連結，不寄信） | — |
+| `PATCH /assessments/:id/enabled` | 開關評測模組（下架題庫一律 403） | `enabled`（布林） |
+| `PUT /company-maturity/config` | 改企業 AI 成熟度設定 | `settings` |
+
+**B 級（回 202，等管理員核准才執行）**
+
+| 方法與路徑 | 用途 | 請求欄位 |
+|---|---|---|
+| `POST /groups/:id/members` | 學員加入或移出某班 | `add`、`remove`（學員 id 陣列，各最多 50） |
+| `POST /users/:id/disable` | 停用帳號 | — |
+| `POST /groups/:id/close` | 結案並封存班級 | — |
+| `POST /assessments/:id/content/publish` | 發佈題目文字覆寫 | — |
+| `POST /groups/:id/notify` | 寄催交、目標提醒、評分者提醒或成員邀請 | `type` |
+| `POST /company-maturity/config/reset` | 重設企業 AI 成熟度設定 | — |
+
+範例（不含任何真實金鑰）：
+
+```bash
+# A 級：查班級
+curl -s https://assess.rong-rise.com/api/operator/groups -H "Authorization: Bearer $AIOP_KEY"
+# B 級：回 202 與 approvalId，管理員在後台核准後才會執行
+curl -s -X POST https://assess.rong-rise.com/api/operator/groups/GROUP_ID/close -H "Authorization: Bearer $AIOP_KEY"
+# → 202 {"approvalId":"…","status":"pending","summary":"…","expiresAt":"…","message":"已送出，等待管理員在後台核准後才會執行"}
+```
+
+**C 級（不開放）**：修改分數或作答、刪除帳號或資料、個人 360° 與班級原始作答、企業成熟度的一致性旗標／承受度燈號／追問、上架 L9D 或 70 題、修改隱私權政策、管理金鑰本身、身分還原、解除封存、批次匯入。這些路徑回 403，沒有任何對應的營運員端點。
+
+**常見回應碼**：401 金鑰無效、過期或已撤銷；403 等級不開放、IP 不在白名單或題庫已下架；404 總開關關閉；409 班級已封存；429 超過速率限制（每把金鑰每分鐘 60 次、寫入類 20 次；同一 IP 10 分鐘內驗證失敗 10 次）。
+
+## 11. 金鑰外洩、到期與撤銷
+
+- **懷疑外洩**：後台「AI 營運員」→ 金鑰旁按「撤銷」，立即失效（每次請求都查資料庫，不快取）。接著到「稽核紀錄」→ 操作者選「AI 營運員」，看那把金鑰最近做過什麼；待核准清單裡不認得的請求按「拒絕」。
+- **急停**：VPS 上把 `AI_OPERATOR_ENABLED` 改成 `false`（或刪掉）並重啟服務，所有營運員端點立即回 404；後台的核准功能不受影響。
+- **到期**：到期後那把金鑰回 401。產生新的，再用網路機密表單更新；舊的紀錄保留 90 天供稽核，之後定期清理刪除。
+- **日誌與倉庫**：日誌與錯誤回報不記 Authorization 標頭（有測試驗證）；CI 的機密掃描（`npm run scan:secrets`）看到 `aiop_` 金鑰格式就失敗。倉庫是公開的，金鑰絕不能進任何檔案。
 
 ## 附錄：現有 184 條路由的盤點
 

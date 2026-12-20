@@ -64,6 +64,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **日期輸入** 用 `utils/format.js` 的 `toDateInputValue`，不用 `toISOString().slice(0, 10)`（台灣會少一天）
 - **題庫文字可後台覆寫**：不要在模組載入時快取題庫文字（`src/survey/data/assessments/overrides.js`）；改題庫結構先升 `ITEM_VERSION`，再 `node scripts/print-fingerprints.mjs` 更新指紋；**後台線上改過文字之後，要用「題庫內容 → 匯出目前生效文字（Excel）」對照（標「已修改」的列），並把改動同步回題庫 Excel 與程式碼**，不要讓三邊分岔（事實來源是題庫 Excel 與程式碼，線上覆寫只是暫時的文字層；`admin/contentExport.js`）
 - **稽核**：新增敏感操作要呼叫 `auditLog(req, action, extra)`（`server/src/lib/helpers.js`）
+- **AI 營運員**（`/api/operator/*`，`docs/AI_OPERATOR_API.md`）：只認 `aiop_` Bearer 金鑰、不讀 cookie；既有端點遇到 `aiop_` 一律 401。新增營運員端點必須用 `def()` 宣告等級（A 直接做、B 走核准、C 不開放），沒宣告預設 403（`ai-operator-access.test.js` 會列舉檢查）；回應只給彙總、過 `MIN_GROUP`。**金鑰與任何秘密絕不進 repo、日誌、文件或測試快照**（CI 有 `npm run scan:secrets`）
 - **generated 檔勿手改**：`src/survey/data/assessments/compass-items.generated.js`（`scripts/build-compass-config.mjs`）、`server/src/lib/companyMaturitySeed.js`（`scripts/build-company-maturity-seed.py`）；題庫文字以 `docs/企業AI成熟度評測題庫_v1.xlsx` 為準，要改先回報
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
