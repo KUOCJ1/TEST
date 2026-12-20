@@ -242,9 +242,15 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   const qr = page.getByRole('heading', { name: '報到 QR Code' });
   await expect(qr).toBeVisible();
   const tl = await page.getByRole('heading', { name: '報到 QR Code' }).boundingBox();
-  const timeline = await page.getByRole('heading', { name: '施測時間軸' }).boundingBox();
-  expect(tl.y, 'QR Code 應該排在「施測時間軸」上面').toBeLessThan(timeline.y);
   expect(tl.y, 'QR Code 應該在第一屏內').toBeLessThan(500);
+  // B2：施測時間軸在另一個子分頁，預設不占位置；切過去才看得到
+  await expect(page.getByRole('heading', { name: '施測時間軸' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '報到與名單' })).toHaveAttribute('aria-current', 'page');
+  for (const name of ['報到與名單', '施測與提醒', '評量設定']) await expectMinHeight(page.getByRole('button', { name }), `子分頁 ${name}`);
+  await page.getByRole('button', { name: '施測與提醒' }).click();
+  await expect(page.getByRole('heading', { name: '施測時間軸' })).toBeVisible();
+  await page.getByRole('button', { name: '報到與名單' }).click();
+  await expect(qr).toBeVisible();
   await expectMinHeight(page.getByRole('button', { name: /複製連結/ }), '複製連結');
   await expectMinHeight(page.getByRole('button', { name: /^重新產生/ }), '重新產生');
   await page.getByRole('button', { name: /全螢幕投影/ }).click();
