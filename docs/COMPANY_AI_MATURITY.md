@@ -28,6 +28,7 @@
 - 受測者：`GET /api/company-maturity/{config,me,results/:id}`、`PUT /draft`、`POST /submit`、`POST /notice`。報告只含受測者版欄位；預約按鈕只在 N6 同意時帶 `CAMPAIGN_BOOKING_URL`。
 - 管理員：`/api/admin/company-maturity/{responses,contacts,responses/:id,config}`。教練與受測者一律 403。檢視預備單與修改設定都寫稽核紀錄。
 - 保存：已送出 2 年、草稿 90 天沒更新即刪（`lib/retention.js`）；列入帳號刪除（搬移與取消）與下載資料（只含受測者自己填的內容，不含預備單）。
+- **面談紀錄（C3-3）**：集合 `companyMeetingNotes`（`responseId`、`meetingDate`、`notes` ≤4,000 字、`nextFocus` ≤500 字、`authorId`），只走 `/api/admin/company-maturity/responses/:id/meetings`（GET／POST）與 `/meetings/:mid`（PATCH／DELETE），整個 router 要求 `requireAdmin`；受測者與教練一律 403。紀錄**不在下載資料內**、不給 AI 小幫手、預備單列印時不印出。連動：管理員刪作答、帳號刪除（`requestDeletion` 搬進 `deletionHold`、`cancelDeletion` 搬回、`purgeUser` 保險再清一次）、到期清理（`sweepStaleRecords` 清掉沒有作答的紀錄）都會一起處理。稽核（`companyMaturity.meetingCreate／Update／Delete`）只記作答 id、紀錄 id 與改了哪些欄位，不記內容。預備單最上方顯示上次留下的「下次焦點」。欄位規則與教練會談筆記共用（`lib/meetingNotes.js`、前端 `MeetingNotesFields`）。
 
 ## 驗收對照（自動測試）
 

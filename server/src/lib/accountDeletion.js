@@ -28,6 +28,8 @@ export function requestDeletion(db, user, now = Date.now()) {
   for (const g of db.data.groups ?? []) {
     if ((g.memberIds ?? []).includes(id)) g.memberIds = g.memberIds.filter((m) => m !== id);
   }
+  // 本人的企業作答 id（要在 take 之前算好）：顧問掛在這些作答底下的面談紀錄要跟著走。
+  const companyResponseIds = new Set((db.data.companyMaturityResponses ?? []).filter((r) => r.userId === id).map((r) => r.id));
   user.deletionHold = {
     groupIds,
     // 本人的自評（含課後問卷）、別人對本人的評分：都是「本人的報告」
@@ -46,6 +48,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     pulseResponses: take('pulseResponses', (r) => r.rateeId === id),
     // 企業 AI 成熟度評測：本人的作答（草稿與已送出）。取消刪除時搬回，到期隨帳號永久刪除。
     companyMaturityResponses: take('companyMaturityResponses', (r) => r.userId === id),
+    // 顧問對這些作答留下的面談紀錄（C3-3）：作答被搬走，紀錄也一起搬走（管理員在寬限期內看不到；取消刪除時一起搬回）。
+    companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
@@ -56,7 +60,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -71,6 +75,11 @@ export function cancelDeletion(db, user) {
 /** 永久刪除一位使用者（已到期）。 */
 export function purgeUser(db, user) {
   const id = user.id;
+  // 企業作答與掛在底下的面談紀錄：正常流程已在申請刪除時搬進 deletionHold、隨帳號一起消失；
+  // 這裡再保險清一次，不管是哪條路徑刪帳號，都不會留下孤兒的面談紀錄。
+  const ownResponseIds = new Set((db.data.companyMaturityResponses ?? []).filter((r) => r.userId === id).map((r) => r.id));
+  db.data.companyMaturityResponses = (db.data.companyMaturityResponses ?? []).filter((r) => r.userId !== id);
+  db.data.companyMeetingNotes = (db.data.companyMeetingNotes ?? []).filter((n) => !ownResponseIds.has(n.responseId));
   // 幫別人做的他評：去識別化保留
   for (const s of db.data.submissions ?? []) {
     if (s.userId === id && !isSelf(s)) {

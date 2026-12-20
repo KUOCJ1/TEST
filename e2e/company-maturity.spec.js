@@ -91,4 +91,34 @@ test('試用帳號走完起步版、拿到報告；一般受測者打管理端 A
   await expect(sheet.getByRole('region', { name: '承受度燈號' })).toBeVisible();
   await expect(sheet.getByRole('region', { name: '建議追問' })).toBeVisible();
   await expect(sheet.getByText('先看報告再說（不主動聯繫）')).toBeVisible();
+
+  // ── C3-3 面談紀錄：管理員在預備單下方寫紀錄 → 重開預備單還在、「上次的下次焦點」顯示在最上面 → 列印時隱藏
+  const records = page.getByRole('region', { name: '面談紀錄' });
+  await expect(records).toContainText('還沒有面談紀錄');
+  await expect(records).toContainText('只有管理員看得到');
+  expect(await records.evaluate((el) => el.className)).toContain('print:hidden');
+  await records.getByRole('button', { name: '新增面談紀錄' }).click();
+  await records.getByLabel('面談筆記').fill('老闆其實擔心的是報價出錯造成客訴');
+  await records.getByLabel('下次焦點').fill('下次先談報價流程由誰負責');
+  await records.getByRole('button', { name: '儲存紀錄' }).click();
+  await expect(records.getByText('老闆其實擔心的是報價出錯造成客訴')).toBeVisible({ timeout: 10000 });
+  await noHScroll(page, '預備單與面談紀錄');
+  await page.getByRole('button', { name: '回清單' }).click();
+  await page.getByRole('button', { name: '預備單' }).first().click();
+  const banner = page.getByRole('region', { name: '上次的下次焦點' });
+  await expect(banner).toContainText('下次先談報價流程由誰負責', { timeout: 10000 });
+  expect(await banner.evaluate((el) => el.className)).toContain('print:hidden');
+
+  // 取得這份作答 id，登出管理員後，受測者本人與教練都讀不到、寫不進面談紀錄
+  const listed = await (await page.request.get('/api/admin/company-maturity/responses?includeTest=1')).json();
+  const respId = listed.responses.find((r) => JSON.stringify(r).includes('陳老闆'))?.id ?? listed.responses[0].id;
+  await logout(page);
+  await login(page, email, 'abcdef12', { fromLanding: false });
+  for (const [method, url] of [['get', `/api/admin/company-maturity/responses/${respId}/meetings`], ['post', `/api/admin/company-maturity/responses/${respId}/meetings`]]) {
+    const res = await page.request[method](url, method === 'post' ? { data: { meetingDate: new Date().toISOString(), notes: '受測者想偷寫' } } : undefined);
+    expect(res.status(), `${method} ${url}`).toBe(403);
+  }
+  const mine = await (await page.request.get('/api/company-maturity/me')).text();
+  expect(mine).not.toContain('報價出錯造成客訴');
+  expect(mine).not.toContain('下次先談報價流程');
 });

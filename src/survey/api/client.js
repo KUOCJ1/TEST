@@ -115,6 +115,11 @@ export const api = {
   adminCompanyMaturityResponses: (includeTest = false) => request(`/admin/company-maturity/responses${includeTest ? '?includeTest=1' : ''}`).then((d) => d.responses ?? []),
   adminCompanyMaturityContacts: (includeTest = false) => request(`/admin/company-maturity/contacts${includeTest ? '?includeTest=1' : ''}`).then((d) => d.contacts ?? []),
   adminCompanyMaturitySheet: (id) => request(`/admin/company-maturity/responses/${encodeURIComponent(id)}`).then((d) => d.sheet),
+  // 面談紀錄（C3-3）：顧問面談後留下的紀錄，掛在企業作答底下，只有管理員
+  adminCompanyMeetings: (responseId) => request(`/admin/company-maturity/responses/${encodeURIComponent(responseId)}/meetings`).then((d) => d.meetings),
+  adminCreateCompanyMeeting: (responseId, body) => request(`/admin/company-maturity/responses/${encodeURIComponent(responseId)}/meetings`, { method: 'POST', body }).then((d) => d.meeting),
+  adminUpdateCompanyMeeting: (meetingId, body) => request(`/admin/company-maturity/meetings/${encodeURIComponent(meetingId)}`, { method: 'PATCH', body }).then((d) => d.meeting),
+  adminDeleteCompanyMeeting: (meetingId) => request(`/admin/company-maturity/meetings/${encodeURIComponent(meetingId)}`, { method: 'DELETE' }),
   adminDeleteCompanyMaturity: (id) => request(`/admin/company-maturity/responses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   adminCompanyMaturityConfig: () => request('/admin/company-maturity/config'),
   adminSaveCompanyMaturityConfig: (settings) => request('/admin/company-maturity/config', { method: 'PUT', body: { settings } }),

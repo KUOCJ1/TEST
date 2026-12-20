@@ -43,6 +43,9 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('campaignLeads', (l) => !old(l.createdAt, CAMPAIGN_LEAD_RETENTION_DAYS));
   prune('companyMaturityResponses', (r) => (r.status === 'draft' ? !old(r.updatedAt ?? r.startedAt, COMPANY_MATURITY_DRAFT_DAYS) : !old(r.submittedAt, COMPANY_MATURITY_RETENTION_DAYS)));
+  // 企業作答被清掉（草稿 90 天、已送出 2 年），掛在底下的面談紀錄跟著清（C3-3），不留孤兒。
+  const liveResponseIds = new Set((db.data.companyMaturityResponses ?? []).map((r) => r.id));
+  prune('companyMeetingNotes', (n) => liveResponseIds.has(n.responseId));
   if (auditRetentionDays > 0) prune('auditLog', (e) => !old(e.ts, auditRetentionDays));
 
   // 封存班級（題庫下架或教練結案）：封存滿 1 年整筆刪除（作答含他評、會談、反思、邀請、班級本身）。

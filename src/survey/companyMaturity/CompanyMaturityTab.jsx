@@ -7,6 +7,8 @@ import { useConfirm } from '../components/useConfirm';
 import { useReportFilename } from '../hooks/useReportFilename';
 import { cleanPart } from '../utils/reportFilename';
 import { contactsToRows } from './companyMaturityRows';
+import MeetingRecords, { NextFocusBanner } from './MeetingRecords';
+import { useToast } from '../components/useToast';
 
 // 管理後台「企業成熟度」：作答名單、顧問聯繫名單、面談預備單、設定、管理者版說明。只有管理員看得到（伺服器也擋）。
 const LIGHT = { red: ['紅燈', 'bg-red-100 text-red-800'], yellow: ['黃燈', 'bg-amber-100 text-amber-800'], green: ['綠燈', 'bg-emerald-100 text-emerald-800'] };
@@ -27,9 +29,12 @@ function Light({ tol }) {
 function PrepSheet({ id, onBack }) {
   const [sheet, setSheet] = useState(null);
   const [error, setError] = useState('');
+  const [meetings, setMeetings] = useState([]); // 面談紀錄（C3-3）；載入失敗不影響預備單本身
+  const showToast = useToast();
   useEffect(() => {
     let alive = true;
     api.adminCompanyMaturitySheet(id).then((s) => alive && setSheet(s)).catch((e) => alive && setError(e.message || '載入失敗'));
+    api.adminCompanyMeetings(id).then((m) => alive && setMeetings(m)).catch(() => {});
     return () => { alive = false; };
   }, [id]);
   const filename = sheet ? ['面談預備單', sheet.respondent.company || sheet.respondent.name, toDateInputValue(new Date(sheet.submittedAt)).replace(/-/g, '')].map(cleanPart).join('_') : '面談預備單';
@@ -43,6 +48,7 @@ function PrepSheet({ id, onBack }) {
         <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold">回清單</button>
         <button type="button" onClick={print} className="btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"><Printer className="h-4 w-4" aria-hidden="true" />列印或存成 PDF</button>
       </div>
+      <NextFocusBanner meetings={meetings} />
       <header className="surface p-4">
         <h2 className="text-lg font-bold text-slate-900">面談預備單：{r.company || '（未填公司）'}</h2>
         <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
@@ -104,6 +110,7 @@ function PrepSheet({ id, onBack }) {
           </ol>
         )}
       </section>
+      <MeetingRecords responseId={id} meetings={meetings} onChange={setMeetings} showToast={showToast} />
     </article>
   );
 }

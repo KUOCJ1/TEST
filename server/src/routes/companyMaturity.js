@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { auditLog } from '../lib/helpers.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import { bookingConfig } from '../lib/aiMaturity.js';
+import { checkMeetingNotes, checkNextFocus, MEETINGS_PER_RESPONSE_MAX } from '../lib/meetingNotes.js';
 import {
   defaultSettings, validateSettings, publicConfig, sanitizeDraft, missingFields, scoreResponse,
   respondentReport, prepSheet, listRow, adminGuide, VERSIONS,
@@ -140,8 +141,72 @@ export function createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin
     const i = list.findIndex((r) => r.id === req.params.id);
     if (i < 0) return res.status(404).json({ error: '找不到這份作答' });
     list.splice(i, 1);
+    // 掛在這份作答底下的面談紀錄一起刪（紀錄沒有作答就沒有意義，也不能留下孤兒資料）。
+    const before = (db.data.companyMeetingNotes ?? []).length;
+    db.data.companyMeetingNotes = (db.data.companyMeetingNotes ?? []).filter((n) => n.responseId !== req.params.id);
+    const meetingsRemoved = before - db.data.companyMeetingNotes.length;
     db.persist();
-    audit(req, 'companyMaturity.delete', { responseId: req.params.id });
+    audit(req, 'companyMaturity.delete', { responseId: req.params.id, meetingsRemoved });
+    res.json({ ok: true });
+  });
+
+  // ── 面談紀錄（C3-3）：顧問面談後留下的紀錄，掛在企業作答底下。只有管理員（本 router 整個要求 requireAdmin）；
+  // 受測者、教練都拿不到，也不在「下載我的資料」裡。欄位規則與教練會談筆記共用（lib/meetingNotes.js）。
+  const notes = () => (db.data.companyMeetingNotes ??= []);
+  const meetingView = (n) => ({ id: n.id, responseId: n.responseId, meetingDate: n.meetingDate, notes: n.notes ?? '', nextFocus: n.nextFocus ?? '', createdAt: n.createdAt, updatedAt: n.updatedAt ?? null });
+  const isDate = (v) => typeof v === 'string' && !Number.isNaN(new Date(v).getTime());
+
+  router.get('/company-maturity/responses/:id/meetings', (req, res) => {
+    if (!submitted().some((r) => r.id === req.params.id)) return res.status(404).json({ error: '找不到這份作答' });
+    const list = notes().filter((n) => n.responseId === req.params.id).sort((a, b) => b.meetingDate.localeCompare(a.meetingDate) || b.createdAt.localeCompare(a.createdAt));
+    res.json({ meetings: list.map(meetingView) });
+  });
+
+  router.post('/company-maturity/responses/:id/meetings', (req, res) => {
+    if (!submitted().some((r) => r.id === req.params.id)) return res.status(404).json({ error: '找不到這份作答' });
+    if (!isDate(req.body?.meetingDate)) return res.status(400).json({ error: '請填寫面談日期' });
+    const n = checkMeetingNotes(req.body?.notes ?? '');
+    if (!n.ok) return res.status(400).json({ error: n.error });
+    const f = checkNextFocus(req.body?.nextFocus ?? '');
+    if (!f.ok) return res.status(400).json({ error: f.error });
+    if (!n.value && !f.value) return res.status(400).json({ error: '面談筆記與下次焦點至少要填一項' });
+    if (notes().filter((x) => x.responseId === req.params.id).length >= MEETINGS_PER_RESPONSE_MAX) return res.status(409).json({ error: `同一份作答最多 ${MEETINGS_PER_RESPONSE_MAX} 筆面談紀錄` });
+    const rec = { id: randomUUID(), responseId: req.params.id, authorId: req.user.id, meetingDate: new Date(req.body.meetingDate).toISOString(), notes: n.value, nextFocus: f.value, createdAt: new Date().toISOString() };
+    notes().push(rec);
+    db.persist();
+    audit(req, 'companyMaturity.meetingCreate', { responseId: rec.responseId, meetingId: rec.id });
+    res.status(201).json({ meeting: meetingView(rec) });
+  });
+
+  router.patch('/company-maturity/meetings/:mid', (req, res) => {
+    const rec = notes().find((x) => x.id === req.params.mid);
+    if (!rec) return res.status(404).json({ error: '找不到這筆面談紀錄' });
+    const { meetingDate, notes: nextNotes, nextFocus } = req.body ?? {};
+    let date; let nn; let nf;
+    if (meetingDate !== undefined) { if (!isDate(meetingDate)) return res.status(400).json({ error: '面談日期格式不正確' }); date = new Date(meetingDate).toISOString(); }
+    if (nextNotes !== undefined) { const c = checkMeetingNotes(nextNotes); if (!c.ok) return res.status(400).json({ error: c.error }); nn = c.value; }
+    if (nextFocus !== undefined) { const c = checkNextFocus(nextFocus); if (!c.ok) return res.status(400).json({ error: c.error }); nf = c.value; }
+    const finalNotes = nn ?? rec.notes ?? '';
+    const finalFocus = nf ?? rec.nextFocus ?? '';
+    if (!finalNotes && !finalFocus) return res.status(400).json({ error: '面談筆記與下次焦點至少要填一項（不要的話請刪除這筆紀錄）' });
+    const changed = [];
+    if (date !== undefined && date !== rec.meetingDate) { rec.meetingDate = date; changed.push('meetingDate'); }
+    if (nn !== undefined && nn !== (rec.notes ?? '')) { rec.notes = nn; changed.push('notes'); }
+    if (nf !== undefined && nf !== (rec.nextFocus ?? '')) { rec.nextFocus = nf; changed.push('nextFocus'); }
+    if (changed.length) {
+      rec.updatedAt = new Date().toISOString();
+      db.persist();
+      audit(req, 'companyMaturity.meetingUpdate', { responseId: rec.responseId, meetingId: rec.id, fields: changed });
+    }
+    res.json({ meeting: meetingView(rec) });
+  });
+
+  router.delete('/company-maturity/meetings/:mid', (req, res) => {
+    const rec = notes().find((x) => x.id === req.params.mid);
+    if (!rec) return res.status(404).json({ error: '找不到這筆面談紀錄' });
+    db.data.companyMeetingNotes = notes().filter((x) => x.id !== rec.id);
+    db.persist();
+    audit(req, 'companyMaturity.meetingDelete', { responseId: rec.responseId, meetingId: rec.id });
     res.json({ ok: true });
   });
 

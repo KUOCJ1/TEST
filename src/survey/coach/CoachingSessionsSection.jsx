@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { noGuard } from '../hooks/useUnsavedGuard';
 import { carryOverFocus } from '../utils/sessionCarryOver';
+import MeetingNotesFields from '../components/MeetingNotesFields';
 import { CalendarPlus, MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDate, formatDay, toDateInputValue } from '../utils/format';
@@ -112,16 +113,14 @@ export function NotesPanel({ session, onSaved, showToast, guard = noGuard }) {
         教練筆記與下次焦點{has ? '（已有紀錄）' : ''}
         <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-xs font-normal text-slate-500 ring-1 ring-slate-200 sm:ml-2 sm:mt-0">只有你與管理員看得到</span>
       </summary>
-      <div className="mt-2">
-        <label htmlFor={`${id}-body`} className="text-sm font-medium text-slate-700">教練筆記</label>
-        <textarea id={`${id}-body`} className="input mt-1" rows={4} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="這次觀察到的、學員的變化、下次要留意的事。學員看不到，也不會出現在班級報告。" />
-        <p className="mt-0.5 text-right text-xs text-slate-400">{notes.length}／4000</p>
-      </div>
-      <div className="mt-1">
-        <label htmlFor={`${id}-next`} className="text-sm font-medium text-slate-700">下次焦點</label>
-        <input id={`${id}-next`} className="input mt-1" maxLength={500} value={next} onChange={(e) => setNext(e.target.value)} placeholder="例如：練習在會議上先聽完再回應" />
-        <p className="mt-0.5 text-xs text-slate-500">建立下一場會談時，會自動帶入「本次焦點」（學員看得到那一欄，帶入後你還可以修改）。</p>
-      </div>
+      <MeetingNotesFields
+        idPrefix={id}
+        notes={notes} nextFocus={next} onNotes={setNotes} onNextFocus={setNext}
+        notesLabel="教練筆記"
+        notesPlaceholder="這次觀察到的、學員的變化、下次要留意的事。學員看不到，也不會出現在班級報告。"
+        nextFocusPlaceholder="例如：練習在會議上先聽完再回應"
+        nextFocusHint="建立下一場會談時，會自動帶入「本次焦點」（學員看得到那一欄，帶入後你還可以修改）。"
+      />
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-secondary btn-sm" disabled={busy || !dirty} onClick={save}>{busy ? '儲存中…' : '儲存筆記'}</button>

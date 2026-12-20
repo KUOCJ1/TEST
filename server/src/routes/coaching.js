@@ -1,4 +1,5 @@
 import { isArchived, archivedConflict } from '../lib/groupArchive.js';
+import { checkNotes, checkNextFocus } from '../lib/meetingNotes.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { auditLog } from '../lib/helpers.js';
@@ -8,7 +9,7 @@ import {
 } from '../lib/coaching.js';
 
 // 教練會談與會後反思（Sprint 40）。說明見 lib/coaching.js。
-const MAX = { title: 80, focus: 500, answer: 1000, note: 300, reply: 1000, coachNotes: 4000, nextFocus: 500 };
+const MAX = { title: 80, focus: 500, answer: 1000, note: 300, reply: 1000 };
 const clean = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const isDate = (v) => typeof v === 'string' && !Number.isNaN(new Date(v).getTime());
 
@@ -118,13 +119,16 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     if (title !== undefined) { nextTitle = clean(title, MAX.title); if (!nextTitle) return res.status(400).json({ error: '會談主題不能是空的' }); }
     if (focus !== undefined) nextFocusText = clean(focus, MAX.focus);
     // 教練筆記與下次焦點：隨時可改（不受「有人繳反思」鎖定影響）。超過長度回 400，不默默截斷——截掉的是教練寫的字。
-    for (const [value, key, label] of [[coachNotes, 'coachNotes', '教練筆記'], [nextFocus, 'nextFocus', '下次焦點']]) {
-      if (value === undefined) continue;
-      if (typeof value !== 'string') return res.status(400).json({ error: `${label}格式不正確` });
-      if (value.trim().length > MAX[key]) return res.status(400).json({ error: `${label}最多 ${MAX[key]} 字` });
+    if (coachNotes !== undefined) {
+      const c = checkNotes(coachNotes);
+      if (!c.ok) return res.status(400).json({ error: c.error });
+      nextNotes = c.value;
     }
-    if (coachNotes !== undefined) nextNotes = coachNotes.trim();
-    if (nextFocus !== undefined) nextNextFocus = nextFocus.trim();
+    if (nextFocus !== undefined) {
+      const c = checkNextFocus(nextFocus);
+      if (!c.ok) return res.status(400).json({ error: c.error });
+      nextNextFocus = c.value;
+    }
     if (dueAt !== undefined) { if (!isDate(dueAt)) return res.status(400).json({ error: '繳交期限格式不正確' }); nextDue = new Date(dueAt).toISOString(); }
     if (sessionDate !== undefined) {
       if (!isDate(sessionDate)) return res.status(400).json({ error: '會談日期格式不正確' });
