@@ -18,6 +18,7 @@ import { createPulse360Router } from './routes/pulse360.js';
 import { createMeRouter } from './routes/me.js';
 import { createLineRouter } from './routes/line.js';
 import { syncRetiredAssessments } from './lib/retired.js';
+import { backfillTemplateStages } from './lib/projectTemplates.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
@@ -52,6 +53,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
 
   // 題庫下架（lib/retired.js）：依 RETIRED_ASSESSMENT_IDS 標記並停用，資料保留。
   syncRetiredAssessments(db);
+  if (backfillTemplateStages(db.data) > 0) db.persist(); // Sprint T1：既有範本依名稱補預設階段（只補沒有 stages 的）
   // 寄信失敗紀錄（只記時間與錯誤，不記收件人）：給管理後台工作台看「寄信最近有沒有壞」。
   setMailObserver((r) => recordMailFailure(db, r));
   // 測試資料隔離（lib/testData.js）：舊資料依規則回填 isTest 標記（只補沒有標記的，不刪任何資料）。

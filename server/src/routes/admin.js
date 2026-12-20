@@ -10,6 +10,7 @@ import {
 import { getBuildInfo } from '../lib/buildInfo.js';
 import { deepHealthCheck } from '../lib/health.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
+import { RETEST_MIN_GAP_DAYS, retestRiskGroups } from '../lib/retestRisk.js';
 import { archivedGroupsView, archivedConflict, isArchived, unarchiveGroup, purgeGroup, archivePurgeNotices } from '../lib/groupArchive.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { buildFunnel } from '../lib/funnel.js';
@@ -52,6 +53,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     const now = Date.now();
     const funnel = buildFunnel(db, { now });
     const closable = closableGroups(db, req.user, now);
+    const retestRisk = retestRiskGroups(db, now);
     const assessments = db.data.assessments ?? [];
     res.json({
       generatedAt: new Date(now).toISOString(),
@@ -62,6 +64,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
         due: funnel.accounts.filter((a) => a.dueToday).slice(0, 5).map((a) => ({ company: a.company, nextContactAt: a.nextContactAt, status: a.status })),
       },
       closableGroups: { count: closable.length, groups: closable.slice(0, 5).map((g) => ({ id: g.id, name: g.name, companyName: g.companyName, endedDaysAgo: g.endedDaysAgo })) },
+      retestRisk: { minGapDays: RETEST_MIN_GAP_DAYS, count: retestRisk.length, groups: retestRisk.slice(0, 5).map((g) => ({ id: g.id, name: g.name, companyName: g.companyName, risky: g.risky, preDone: g.preDone })) },
       mail: { configured: isMailConfigured(), ...mailFailureSummary(db, now) },
       backup: readBackupStatus(now),
       admins: (db.data.users ?? []).filter((u) => u.role === 'admin' && !u.disabled).map((u) => ({ id: u.id, name: u.name, twoFactor: Boolean(u.totp) })),
@@ -447,6 +450,11 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   });
 
   // ── 專案範本（客戶專案開班用，見 lib/projectTemplates.js）──────
+  // 前後測間隔太短的班（只有班級名稱與人數，沒有名單）：課前做得太晚，複測開放日距離課前不到 14 天。
+  router.get('/group-retest-risk', (_req, res) => {
+    res.json({ minGapDays: RETEST_MIN_GAP_DAYS, groups: retestRiskGroups(db) });
+  });
+
   router.get('/project-templates', (_req, res) => {
     res.json({ templates: (db.data.projectTemplates ?? []).map(publicTemplate) });
   });

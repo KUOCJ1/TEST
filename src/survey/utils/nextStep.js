@@ -1,4 +1,5 @@
 import { getAssessment } from '../data/assessments/index.js';
+import { postOpensAt } from './stages.js';
 
 // 跟 SurveyApp.jsx 判斷「這個班現在該做課前還是課後」用的是同一套推導方式：
 // 只看「自評」提交、且 groupId 對得上目前這個班，避免不同梯次/舊資料互相污染。
@@ -13,6 +14,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** 這個班的課後複測時間到了嗎？沒有課前紀錄時間（舊資料）視為到了，不阻擋。 */
 export function retestDueAt(mySubmissions, group) {
+  // 班級有「課後複測」階段（Sprint T1）：開放日就是該階段的開始日，與個人課前日無關。沒有就沿用下面的 21 天規則。
+  const opens = postOpensAt(group);
+  if (opens != null) return opens;
   const pre = mySubmissions
     .filter((s) => (s.raterType ?? 'self') === 'self' && s.groupId === group.id && (s.phase ?? 'pre') === 'pre' && s.createdAt)
     .map((s) => new Date(s.createdAt).getTime())

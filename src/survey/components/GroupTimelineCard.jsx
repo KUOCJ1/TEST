@@ -3,6 +3,8 @@ import PhaseBadge from './PhaseBadge';
 import { useToast } from './useToast';
 import { api } from '../api/client';
 import { toDateInputValue } from '../utils/format';
+import GroupStagesEditor from './GroupStagesEditor';
+import { hasCustomStages } from '../utils/stages.js';
 
 // 教練輸入的是純日期（YYYY-MM-DD，原樣回填）；系統自動帶入的開課日是含時間的 ISO，要換成當地日期（台灣不能直接切 UTC 前 10 碼）。
 const dateInput = (v) => (!v ? '' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : toDateInputValue(v));
@@ -13,10 +15,12 @@ export default function GroupTimelineCard({ group, onUpdated, showHeader = false
   const [startDate, setStartDate] = useState(dateInput(group.startDate));
   const [endDate, setEndDate] = useState(dateInput(group.endDate));
   const [saving, setSaving] = useState(false);
+  const [stageMode, setStageMode] = useState(false); // 舊班按「改用階段管理時程」之後
   const [error, setError] = useState('');
   const showToast = useToast();
   // 日期有改但還沒儲存：登記給「未儲存變更」守門（教練後台切分頁／切班前會先確認；管理後台沒有守門就略過）。
-  const dirty = startDate !== dateInput(group.startDate) || endDate !== dateInput(group.endDate);
+  const useStages = hasCustomStages(group) || stageMode;
+  const dirty = !useStages && (startDate !== dateInput(group.startDate) || endDate !== dateInput(group.endDate));
   useEffect(() => { guard?.setDirty('schedule-dates', dirty); return () => guard?.setDirty('schedule-dates', false); }, [dirty, guard]);
 
   const handleSaveDates = async () => {
@@ -85,6 +89,10 @@ export default function GroupTimelineCard({ group, onUpdated, showHeader = false
         </p>
       )}
 
+      {useStages ? (
+        <div className="mb-3"><GroupStagesEditor group={group} onUpdated={onUpdated} guard={guard} startEditing={stageMode} /></div>
+      ) : (
+        <>
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-sm">
         <div>
           <label htmlFor={`${idBase}-start`} className="mb-1 block text-xs font-medium text-slate-500">開始日期</label>
@@ -108,10 +116,19 @@ export default function GroupTimelineCard({ group, onUpdated, showHeader = false
         </div>
       </div>
 
+          <p className="mb-3 text-xs text-slate-500">
+            想把課前、上課、課後、追蹤各自排日期？
+            <button type="button" className="ml-1 font-semibold text-ink-700 underline" onClick={() => setStageMode(true)}>改用階段管理時程</button>
+          </p>
+        </>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={handleSaveDates} disabled={saving} className="btn-secondary btn-sm">
-          {saving ? '處理中…' : '儲存日期'}
-        </button>
+        {!useStages && (
+          <button type="button" onClick={handleSaveDates} disabled={saving} className="btn-secondary btn-sm">
+            {saving ? '處理中…' : '儲存日期'}
+          </button>
+        )}
         {group.publishedAt ? (
           <button type="button" onClick={handleUnpublish} disabled={saving} className="btn-warning btn-sm">
             取消發佈

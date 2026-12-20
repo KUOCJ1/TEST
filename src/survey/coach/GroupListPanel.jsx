@@ -21,6 +21,7 @@ export default function GroupListPanel({
   // 專案範本（管理員維護）：選了範本，評量就鎖定成範本的評量，不能另選（避免客戶專案選錯評量）。
   const [templates, setTemplates] = useState([]);
   const [templateId, setTemplateId] = useState('');
+  const [eventDate, setEventDate] = useState(''); // 上課日：範本有預設階段時，各階段日期從這天推算
   const [newTarget, setNewTarget] = useState('');
   const [newFocusDims, setNewFocusDims] = useState([]);
   const [savingGroup, setSavingGroup] = useState(false);
@@ -74,6 +75,7 @@ export default function GroupListPanel({
         companyName: newCompany.trim(),
         assessmentId: selectedId,
         ...(template && { templateId: template.id }),
+        ...(template?.stages?.length && eventDate && { eventDate }),
         memberIds: [],
         targetHeadcount: newTarget === '' ? null : Number(newTarget),
         focusDimensionIds: newFocusDims,
@@ -85,6 +87,7 @@ export default function GroupListPanel({
       setNewTarget('');
       setNewFocusDims([]);
       setTemplateId('');
+      setEventDate('');
       onSelectGroup(group.id);
       showToast('已建立班別');
     } catch (e) {
@@ -237,6 +240,13 @@ export default function GroupListPanel({
               <option value="">不使用專案範本（自選評量）</option>
               {templates.map((t) => <option key={t.id} value={t.id}>專案範本：{t.name}</option>)}
             </select>
+          )}
+          {template?.stages?.length > 0 && (
+            <div>
+              <label htmlFor="new-group-event" className="mb-1 block text-xs font-semibold text-slate-600">上課日（選填）</label>
+              <input id="new-group-event" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="input" />
+              <p className="mt-1 text-xs text-slate-500">填了就會自動帶出這個範本的 {template.stages.length} 個階段日期（課前、上課、課後…），之後可以逐項改；不填也可以，之後再設定。</p>
+            </div>
           )}
           <select aria-label="評量題庫" value={selectedId} disabled={!!template}
             onChange={(e) => { setNewAssessmentId(e.target.value); setNewFocusDims([]); }}

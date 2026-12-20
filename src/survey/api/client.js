@@ -200,6 +200,8 @@ export const api = {
   coachGroups: () => request('/coach/groups').then((d) => d.groups),
   createGroup: (payload) => request('/coach/groups', { method: 'POST', body: payload }).then((d) => d.group),
   getGroup: (id) => request(`/coach/groups/${id}`),
+  applyStagesTemplate: (id, eventDate) => request(`/coach/groups/${id}/stages/apply-template`, { method: 'POST', body: { eventDate } }).then((d) => d.group),
+  adminGroupRetestRisk: () => request('/admin/group-retest-risk'),
   updateGroup: (id, payload) => request(`/coach/groups/${id}`, { method: 'PUT', body: payload }).then((d) => d.group),
   // 「刪除班別」已改成結案並封存（資料保留）；函式名稱保留以相容既有呼叫。
   deleteGroup: (id) => request(`/coach/groups/${id}`, { method: 'DELETE' }),

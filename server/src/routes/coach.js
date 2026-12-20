@@ -23,6 +23,7 @@ import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js'
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
+import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary } from '../lib/reminders.js';
@@ -193,7 +194,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
   });
 
   router.post('/groups', (req, res) => {
-    const { name, companyName, memberIds, focusDimensionIds, targetHeadcount, dimensionNotes, templateId } = req.body ?? {};
+    const { name, companyName, memberIds, focusDimensionIds, targetHeadcount, dimensionNotes, templateId, eventDate } = req.body ?? {};
     let { assessmentId, exclusive } = req.body ?? {};
     // 選了專案範本：評量、附加問卷與專屬班級都以範本為準；不能另選別的評量。
     let template = null;
@@ -242,6 +243,13 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     // 已有帳號的人：教練只能「邀請」，本人接受才加入（管理員直接生效）。
     const split = splitNewMembers(db, group, sanitizeMemberIds(memberIds), req.user);
     group.memberIds = split.memberIds;
+    // 範本有預設階段、而且填了上課日：自動帶出全部階段日期（存成絕對日期，之後改範本不影響這個班）。
+    if (template?.stages?.length && eventDate) {
+      if (!toYmd(eventDate)) { db.data.groups.pop(); return res.status(400).json({ error: '上課日格式不正確' }); }
+      group.stages = generateStages(template.stages, eventDate);
+      group.eventDate = toYmd(eventDate);
+      syncDatesFromStages(group);
+    }
     db.persist();
     auditLog(req, 'create_group', { groupId: group.id, groupName: group.name, assessmentId: group.assessmentId, invited: split.invitedIds.length });
     res.status(201).json({ group, invitedIds: split.invitedIds });
@@ -388,6 +396,24 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     res.json({ ok: true });
   });
 
+  // 依範本與上課日重新帶出全部階段（會取代現有階段）。
+  router.post('/groups/:id/stages/apply-template', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    const template = (db.data.projectTemplates ?? []).find((t) => t.id === group.templateId);
+    if (!template?.stages?.length) return res.status(400).json({ code: 'NO_TEMPLATE_STAGES', error: '這個班沒有使用帶階段的專案範本' });
+    const eventDate = toYmd(req.body?.eventDate);
+    if (!eventDate) return res.status(400).json({ error: '請填上課日' });
+    group.stages = generateStages(template.stages, eventDate);
+    group.eventDate = eventDate;
+    syncDatesFromStages(group);
+    group.updatedAt = new Date().toISOString();
+    db.persist();
+    auditLog(req, 'set_group_stages', { groupId: group.id, groupName: group.name, count: group.stages.length, fromTemplate: template.id });
+    res.json({ group: { ...group, phase: getGroupPhase(group) } });
+  });
+
   router.put('/groups/:id', (req, res) => {
     const groups = db.data.groups ?? [];
     const idx = groups.findIndex((g) => g.id === req.params.id);
@@ -395,7 +421,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (groups[idx].coachId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: '無權限' });
     }
-    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, autoRemind, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds } = req.body ?? {};
+    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, autoRemind, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds, stages } = req.body ?? {};
     if ((name !== undefined && typeof name !== 'string') || (companyName !== undefined && typeof companyName !== 'string')) {
       return res.status(400).json({ error: '名稱格式不正確' });
     }
@@ -422,6 +448,15 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       }
     }
     const isISODate = (v) => v === null || (typeof v === 'string' && !isNaN(Date.parse(v)));
+    // 階段（Sprint T1）：整份取代；空陣列＝改回只用開始日／截止日。有階段的班，開始日與截止日由階段同步，不能另外改。
+    let nextStages;
+    if (stages !== undefined) {
+      const r = stages.length === 0 ? { stages: [] } : sanitizeStages(stages);
+      if (r.error) return res.status(400).json({ error: r.error });
+      nextStages = r.stages;
+    } else if ((startDate !== undefined || endDate !== undefined) && hasCustomStages(groups[idx])) {
+      return res.status(400).json({ code: 'STAGES_ACTIVE', error: '這個班已用階段管理時程，請直接改各階段的日期' });
+    }
     groups[idx] = {
       ...groups[idx],
       ...(name !== undefined && { name: name.trim() }),
@@ -448,8 +483,11 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ...(dimensionNotes !== undefined && { dimensionNotes: sanitizeDimensionNotes(dimensionNotes) }),
       ...(startDate !== undefined && isISODate(startDate) && { startDate: startDate ?? null }),
       ...(endDate !== undefined && isISODate(endDate) && { endDate: endDate ?? null }),
+      ...(nextStages !== undefined && { stages: nextStages }),
       updatedAt: new Date().toISOString(),
     };
+    if (nextStages?.length) syncDatesFromStages(groups[idx]);
+    if (nextStages !== undefined) auditLog(req, 'set_group_stages', { groupId: groups[idx].id, groupName: groups[idx].name, count: nextStages.length });
     if (autoRemind !== undefined) auditLog(req, 'set_group_auto_remind', { groupId: groups[idx].id, groupName: groups[idx].name, autoRemind: groups[idx].autoRemind });
     if (extraAssessmentIds !== undefined) auditLog(req, 'set_group_extra_assessments', { groupId: groups[idx].id, groupName: groups[idx].name, extraAssessmentIds: groups[idx].extraAssessmentIds });
     db.persist();

@@ -41,7 +41,7 @@ export default function AdminWorkbench({ onGoto }) {
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
   if (!w) return <p className="text-sm text-slate-500">載入中…</p>;
 
-  const { funnel, closableGroups, mail, backup, admins, ai, assessments } = w;
+  const { funnel, closableGroups, retestRisk = { count: 0, groups: [], minGapDays: 14 }, mail, backup, admins, ai, assessments } = w;
   const noTwoFactor = admins.filter((a) => !a.twoFactor);
 
   // 備份：失敗／過期是錯誤；沒設定異地副本、還沒有紀錄是提醒。
@@ -78,6 +78,16 @@ export default function AdminWorkbench({ onGoto }) {
             </ul>
           )}
           <p className="mt-1 text-xs text-slate-500">截止日過 30 天、沒有待辦的班。結案由該班教練在教練後台按「結案並封存」。</p>
+        </Card>
+
+        <Card title="前後測間隔太短的班" tone={retestRisk.count > 0 ? 'warn' : 'ok'} badge={retestRisk.count > 0 ? '要留意' : '沒有'} actionLabel="前往班別與發佈" onAction={() => onGoto('groups')}>
+          <Big n={retestRisk.count} unit="個班" />
+          {retestRisk.groups.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-xs">
+              {retestRisk.groups.map((g) => <li key={g.id}>{g.name}{g.companyName ? `（${g.companyName}）` : ''}・{g.risky}／{g.preDone} 人</li>)}
+            </ul>
+          )}
+          <p className="mt-1 text-xs text-slate-500">進行中的班，有人的課後複測開放日距離課前完成日不到 {retestRisk.minGapDays} 天，前後測分數變化參考價值低。只有人數，沒有名單。</p>
         </Card>
 
         <Card title="寄信" tone={mailTone} badge={!mail.configured ? '尚未設定' : undefined} actionLabel="前往系統狀態" onAction={() => onGoto('system')}>

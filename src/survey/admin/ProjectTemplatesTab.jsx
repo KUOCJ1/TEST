@@ -7,7 +7,14 @@ import { useConfirm } from '../components/useConfirm';
 // 專案範本：客戶專案開班用的固定組合（評量、附加課後問卷、是否專屬班級）。
 // 教練開班選範本後，評量就鎖定，不能另選、也不能事後改成別份——避免客戶專案選錯評量。
 const COURSE_ID = 'ai-course-post';
-const EMPTY = { name: '', clientName: '', assessmentId: '', withCourseSurvey: false, exclusive: false, notes: '' };
+const EMPTY = { name: '', clientName: '', assessmentId: '', withCourseSurvey: false, exclusive: false, notes: '', stagePreset: '' };
+// 階段預設（天數是相對上課日 D）；對應 server/src/lib/stages.js 的 STAGE_PRESETS。
+const PRESET_OPTIONS = [
+  { id: '', label: '不帶階段（教練自己填開始日與截止日）' },
+  { id: 'workshop', label: 'AI 職能工作坊（8 個階段）' },
+  { id: 'compass', label: '領導力羅盤專案（6 個階段）' },
+  { id: 'disc', label: 'DISC 團隊工作坊（4 個階段）' },
+];
 
 // 可以當班級主要評量的評量（課後問卷只能附加）。
 const mainAssessments = Object.entries(REGISTRY).filter(([, c]) => !c.CLASS_ONLY).map(([id, c]) => ({ id, name: c.NAME }));
@@ -29,7 +36,7 @@ export default function ProjectTemplatesTab() {
 
   const startNew = () => { setForm({ ...EMPTY, assessmentId: mainAssessments[0]?.id ?? '' }); setError(''); setMsg(''); };
   const startEdit = (t) => {
-    setForm({ id: t.id, name: t.name, clientName: t.clientName, assessmentId: t.assessmentId, withCourseSurvey: t.extraAssessmentIds.includes(COURSE_ID), exclusive: t.exclusive, notes: t.notes });
+    setForm({ id: t.id, name: t.name, clientName: t.clientName, assessmentId: t.assessmentId, withCourseSurvey: t.extraAssessmentIds.includes(COURSE_ID), exclusive: t.exclusive, notes: t.notes, stagePreset: '', stageCount: (t.stages ?? []).length });
     setError(''); setMsg('');
   };
 
@@ -38,6 +45,7 @@ export default function ProjectTemplatesTab() {
     const payload = {
       name: form.name, clientName: form.clientName, assessmentId: form.assessmentId,
       extraAssessmentIds: form.withCourseSurvey ? [COURSE_ID] : [], exclusive: form.exclusive, notes: form.notes,
+      ...(form.stagePreset && { stagePreset: form.stagePreset }), // 沒選＝不動原有的階段
     };
     try {
       const saved = form.id ? await api.updateProjectTemplate(form.id, payload) : await api.createProjectTemplate(payload);
@@ -94,6 +102,14 @@ export default function ProjectTemplatesTab() {
             <input type="checkbox" className="mt-1 accent-ink-700" checked={form.exclusive} onChange={(e) => setForm({ ...form, exclusive: e.target.checked })} />
             <span>專屬班級（成員只會看到本班的評量）</span>
           </label>
+          <label className="block text-xs font-semibold text-slate-600">預設階段
+            <select className="input mt-1" value={form.stagePreset} onChange={(e) => setForm({ ...form, stagePreset: e.target.value })}>
+              {PRESET_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+            <span className="mt-1 block font-normal text-slate-500">
+              {form.id && form.stageCount > 0 && !form.stagePreset ? `目前已有 ${form.stageCount} 個階段，不選就保持不變。` : '教練開班時只填「上課日」，各階段的日期就會自動帶出，之後可以逐項改。選了就會取代這個範本原有的階段；已經開的班不受影響。'}
+            </span>
+          </label>
           <label className="block text-xs font-semibold text-slate-600">備註（選填）
             <textarea className="input mt-1" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
@@ -114,6 +130,7 @@ export default function ProjectTemplatesTab() {
                 {getAssessment(t.assessmentId)?.NAME ?? t.assessmentId}
                 {t.extraAssessmentIds.length > 0 && '・附加課後問卷'}
                 {t.exclusive && '・專屬班級'}
+                {(t.stages ?? []).length > 0 && `・${t.stages.length} 個預設階段`}
               </p>
               {t.notes && <p className="mt-1 text-xs text-slate-400">{t.notes}</p>}
             </div>
