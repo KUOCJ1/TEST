@@ -224,14 +224,20 @@ export default function GroupListPanel({
 
       {creating && (
         <div className="mb-3 rounded-xl border border-brass-200 bg-brass-50 p-3 space-y-2">
-          <input type="text" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="班別名稱（必填）"
-            className="input"
-          />
-          <input type="text" value={newCompany} onChange={(e) => setNewCompany(e.target.value)}
-            placeholder="公司名稱（選填）"
-            className="input"
-          />
+          <div>
+            <label htmlFor="new-group-name" className="mb-1 block text-xs font-semibold text-slate-600">班別名稱（必填）</label>
+            <input id="new-group-name" type="text" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)}
+              placeholder="例如：2027 春季領導力班"
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="new-group-company" className="mb-1 block text-xs font-semibold text-slate-600">公司名稱（選填）</label>
+            <input id="new-group-company" type="text" value={newCompany} onChange={(e) => setNewCompany(e.target.value)}
+              placeholder="客戶公司或單位"
+              className="input"
+            />
+          </div>
           {templates.length > 0 && (
             <select aria-label="專案範本" value={templateId}
               onChange={(e) => {
@@ -253,10 +259,13 @@ export default function GroupListPanel({
             ))}
           </select>
           {template && <p className="text-xs text-brass-600">使用專案範本「{template.name}」：評量已鎖定{template.exclusive ? '，學員只會看到本班評量' : ''}{template.extraAssessmentIds.length ? '，並附加課後問卷' : ''}。</p>}
-          <input type="number" min="0" value={newTarget} onChange={(e) => setNewTarget(e.target.value)}
-            placeholder="目標人數（選填）"
-            className="input"
-          />
+          <div>
+            <label htmlFor="new-group-target" className="mb-1 block text-xs font-semibold text-slate-600">目標人數（選填）</label>
+            <input id="new-group-target" type="number" min="0" inputMode="numeric" value={newTarget} onChange={(e) => setNewTarget(e.target.value)}
+              placeholder="例如：30"
+              className="input"
+            />
+          </div>
           {newDims.length > 0 && (
             <div>
               <p className="mb-1 text-xs font-semibold text-brass-600">重點構面（選填）</p>

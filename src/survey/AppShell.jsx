@@ -38,6 +38,7 @@ import TrialLock from './trial/TrialLock';
 import { useIsTrial } from './trial/useIsTrial';
 import VerifyEmailBanner from './trial/VerifyEmailBanner';
 import NavBadge from './components/NavBadge';
+import NeedRoleNotice from './components/NeedRoleNotice';
 import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import { useNavBadges } from './hooks/useNavBadges';
 import { navLabel } from './utils/navBadges';
@@ -450,15 +451,17 @@ function AppShellInner() {
                   key={t.id}
                   type="button"
                   aria-current={isTabActive(t.path) ? 'page' : undefined}
-                  title={t.hint}
+                  aria-label={t.label}
+                  title={t.hint ?? t.label}
                   onClick={() => navigate(t.path)}
-                  className={`relative shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
+                  className={`relative min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
                     isTabActive(t.path)
                       ? 'bg-ink-700 text-paper-50'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
                   }`}
                 >
-                  {t.label}
+                  {/* 平板寬度（約 640–1023px）放不下完整名稱，會把「教練後台」截成「教練後」：改用短標籤，完整名稱留在 aria-label／title（B4-4） */}
+                  {t.shortLabel ?? t.label}
                   {navBadges[t.id] > 0 && <span className="sr-only">，{navBadges[t.id]} 項待辦</span>}
                   <NavBadge count={navBadges[t.id]} className="-right-1 -top-1" />
                 </button>
@@ -562,6 +565,10 @@ function AppShellInner() {
             )}
           />
         )}
+
+        {/* 沒有權限的人直接打開網址：說明原因與目前帳號，不要默默導回首頁（B4-1） */}
+        {!isCoach && <Route path="/coach" element={<NeedRoleNotice area="coach" />} />}
+        {!isAdmin && <Route path="/admin" element={<NeedRoleNotice area="admin" />} />}
 
         <Route path="/company-maturity" element={<Suspense fallback={<DashboardFallback />}><CompanyMaturityApp /></Suspense>} />
 

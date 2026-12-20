@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
+import ScrollFade from '../components/ScrollFade';
 import AnalyticsTab from './AnalyticsTab';
 import UsersTab from './UsersTab';
 import GroupsTab from './GroupsTab';
@@ -192,7 +193,7 @@ export default function AdminDashboard() {
         <>
         {/* 五個分頁橫排在窄螢幕上會撐破版面（A-01）：外層限制寬度並允許水平捲動，
           分頁本身不換行，改成滑動而不是把整頁往右推寬。 */}
-      <div className="mb-5 max-w-full overflow-x-auto">
+      <ScrollFade className="mb-5">
         <div className="flex w-fit gap-1 whitespace-nowrap rounded-lg bg-slate-100 p-1 text-sm font-semibold">
           {TABS.map(({ id, label }) => (
             <button
@@ -208,7 +209,7 @@ export default function AdminDashboard() {
             </button>
           ))}
         </div>
-      </div>
+      </ScrollFade>
 
         </>
       )}

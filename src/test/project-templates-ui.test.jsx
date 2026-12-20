@@ -41,9 +41,9 @@ describe('教練開班：專案範本', () => {
     const assess = screen.getByLabelText('評量題庫');
     expect(assess).toBeDisabled();
     expect(assess).toHaveValue('leadership-360-70');
-    expect(screen.getByPlaceholderText('公司名稱（選填）')).toHaveValue('森永');
+    expect(screen.getByLabelText('公司名稱（選填）')).toHaveValue('森永');
     expect(screen.getByText(/評量已鎖定/)).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText('班別名稱（必填）'), { target: { value: '森永班' } });
+    fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: '森永班' } });
     fireEvent.click(screen.getByRole('button', { name: '建立', exact: true }));
     await waitFor(() => expect(m.createGroup).toHaveBeenCalled());
     expect(m.createGroup.mock.calls[0][0]).toMatchObject({ templateId: 't1', assessmentId: 'leadership-360-70' });

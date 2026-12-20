@@ -34,8 +34,8 @@ test('教練開班選專案範本：評量鎖定、不能另選或事後更改',
   await page.getByLabel('專案範本').selectOption(template.id);
   await expect(page.getByLabel('評量題庫')).toBeDisabled();
   await expect(page.getByLabel('評量題庫')).toHaveValue('leadership-360-70');
-  await expect(page.getByPlaceholder('公司名稱（選填）')).toHaveValue('森永');
-  await page.getByPlaceholder('班別名稱（必填）').fill(`範本班 ${sfx}`);
+  await expect(page.getByLabel('公司名稱（選填）')).toHaveValue('森永');
+  await page.getByLabel('班別名稱（必填）').fill(`範本班 ${sfx}`);
   await page.getByRole('button', { name: '建立', exact: true }).click();
   await expect(page.getByRole('heading', { name: `範本班 ${sfx}` })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('專案範本・評量已鎖定')).toBeVisible();

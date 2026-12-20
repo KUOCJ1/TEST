@@ -44,7 +44,7 @@ test('教練建立班級、產生報到連結，學員可透過連結直接加�
   await expect(picker.locator('option')).toHaveCount(5, { timeout: 10000 });
   await expect(picker.locator('option[value="leadership-360-70"]')).toHaveCount(1);
   await expect(picker.locator('option[value="leadership-9d"]')).toHaveCount(1);
-  await page.getByPlaceholder('班別名稱（必填）').fill(groupName);
+  await page.getByLabel('班別名稱（必填）').fill(groupName);
   await page.getByRole('button', { name: '建立', exact: true }).click();
   // 建好之後自動選取，右側標題列（Sprint 11）顯示班名；清單卡片也有同名文字，所以用標題定位。
   await expect(page.getByRole('heading', { name: groupName })).toBeVisible({ timeout: 10000 });

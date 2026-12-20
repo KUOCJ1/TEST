@@ -59,7 +59,7 @@ describe('GroupListPanel：建立班別的評量選項', () => {
     renderPanel([group()]);
     await waitFor(() => expect(options()).toContain('leadership-9d'));
     fireEvent.change(screen.getByLabelText('評量題庫'), { target: { value: 'leadership-9d' } });
-    fireEvent.change(screen.getByPlaceholderText('班別名稱（必填）'), { target: { value: '領導力班' } });
+    fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: '領導力班' } });
     fireEvent.click(screen.getByRole('button', { name: '建立' }));
     await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '領導力班', assessmentId: 'leadership-9d' })));
   });
@@ -70,7 +70,7 @@ describe('GroupListPanel：建立班別的評量選項', () => {
     renderPanel([]);
     await waitFor(() => expect(options()).toEqual(['leadership-9d', 'disc']));
     expect(screen.getByLabelText('評量題庫')).toHaveValue('leadership-9d');
-    fireEvent.change(screen.getByPlaceholderText('班別名稱（必填）'), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: '建立' }));
     await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ assessmentId: 'leadership-9d' })));
   });

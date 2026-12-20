@@ -5,6 +5,7 @@ import GroupWorkspace from './GroupWorkspace';
 import CoachWorkbench from './CoachWorkbench';
 import MultiRaterTab from './MultiRaterTab';
 import OnboardingBanner from '../components/OnboardingBanner';
+import { showCoachOnboarding } from '../utils/onboarding';
 import LoadingState from '../components/LoadingState';
 
 export default function CoachDashboard() {
@@ -30,7 +31,7 @@ export default function CoachDashboard() {
 
   return (
     <main className="mx-auto max-w-5xl xl:max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
-      <OnboardingBanner role="coach" show={(overview?.users?.length ?? 0) === 0} />
+      <OnboardingBanner role="coach" show={showCoachOnboarding(overview)} />
       <header className="mb-5">
         <h2 className="text-2xl font-bold text-slate-900">教練後台</h2>
         <p className="mt-1 text-sm text-slate-500">

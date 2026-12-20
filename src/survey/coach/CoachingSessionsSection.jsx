@@ -71,14 +71,19 @@ function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToas
   );
 }
 
-function ReplyBox({ session, participant, onSaved }) {
+function ReplyBox({ session, participant, onSaved, showToast }) {
   const [text, setText] = useState(participant.reflection?.coachReply?.text ?? '');
   const [busy, setBusy] = useState(false);
   return (
     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
       <label className="sr-only" htmlFor={`reply-${session.id}-${participant.userId}`}>回覆 {participant.name}</label>
       <input id={`reply-${session.id}-${participant.userId}`} className="input flex-1" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="回一句話（學員看得到）" />
-      <button type="button" className="btn-secondary btn-sm shrink-0" disabled={busy} onClick={async () => { setBusy(true); try { onSaved(await api.replyReflection(session.id, participant.userId, text)); } finally { setBusy(false); } }}>
+      <button type="button" className="btn-secondary btn-sm shrink-0" disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { onSaved(await api.replyReflection(session.id, participant.userId, text)); showToast?.(`已回覆 ${participant.name}`); }
+        catch (e) { showToast?.(e.message || '回覆失敗，請稍後再試', 'error'); }
+        finally { setBusy(false); }
+      }}>
         <MessageSquareReply className="h-4 w-4" aria-hidden="true" /> {participant.reflection?.coachReply ? '更新回覆' : '回覆'}
       </button>
     </div>
@@ -151,7 +156,11 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                     {done === 0 && (
                       <button type="button" aria-label={`刪除會談「${s.title}」`} className="btn-icon" onClick={async () => {
                         if (!(await confirm({ title: '刪除這場會談？', message: '學員的會後反思待辦也會一起移除。', confirmLabel: '刪除', danger: true }))) return;
-                        await api.deleteSession(s.id); setSessions((cur) => cur.filter((x) => x.id !== s.id));
+                        try {
+                          await api.deleteSession(s.id);
+                          setSessions((cur) => cur.filter((x) => x.id !== s.id));
+                          showToast?.('已刪除會談');
+                        } catch (e) { showToast?.(e.message || '刪除失敗，請稍後再試', 'error'); }
                       }}><Trash2 className="h-4 w-4" /></button>
                     )}
                   </div>
@@ -176,7 +185,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                               {r.support && <div><dt className="font-semibold text-slate-600">需要的支持</dt><dd className="whitespace-pre-wrap text-slate-800">{r.support}</dd></div>}
                               {r.rating != null && <div><dt className="font-semibold text-slate-600">對這次會談（僅管理員可見）</dt><dd className="text-slate-800">{r.rating}／5{r.ratingNote ? `：${r.ratingNote}` : ''}</dd></div>}
                             </dl>
-                            <ReplyBox session={s} participant={p} onSaved={replace} />
+                            <ReplyBox session={s} participant={p} onSaved={replace} showToast={showToast} />
                           </details>
                         )}
                       </li>

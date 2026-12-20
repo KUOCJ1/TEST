@@ -81,6 +81,9 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     const canSee = (userId) => allow === null || allow.has(userId);
 
     res.json({
+      // 這位教練「曾經建立過班級」（含已封存的）：新手引導只該給還沒開過班的人，
+      // 不能因為班級全部封存、看不到學員就又跳一次（B4-5）。
+      hasCreatedGroup: (db.data.groups ?? []).some((g) => g.coachId === req.user.id),
       users: db.data.users
         .filter((u) => u.role !== 'admin' && canSee(u.id))
         .map(publicUser),

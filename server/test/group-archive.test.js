@@ -285,3 +285,28 @@ describe('下架題庫：管理後台的寫入類功能（A6）', () => {
     assert.notEqual((await a.put('/api/admin/assessment-content/ai-competency/draft').send(ov)).status, 409, '其他題庫不受影響');
   });
 });
+
+describe('教練總覽：hasCreatedGroup（B4-5，新手引導依「是否曾開過班」判斷）', () => {
+  afterEach(() => { delete process.env.RETIRED_ASSESSMENT_IDS; });
+
+  test('班級全部封存、看不到學員後，仍回 hasCreatedGroup=true（不會又跳新手引導）', async () => {
+    const { db, coach, login } = await setup();
+    db.data.groups = db.data.groups.filter((g) => g.id === 'g-old'); // 這位教練只剩一個會被封存的 L9D 班
+    const app2 = createApp({ db, jwtSecret: JWT_SECRET }); // 重建 app 觸發 syncRetiredAssessments 封存
+    const agent = request.agent(app2);
+    await agent.post('/api/auth/login').send({ email: coach.email, password: 'abcdef12' });
+    const r = await agent.get('/api/coach/overview').expect(200);
+    assert.equal(r.body.hasCreatedGroup, true);
+    assert.equal(r.body.users.length, 0, '封存班的成員不列入教練可見範圍');
+  });
+
+  test('從來沒開過班的教練回 false；別的教練開的班不算他的', async () => {
+    const { db, login } = await setup();
+    const pw = await hashPassword('abcdef12');
+    const fresh = { id: randomUUID(), name: 'fresh', email: 'fresh@b.co', role: 'coach', passwordHash: pw, createdAt: iso(Date.now()), profile: { company: 'X', title: 'Y' } };
+    db.data.users.push(fresh);
+    const agent = await login(fresh);
+    const r = await agent.get('/api/coach/overview').expect(200);
+    assert.equal(r.body.hasCreatedGroup, false);
+  });
+});
