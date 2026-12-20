@@ -17,6 +17,8 @@ import './index.css'
 import './styles/dark-status.css'
 import './styles/dark.css'
 import './survey/pwa/installPrompt.js'
+import { initServiceWorker } from './survey/pwa/updatePrompt.js'
+import UpdateBanner from './survey/pwa/UpdateBanner.jsx'
 import App from './App.jsx'
 import ErrorBoundary from './survey/components/ErrorBoundary.jsx'
 
@@ -25,7 +27,12 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ErrorBoundary>
         <App />
+        <UpdateBanner />
       </ErrorBoundary>
     </BrowserRouter>
   </StrictMode>,
 )
+
+// 只在正式建置註冊 Service Worker（開發模式不啟用，避免被舊快取干擾）。
+// 新版會先等待，由 UpdateBanner 提示、或使用者離開分頁時自動換上。
+if (import.meta.env.PROD) initServiceWorker(() => import('virtual:pwa-register'))

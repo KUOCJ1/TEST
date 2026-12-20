@@ -146,6 +146,7 @@ cd /opt/ai-assessment/app && sudo bash deploy/backup.sh \
 - **整班掃 QR 註冊出現「請求過於頻繁」**：檢查 `TRUST_PROXY`。
 - **AI 小幫手無法回覆**：先看「管理後台 → 系統狀態 → AI 服務狀態」；`401` 是金鑰失效，`402` 是額度，`404` 是模型名稱。
 - **`sw.js` 註冊失敗**：用 `verify.sh` 的 Service Worker 檢查看是轉址、MIME 還是 workbox 檔拿不到。
+- **前端版本與後端版本不一致的提示**：先看部署輸出與 `/build-info.json` 是否都是新版；若都是，是瀏覽器還拿著舊版快取。新版 Service Worker 採「先等待」模式（`vite.config.js` 的 `registerType: 'prompt'`），使用者按「立即更新」、離開分頁時自動換版（`src/survey/pwa/updatePrompt.js`）；不再產生 `registerSW.js`，註冊在 `src/main.jsx`。
 
 ## 12. 待補資料（專案裡沒有，請接手者補上）
 

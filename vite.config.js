@@ -6,7 +6,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 新版 Service Worker 先等待，不直接換掉（autoUpdate 會讓作答到一半的頁面被換版）：
+      // 由 src/survey/pwa/updatePrompt.js 提示使用者更新，或在使用者離開分頁時自動換上。
+      registerType: 'prompt',
+      injectRegister: false, // 註冊改由 main.jsx 透過 virtual:pwa-register 處理，不再產生 registerSW.js
       includeAssets: ['favicon.svg', 'icons.svg', 'logo-mark.svg', 'logo-mark-reverse.svg'],
       manifest: {
         name: '榕光評測',
@@ -31,6 +34,8 @@ export default defineConfig({
         // ——評測資料、登入狀態都是動態且與身分相關，快取到就是回傳錯誤/過期資料。
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallbackDenylist: [/^\/api\//],
+        // 換上新版後立刻接管已開啟的頁面（搭配 updatePrompt 的「立即更新」重新載入）。
+        clientsClaim: true,
       },
       // 開發模式（vite dev）不啟用 service worker，避免開發時被舊快取干擾。
       devOptions: { enabled: false },
