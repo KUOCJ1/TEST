@@ -219,6 +219,36 @@ describe('草稿 → 發佈 → 還原', () => {
   });
 });
 
+describe('稽核紀錄（D5）：發佈、還原、丟棄草稿都寫進資料庫稽核', () => {
+  test('發佈：記誰、哪份題庫、版本、備註與改了幾個欄位；不記文字內容', async () => {
+    const { admin, db } = await setup();
+    const secret = '這是一段只該出現在題庫裡的題目文字';
+    await draft(admin, { questions: { l1: secret, l2: '第二題新文字' }, dimensions: { communication: { name: '新構面名稱' } } });
+    await publish(admin, '修正三處用字');
+    const e = db.data.auditLog.find((x) => x.action === 'publish_assessment_content');
+    assert.equal(e.assessmentId, ID);
+    assert.equal(e.version, 1);
+    assert.equal(e.note, '修正三處用字');
+    assert.equal(e.fields, 3);
+    assert.equal(e.actorEmail, 'admin@b.co');
+    assert.ok(!JSON.stringify(db.data.auditLog).includes(secret), '稽核紀錄不含題庫文字內容');
+  });
+  test('還原：記還原到哪個版本與備註；丟棄草稿也留紀錄（沒有草稿時不留）', async () => {
+    const { admin, db } = await setup();
+    await admin.delete(`/api/admin/assessment-content/${ID}/draft`).expect(200);
+    assert.equal(db.data.auditLog.filter((x) => x.action === 'discard_assessment_content_draft').length, 0, '本來就沒有草稿就不記');
+    await draft(admin, { questions: { l1: 'A' } });
+    await admin.delete(`/api/admin/assessment-content/${ID}/draft`).expect(200);
+    assert.equal(db.data.auditLog.filter((x) => x.action === 'discard_assessment_content_draft').length, 1);
+    await draft(admin, { questions: { l1: 'A' } }); await publish(admin, 'A');
+    await admin.post(`/api/admin/assessment-content/${ID}/rollback`).send({ version: 0 }).expect(200);
+    const r = db.data.auditLog.find((x) => x.action === 'rollback_assessment_content');
+    assert.equal(r.rolledBackTo, 0);
+    assert.equal(r.fields, 0, '還原成內建原文＝沒有任何覆寫欄位');
+    assert.match(r.note, /內建原文/);
+  });
+});
+
 describe('建立／更新班別時的題庫驗證', () => {
   test('可以用任何已知題庫建班；不認得的題庫 id 回 400；沒帶時預設 ai-competency', async () => {
     const { coach } = await setup();

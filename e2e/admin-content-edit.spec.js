@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect, request as pwRequest } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { register, login } from './helpers.js';
@@ -59,8 +60,23 @@ test('管理者改題庫文字並發佈，學員看到新文字；還原後恢�
   // 發佈（要備註）。
   await page.getByRole('button', { name: '發佈…' }).click();
   await page.getByLabel(/發佈備註/).fill('E2E：改第一題');
+  // D5：發佈前列出和內建原文的差異（這次改了一題文字與一個構面名稱）
+  const diff = page.getByLabel('與內建原文的差異');
+  await expect(diff).toContainText('與內建原文不同的地方：共 2 處');
+  await expect(diff).toContainText(newText);
+  await expect(diff).toContainText(q1);
   await page.getByRole('button', { name: '確認發佈' }).click();
   await expect(page.getByText(/版本 1（/)).toBeVisible({ timeout: 10000 });
+
+  // D5：匯出目前生效的文字（Excel）
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '匯出目前生效文字（Excel）' }).click(),
+  ]);
+  // 檔名含中文時，這台無頭 Chromium 會回報成 "download"（一般瀏覽器不受影響），所以改驗「真的是一份 .xlsx（zip，檔頭 PK）而且不是空的」。
+  const bytes = fs.readFileSync(await download.path());
+  expect(bytes.length).toBeGreaterThan(1000);
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
 
   // 學員（全新 context）在作答頁看到新文字。
   const studentContext = await browser.newContext();

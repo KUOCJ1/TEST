@@ -102,3 +102,12 @@ export function publishOverrides(rec, { overrides, by, byName = '', note, kind, 
   rec.history = [entry, ...rec.history].slice(0, HISTORY_LIMIT);
   return entry;
 }
+
+/** 覆寫裡有幾個「被改過的欄位」（題目算 1 個、其他群組算每個欄位 1 個）。稽核紀錄用：只記數量，不記文字內容。 */
+export function countOverrideFields(overrides) {
+  let n = 0;
+  for (const [group, entries] of Object.entries(overrides ?? {})) {
+    for (const value of Object.values(entries ?? {})) n += group === 'questions' ? 1 : Object.keys(value ?? {}).length;
+  }
+  return n;
+}

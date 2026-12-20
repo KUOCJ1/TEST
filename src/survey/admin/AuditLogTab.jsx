@@ -23,6 +23,9 @@ const ACTION_LABELS = {
   revoke_join_code: '撤銷報到代碼',
   send_reminders: '寄送催交信',
   toggle_assessment: '開關評量',
+  publish_assessment_content: '發佈題庫文字',
+  rollback_assessment_content: '還原題庫文字',
+  discard_assessment_content_draft: '丟棄題庫文字草稿',
 };
 
 const DETAIL_SKIP = new Set(['id', 'ts', 'actor', 'actorEmail', 'action', 'reason']); // 理由另外整段顯示（還原評分者身分時要看得到完整理由）

@@ -8,6 +8,7 @@ import { useContent } from '../content/useContent';
 import LoadingState from '../components/LoadingState';
 import { formatDate } from '../utils/format';
 import { EditableField, Group, Section } from './ContentFields';
+import { diffAgainstBuiltin, downloadEffectiveText } from './contentExport';
 import {
   LIMITS, normalizeEdits, emptyEdits, getEdit, setEdit, countEdits, sameEdits, findOverLimit,
 } from './contentEdits';
@@ -53,6 +54,27 @@ export default function ContentEditorTab({ retiredIds = new Set() }) {
   );
 }
 
+// 發佈前的差異清單（D5）：這份草稿和「程式碼內建原文」有哪些地方不同。發佈後這些文字會直接給所有學員與教練看到。
+function DiffList({ diffs }) {
+  if (diffs.length === 0) {
+    return <p className="mt-2 text-sm text-slate-600">這份草稿和內建原文沒有差異（發佈後等於還原成內建原文）。</p>;
+  }
+  return (
+    <details open className="mt-3 rounded-lg border border-brass-200 bg-white p-3" aria-label="與內建原文的差異">
+      <summary className="cursor-pointer text-sm font-semibold text-slate-700">與內建原文不同的地方：共 {diffs.length} 處</summary>
+      <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto text-sm">
+        {diffs.map((d) => (
+          <li key={`${d.group}-${d.id}-${d.field ?? ''}`} className="rounded-md bg-slate-50 px-3 py-2">
+            <p className="text-xs font-semibold text-slate-500">{d.where}・{d.label}</p>
+            <p className="mt-0.5 text-slate-500 line-through decoration-slate-300">{d.before}</p>
+            <p className="mt-0.5 text-slate-800">{d.after}</p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function ContentEditor({ assessmentId }) {
   const cfg = REGISTRY[assessmentId];
   const builtin = getBuiltinContent(assessmentId);
@@ -66,6 +88,7 @@ function ContentEditor({ assessmentId }) {
   const [busy, setBusy] = useState(false);
   const [restored, setRestored] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [note, setNote] = useState('');
 
   const base = baseOf(content);
@@ -145,6 +168,16 @@ function ContentEditor({ assessmentId }) {
     }, '還原失敗');
   };
 
+  // 匯出「目前生效」的文字（內建原文＋已發佈的修改）成 Excel，拿去對照題庫 Excel（D5）。
+  const exportEffective = async () => {
+    setExporting(true);
+    try {
+      const p = content.published;
+      await downloadEffectiveText(cfg, builtin, p?.overrides ?? null, { version: p?.version, publishedAt: p ? formatDate(p.publishedAt) : '', note: p?.note ?? '', exportedAt: new Date().toISOString() });
+      showToast('已匯出目前生效的題庫文字');
+    } catch (e) { setError(e.message || '匯出失敗'); } finally { setExporting(false); }
+  };
+
   if (!content) return error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : <LoadingState />;
 
   // 目前輸入框要顯示的值：有覆寫用覆寫，否則內建原文。
@@ -184,13 +217,16 @@ function ContentEditor({ assessmentId }) {
           <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={busy || Boolean(overLimit) || (!dirty && !hasDraft)} onClick={preview}>預覽草稿</button>
           <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={busy || dirty || !hasDraft} onClick={() => setPublishing(true)} title={dirty ? '請先儲存草稿' : undefined}>發佈…</button>
           <button type="button" className="btn-ghost btn-sm whitespace-nowrap" disabled={busy || (!dirty && !hasDraft)} onClick={discard}>{hasDraft ? '丟棄草稿' : '放棄編輯'}</button>
+          <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={exporting} onClick={exportEffective} title="匯出平台目前生效的題庫文字（Excel），用來對照題庫 Excel">{exporting ? '匯出中…' : '匯出目前生效文字（Excel）'}</button>
         </div>
+        <p className="text-xs text-slate-500">題庫文字的事實來源是題庫 Excel 與程式碼。線上改過文字後，請匯出 Excel 對照，並把標「已修改」的地方同步回題庫 Excel 與程式碼，三邊才不會分岔。</p>
         {dirty && <p className="text-xs text-slate-500">發佈前要先儲存草稿。</p>}
         {publishing && (
           <div className="mt-3 rounded-lg border border-brass-200 bg-brass-50 p-3">
             <label htmlFor="content-note" className="mb-1 block text-xs font-semibold text-slate-700">發佈備註（必填，讓之後看歷史時知道改了什麼）</label>
             <input id="content-note" className="input text-sm" maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder="例如：修正第 3 題錯字" />
             <p className="mt-2 text-sm text-slate-600">發佈後，所有學員與教練會立刻看到新文字（已作答的分數不受影響）。</p>
+            <DiffList diffs={diffAgainstBuiltin(cfg, builtin, content.draft?.overrides)} />
             <div className="mt-2 flex gap-2">
               <button type="button" className="btn-primary btn-sm whitespace-nowrap" disabled={busy || !note.trim()} onClick={publish}>確認發佈</button>
               <button type="button" className="btn-ghost btn-sm" onClick={() => setPublishing(false)}>取消</button>

@@ -103,6 +103,7 @@
 ## 8. 備份
 
 - `bash deploy/backup.sh`：SQLite 線上備份、完整性驗證、自動清舊檔；已排在 cron（每天凌晨），本機保留 14 份（`KEEP`），
+- **備份狀態檔**：`deploy/backup.sh` 每次跑完會寫 `backup-status.json`（放在資料庫同一個資料夾 `/var/lib/ai-assessment/`，權限 644；只有最近備份時間、檔名、本機份數、異地副本結果，不含任何資料庫內容）。管理後台「工作台」的「資料庫備份」卡片讀它：超過 26 小時沒備份或異地上傳失敗是錯誤，沒設定異地副本是提醒，找不到檔案（新版剛部署、還沒跑過備份）顯示「尚無紀錄」。可用 `STATUS_FILE`（腳本）／`BACKUP_STATUS_FILE`（伺服器）覆寫路徑。
   異地加密副本保留 180 天（`OFFSITE_KEEP_DAYS`）。`deploy.sh` 每次部署前也會先備份，備份失敗就中止部署。
 - **不要直接 `cp` 資料庫檔案**：WAL 模式下服務執行中複製主檔，可能漏掉尚未寫入主檔的內容。
 - 還原演練：`bash deploy/restore-drill.sh`（不動正式資料庫）。

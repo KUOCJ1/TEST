@@ -96,6 +96,10 @@ describe('UsersTab：角色變更要先確認，並說明後果', () => {
     renderTab();
     fireEvent.change(within(rowOf('學員一')).getByLabelText('變更 學員一 的角色'), { target: { value: 'admin' } });
     expect(await screen.findByText(/管理者可以修改題庫內容、管理所有用戶與班別、停用帳號，權限很大/)).toBeInTheDocument();
+    // D4：設為管理者要輸入對方的 Email 才能按確認（細節見 users-tab-d4.test.jsx）。
+    const dlg = screen.getByRole('alertdialog');
+    expect(within(dlg).getByRole('button', { name: '確定變更' })).toBeDisabled();
+    fireEvent.change(within(dlg).getByLabelText(/請輸入對方的 Email/), { target: { value: 's1@x.co' } });
     await confirmDialog('確定變更');
     await waitFor(() => expect(setUserRole).toHaveBeenCalledWith('s1', 'admin'));
   });

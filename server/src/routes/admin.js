@@ -20,7 +20,7 @@ import { stripRaterDetails, isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
 import { sanitizeTemplate, publicTemplate } from '../lib/projectTemplates.js';
 import {
-  sanitizeOverrides, sanitizeNote, getContentRecord, publishOverrides, isEmptyOverrides,
+  sanitizeOverrides, sanitizeNote, getContentRecord, publishOverrides, isEmptyOverrides, countOverrideFields,
 } from '../lib/assessmentContent.js';
 
 const VALID_RATER_TYPES = new Set(['self', 'manager', 'peer', 'subordinate']);
@@ -116,8 +116,10 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
 
   router.delete('/assessment-content/:id/draft', withAssessment((req, res) => {
     const rec = getContentRecord(db, req.params.id);
+    const had = Boolean(rec.draft);
     rec.draft = null;
     db.persist();
+    if (had) auditLog(req, 'discard_assessment_content_draft', { assessmentId: req.params.id });
     res.json({ content: contentView(rec) });
   }));
 
@@ -129,7 +131,8 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
     const entry = publishOverrides(rec, { overrides: rec.draft.overrides, by: req.user.id, byName: req.user.name ?? '', note, kind: 'publish' });
     rec.draft = null;
     db.persist();
-    auditLog(req, 'publish_assessment_content', { assessmentId: req.params.id, version: entry.version });
+    // 稽核：誰、哪份題庫、哪個版本、備註（管理員自己寫的發佈說明）、與內建原文不同的欄位數；不記文字內容。
+    auditLog(req, 'publish_assessment_content', { assessmentId: req.params.id, version: entry.version, note, fields: countOverrideFields(entry.overrides) });
     res.json({ content: contentView(rec) });
   }));
 
@@ -156,7 +159,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       note: note ?? (target === 0 ? '還原成內建原文' : `還原到版本 ${target}`),
     });
     db.persist();
-    auditLog(req, 'rollback_assessment_content', { assessmentId: req.params.id, version: entry.version, rolledBackTo: target });
+    auditLog(req, 'rollback_assessment_content', { assessmentId: req.params.id, version: entry.version, rolledBackTo: target, note: entry.note, fields: countOverrideFields(entry.overrides) });
     res.json({ content: contentView(rec) });
   }));
 
