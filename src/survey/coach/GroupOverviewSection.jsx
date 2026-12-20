@@ -22,6 +22,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import LevelBadge from '../components/LevelBadge';
 import { dimLabel } from '../utils/dimensionLabel';
 import Collapsible from '../components/Collapsible';
+import ClassTimelineHeader from './ClassTimelineHeader';
 
 // 「總覽」分頁內容：KPI 卡、班級雷達圖、能力熱力圖、成員比較表、班級敘事報告、
 // 學習成效面板、班級整體評語表單。從 GroupWorkspace 拆出（Sprint 5.6）——
@@ -128,6 +129,7 @@ export default function GroupOverviewSection({
 }) {
   const has360 = memberRows.some((r) => r.others);
   const mobile = useIsMobile();
+  const [selectedStageId, setSelectedStageId] = useState(null); // T2：點時間軸的色塊（T3 的矩陣用它篩選）
   const [sortBy, setSortBy] = useState('score'); // 手機成員卡片的排序：score 分數高→低｜name 姓名
   const [report360, setReport360] = useState(null); // { id, name }：要產出 360° 完整報告的受評者
   const [groupComment, setGroupComment] = useState(group.groupComment ?? '');
@@ -165,6 +167,9 @@ export default function GroupOverviewSection({
 
   return (
     <div className="space-y-5">
+      {/* T2：第一屏＝班級燈號、目前第幾站、本階段完成率、下一個截止，加一條階段時間軸 */}
+      <ClassTimelineHeader group={group} selectedStageId={selectedStageId} onSelectStage={setSelectedStageId} />
+
       {/* 手機第一屏：四個數字（完成率、已作答／應作答、平均、未完成人數），其餘往下捲。 */}
       {mobile && groupStats && <MobileKpis group={group} members={members} groupStats={groupStats} commentedCount={commentedCount} memberTotal={memberRows.length} />}
 

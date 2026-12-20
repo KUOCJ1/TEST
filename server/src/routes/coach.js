@@ -23,6 +23,7 @@ import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js'
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
+import { stageProgressForGroup } from '../lib/stageStatus.js';
 import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, closableGroups } from '../lib/coachWorkbench.js';
@@ -292,7 +293,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       .filter(Boolean);
     res.json({
       // learnerIds：算人頭的成員（X2：不含管理員、教練、停用與被排除的人）；前端的應填人數、完成率一律用它。
-      group: { ...group, phase: getGroupPhase(group), learnerIds: learnerIdsOf(db, group), reminderSummary: groupReminderSummary(db, group) },
+      group: { ...group, phase: getGroupPhase(group), learnerIds: learnerIdsOf(db, group), stageProgress: stageProgressForGroup(db, group), reminderSummary: groupReminderSummary(db, group) },
       submissions: stripRaterDetails(memberSubs),
       // 班級與資料的一致性警告（例如成員有批次匯入的作答屬於別份評量）。
       warnings: groupWarnings(db.data, group),

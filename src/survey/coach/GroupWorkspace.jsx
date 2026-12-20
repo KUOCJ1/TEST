@@ -159,7 +159,12 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
 
   const handleGroupUpdated = (updated) => {
     setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
-    setGroupDetail((prev) => (prev ? { ...prev, group: updated } : prev));
+    // PUT 回來的班級沒有 stageProgress／learnerIds（只有 GET /groups/:id 才有）：階段沒變就沿用先前算好的，避免總覽的時間軸閃一下消失
+    setGroupDetail((prev) => {
+      if (!prev) return prev;
+      const same = JSON.stringify(prev.group.stages ?? []) === JSON.stringify(updated.stages ?? []);
+      return { ...prev, group: { ...updated, stageProgress: updated.stageProgress ?? (same ? prev.group.stageProgress : undefined), learnerIds: updated.learnerIds ?? prev.group.learnerIds } };
+    });
   };
 
   const handleGroupDeleted = (id) => {
