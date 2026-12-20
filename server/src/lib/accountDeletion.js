@@ -109,6 +109,8 @@ export function purgeUser(db, user) {
   db.data.reminderLog = (db.data.reminderLog ?? []).filter((r) => r.userId !== id);
   db.data.lineLinkCodes = (db.data.lineLinkCodes ?? []).filter((c) => c.userId !== id);
   for (const s of db.data.coachingSessions ?? []) {
+    // 教練筆記與下次焦點：一對一會談是專門寫這位學員的，他刪帳號就一併清空；團隊會談的筆記是寫給整個班的，保留（只移除他的參與紀錄）。
+    if (s.type === 'one-on-one' && (s.participantIds ?? []).includes(id)) { delete s.coachNotes; delete s.nextFocus; delete s.notesUpdatedAt; }
     if ((s.participantIds ?? []).includes(id)) s.participantIds = s.participantIds.filter((m) => m !== id);
     if ((s.remindedIds ?? []).includes(id)) s.remindedIds = s.remindedIds.filter((m) => m !== id);
   }

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { noGuard } from '../hooks/useUnsavedGuard';
+import { carryOverFocus } from '../utils/sessionCarryOver';
 import { CalendarPlus, MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDate, formatDay, toDateInputValue } from '../utils/format';
@@ -9,12 +11,17 @@ import { useConfirm } from '../components/useConfirm';
 const STATUS = { submitted: ['已繳交', 'bg-emerald-50 text-emerald-700'], pending: ['未繳', 'bg-slate-100 text-slate-600'], overdue: ['逾期未繳', 'bg-amber-50 text-amber-800'] };
 const today = () => toDateInputValue(new Date());
 
-function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToast }) {
+function NewSessionForm({ group, members, prefill, sessions = [], onCreated, onCancel, showToast }) {
   const [type, setType] = useState(prefill?.userId ? 'one-on-one' : 'team');
   const [title, setTitle] = useState(prefill?.title ?? '');
   const [date, setDate] = useState(today());
-  const [focus, setFocus] = useState(prefill?.focus ?? '');
+  const [focus, setFocus] = useState('');
+  const [focusTouched, setFocusTouched] = useState(false);
   const [ids, setIds] = useState(prefill?.userId ? [prefill.userId] : members.map((m) => m.id));
+  // 教練還沒自己動過「本次焦點」之前，依目前選的類型與學員，帶入上一場的「下次焦點」（C3-2）。
+  // 明確帶進來的焦點（從成員抽屜安排會談）優先；教練一動手就以教練輸入為準。
+  const carry = carryOverFocus(sessions, type, ids);
+  const focusValue = focusTouched ? focus : (prefill?.focus ?? carry?.text ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toggle = (id) => setIds((cur) => (type === 'one-on-one' ? [id] : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -23,7 +30,7 @@ function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToas
   const submit = async () => {
     setBusy(true); setError('');
     try {
-      const s = await api.createSession(group.id, { type, title, focus, sessionDate: new Date(`${date}T12:00:00`).toISOString(), participantIds: ids });
+      const s = await api.createSession(group.id, { type, title, focus: focusValue, sessionDate: new Date(`${date}T12:00:00`).toISOString(), participantIds: ids });
       showToast?.(`已建立會談，${s.participants.length} 位學員會收到會後反思`);
       onCreated(s);
     } catch (e) { setError(e.message || '建立失敗'); } finally { setBusy(false); }
@@ -49,8 +56,11 @@ function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToas
         </label>
       </div>
       <label className="mt-3 block text-sm font-medium text-slate-700">本次焦點（學員填反思時看得到，選填）
-        <textarea className="input mt-1" rows={2} maxLength={500} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="例如：延續報告裡「人才發展」偏低的部分，練習一對一回饋" />
+        <textarea className="input mt-1" rows={2} maxLength={500} value={focusValue} onChange={(e) => { setFocus(e.target.value); setFocusTouched(true); }} placeholder="例如：延續報告裡「人才發展」偏低的部分，練習一對一回饋" />
       </label>
+      {!focusTouched && !prefill?.focus && carry && (
+        <p role="note" className="mt-1 text-xs text-brass-700">已帶入上一場（{formatDay(carry.from.sessionDate)}「{carry.from.title}」）的「下次焦點」。這一欄學員填反思時看得到，儲存前請確認；不想帶入，直接修改或清空即可。</p>
+      )}
       <fieldset className="mt-3">
         <legend className="text-sm font-medium text-slate-700">參與學員（{ids.length}）</legend>
         <div className="mt-1 flex max-h-48 flex-wrap gap-2 overflow-y-auto">
@@ -68,6 +78,56 @@ function NewSessionForm({ group, members, prefill, onCreated, onCancel, showToas
         <button type="button" className="btn-ghost" onClick={onCancel}>取消</button>
       </div>
     </section>
+  );
+}
+
+// 教練筆記與下次焦點（C3-2）：只有這場會談的教練與管理員看得到，學員看不到、也不在「下載我的資料」裡、班級報告不含。
+// 「下次焦點」會在建立下一場會談時問是否帶入「本次焦點」（那一欄學員看得到，所以帶入前教練可以修改）。
+export function NotesPanel({ session, onSaved, showToast, guard = noGuard }) {
+  const [notes, setNotes] = useState(session.coachNotes ?? '');
+  const [next, setNext] = useState(session.nextFocus ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const dirty = notes.trim() !== (session.coachNotes ?? '') || next.trim() !== (session.nextFocus ?? '');
+  const { setDirty } = guard;
+  useEffect(() => {
+    setDirty(`session-notes-${session.id}`, dirty);
+    return () => setDirty(`session-notes-${session.id}`, false);
+  }, [dirty, session.id, setDirty]);
+
+  const save = async () => {
+    setBusy(true); setError('');
+    try {
+      const saved = await api.updateSession(session.id, { coachNotes: notes, nextFocus: next });
+      onSaved(saved);
+      showToast?.('已儲存教練筆記');
+    } catch (e) { setError(e.message || '儲存失敗'); } finally { setBusy(false); }
+  };
+
+  const id = `notes-${session.id}`;
+  const has = Boolean(session.coachNotes || session.nextFocus);
+  return (
+    <details className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2" open={has}>
+      <summary className="cursor-pointer text-sm font-semibold text-ink-700">
+        教練筆記與下次焦點{has ? '（已有紀錄）' : ''}
+        <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-xs font-normal text-slate-500 ring-1 ring-slate-200 sm:ml-2 sm:mt-0">只有你與管理員看得到</span>
+      </summary>
+      <div className="mt-2">
+        <label htmlFor={`${id}-body`} className="text-sm font-medium text-slate-700">教練筆記</label>
+        <textarea id={`${id}-body`} className="input mt-1" rows={4} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="這次觀察到的、學員的變化、下次要留意的事。學員看不到，也不會出現在班級報告。" />
+        <p className="mt-0.5 text-right text-xs text-slate-400">{notes.length}／4000</p>
+      </div>
+      <div className="mt-1">
+        <label htmlFor={`${id}-next`} className="text-sm font-medium text-slate-700">下次焦點</label>
+        <input id={`${id}-next`} className="input mt-1" maxLength={500} value={next} onChange={(e) => setNext(e.target.value)} placeholder="例如：練習在會議上先聽完再回應" />
+        <p className="mt-0.5 text-xs text-slate-500">建立下一場會談時，會自動帶入「本次焦點」（學員看得到那一欄，帶入後你還可以修改）。</p>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-secondary btn-sm" disabled={busy || !dirty} onClick={save}>{busy ? '儲存中…' : '儲存筆記'}</button>
+        {dirty && <span className="text-xs text-amber-700">有尚未儲存的變更</span>}
+      </div>
+    </details>
   );
 }
 
@@ -186,7 +246,7 @@ function feedbackText(f) {
   return `本場回饋平均 ${f.avg}／5（${f.count} 人）`;
 }
 
-export default function CoachingSessionsSection({ group, members, prefill = null, onPrefillUsed, showToast }) {
+export default function CoachingSessionsSection({ group, members, prefill = null, onPrefillUsed, showToast, guard = noGuard }) {
   const [sessions, setSessions] = useState(null);
   const [creating, setCreating] = useState(Boolean(prefill));
   const [error, setError] = useState('');
@@ -218,6 +278,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
           group={group}
           members={active}
           prefill={prefill}
+          sessions={sessions ?? []}
           showToast={showToast}
           onCancel={() => { setCreating(false); onPrefillUsed?.(); }}
           onCreated={(s) => { setSessions((cur) => [s, ...(cur ?? [])]); setCreating(false); onPrefillUsed?.(); }}
@@ -292,6 +353,7 @@ export default function CoachingSessionsSection({ group, members, prefill = null
                     );
                   })}
                 </ul>
+                <NotesPanel session={s} onSaved={replace} showToast={showToast} guard={guard} />
               </li>
             );
           })}

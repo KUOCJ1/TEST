@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-20.1');
+    expect(POLICY_VERSION).toBe('2026-12-20.2');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -132,6 +132,11 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
   it('會談評分匿名彙總（2026-12-20.1）：教練只看到匿名彙總，具名內容只有平台管理員看得到', () => {
     const t = textOf(PRIVACY_SECTIONS);
     for (const k of ['你對會談的 1–5 分與一句話回饋，教練只看到匿名彙總', '只有平台管理員看得到具名內容', '你對會談的分數與一句話回饋不在其內']) expect(t).toContain(k);
+  });
+
+  it('教練會談筆記（2026-12-20.2）：誰看得到、不在下載資料內、保存與刪除、權利行使窗口', () => {
+    const t = textOf(PRIVACY_SECTIONS);
+    for (const k of ['教練會談筆記', '只有該班的教練與平台管理員看得到', '不會出現在你「下載我的資料」的檔案裡', '一對一會談的筆記，在你刪除帳號時會一併清除', '第七節「你的權利與行使方式」']) expect(t).toContain(k);
   });
 
   it('360° 匿名門檻：各類（含主管）達 3 位才單獨顯示、合計不足 3 位不顯示；微練習信只在開啟後寄', () => {

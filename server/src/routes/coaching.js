@@ -8,7 +8,7 @@ import {
 } from '../lib/coaching.js';
 
 // 教練會談與會後反思（Sprint 40）。說明見 lib/coaching.js。
-const MAX = { title: 80, focus: 500, answer: 1000, note: 300, reply: 1000 };
+const MAX = { title: 80, focus: 500, answer: 1000, note: 300, reply: 1000, coachNotes: 4000, nextFocus: 500 };
 const clean = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const isDate = (v) => typeof v === 'string' && !Number.isNaN(new Date(v).getTime());
 
@@ -22,6 +22,8 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
 
   const forCoach = (s, viewer = {}) => ({
     id: s.id, groupId: s.groupId, type: s.type, typeLabel: SESSION_TYPES[s.type], title: s.title, focus: s.focus ?? '',
+    // 教練筆記與下次焦點：只有這個函式（教練與管理員端點）會回傳；學員端的 sessionForLearner 是逐欄列出，不含這兩欄。
+    coachNotes: s.coachNotes ?? '', nextFocus: s.nextFocus ?? '', notesUpdatedAt: s.notesUpdatedAt ?? null,
     sessionDate: s.sessionDate, dueAt: s.dueAt, createdAt: s.createdAt,
     // 已經有人繳反思：日期與參與者鎖定（畫面據此停用欄位；伺服器另外把關）。
     locked: reflections().some((r) => r.sessionId === s.id),
@@ -106,15 +108,23 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
   router.patch('/coach/sessions/:sid', requireAuth, requireCoach, (req, res) => {
     const s = ownSession(req, res);
     if (!s) return;
-    const { title, focus, dueAt, sessionDate, participantIds } = req.body ?? {};
+    const { title, focus, dueAt, sessionDate, participantIds, coachNotes, nextFocus } = req.body ?? {};
     const group = groupOf(s.groupId);
     const locked = reflections().some((r) => r.sessionId === s.id);
     const LOCKED = { code: 'SESSION_LOCKED', error: '已經有學員繳交會後反思，會談日期與參與者不能再更改（主題、焦點與期限仍可修改）。' };
 
     // 先全部驗證、再一次套用：任何一項不合法就整筆不改（不會改一半）。
-    let nextTitle; let nextFocus; let nextDue; let nextDate; let nextIds;
+    let nextTitle; let nextFocusText; let nextDue; let nextDate; let nextIds; let nextNotes; let nextNextFocus;
     if (title !== undefined) { nextTitle = clean(title, MAX.title); if (!nextTitle) return res.status(400).json({ error: '會談主題不能是空的' }); }
-    if (focus !== undefined) nextFocus = clean(focus, MAX.focus);
+    if (focus !== undefined) nextFocusText = clean(focus, MAX.focus);
+    // 教練筆記與下次焦點：隨時可改（不受「有人繳反思」鎖定影響）。超過長度回 400，不默默截斷——截掉的是教練寫的字。
+    for (const [value, key, label] of [[coachNotes, 'coachNotes', '教練筆記'], [nextFocus, 'nextFocus', '下次焦點']]) {
+      if (value === undefined) continue;
+      if (typeof value !== 'string') return res.status(400).json({ error: `${label}格式不正確` });
+      if (value.trim().length > MAX[key]) return res.status(400).json({ error: `${label}最多 ${MAX[key]} 字` });
+    }
+    if (coachNotes !== undefined) nextNotes = coachNotes.trim();
+    if (nextFocus !== undefined) nextNextFocus = nextFocus.trim();
     if (dueAt !== undefined) { if (!isDate(dueAt)) return res.status(400).json({ error: '繳交期限格式不正確' }); nextDue = new Date(dueAt).toISOString(); }
     if (sessionDate !== undefined) {
       if (!isDate(sessionDate)) return res.status(400).json({ error: '會談日期格式不正確' });
@@ -140,7 +150,10 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
 
     const changed = [];
     if (nextTitle !== undefined && nextTitle !== s.title) { s.title = nextTitle; changed.push('title'); }
-    if (nextFocus !== undefined && nextFocus !== (s.focus ?? '')) { s.focus = nextFocus; changed.push('focus'); }
+    if (nextFocusText !== undefined && nextFocusText !== (s.focus ?? '')) { s.focus = nextFocusText; changed.push('focus'); }
+    if (nextNotes !== undefined && nextNotes !== (s.coachNotes ?? '')) { s.coachNotes = nextNotes; changed.push('coachNotes'); }
+    if (nextNextFocus !== undefined && nextNextFocus !== (s.nextFocus ?? '')) { s.nextFocus = nextNextFocus; changed.push('nextFocus'); }
+    if (changed.includes('coachNotes') || changed.includes('nextFocus')) s.notesUpdatedAt = new Date().toISOString();
     if (nextDate) {
       // 期限若還是「預設（會談日 + 3 天）」就跟著新日期重算；教練自己改過的、或這次一起傳了新期限就不動。
       const wasDefault = new Date(s.dueAt).getTime() === new Date(defaultDueAt(s.sessionDate)).getTime();

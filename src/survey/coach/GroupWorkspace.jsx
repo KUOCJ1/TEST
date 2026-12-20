@@ -352,6 +352,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 prefill={sessionPrefill}
                 onPrefillUsed={() => setSessionPrefill(null)}
                 showToast={showToast}
+                guard={guard}
               />
             )}
 
