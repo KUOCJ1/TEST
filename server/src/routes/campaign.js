@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { auditLog } from '../lib/helpers.js';
+import { pruneFunnelStates } from '../lib/funnel.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import {
   createLead, notifyNewLead, sendLeadReport, postLeadWebhook, publicReport, bookingConfig, LEAD_STATUSES,
@@ -75,6 +76,7 @@ export function createCampaignAdminRouter({ db, requireAuth, requireAdmin }) {
     const before = (db.data.campaignLeads ?? []).length;
     db.data.campaignLeads = (db.data.campaignLeads ?? []).filter((l) => l.id !== req.params.id);
     if (db.data.campaignLeads.length === before) return res.status(404).json({ error: '找不到這筆名單' });
+    pruneFunnelStates(db); // 備註可能含個人資料：這家公司已經沒有任何聯絡資料時，帳戶狀態一起刪
     db.persist();
     auditLog(req, 'delete_campaign_lead', { leadId: req.params.id });
     res.json({ ok: true });

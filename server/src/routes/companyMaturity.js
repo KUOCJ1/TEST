@@ -4,6 +4,7 @@ import { auditLog } from '../lib/helpers.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import { bookingConfig } from '../lib/aiMaturity.js';
 import { checkMeetingNotes, checkNextFocus, MEETINGS_PER_RESPONSE_MAX } from '../lib/meetingNotes.js';
+import { pruneFunnelStates } from '../lib/funnel.js';
 import {
   defaultSettings, validateSettings, publicConfig, sanitizeDraft, missingFields, scoreResponse,
   respondentReport, prepSheet, listRow, adminGuide, VERSIONS,
@@ -145,6 +146,7 @@ export function createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin
     const before = (db.data.companyMeetingNotes ?? []).length;
     db.data.companyMeetingNotes = (db.data.companyMeetingNotes ?? []).filter((n) => n.responseId !== req.params.id);
     const meetingsRemoved = before - db.data.companyMeetingNotes.length;
+    pruneFunnelStates(db);
     db.persist();
     audit(req, 'companyMaturity.delete', { responseId: req.params.id, meetingsRemoved });
     res.json({ ok: true });

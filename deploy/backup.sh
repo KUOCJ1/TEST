@@ -28,6 +28,8 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/ai-assessment}"
 KEEP="${KEEP:-14}"
 OFFSITE_REMOTE="${OFFSITE_REMOTE:-}"
 OFFSITE_KEEP_DAYS="${OFFSITE_KEEP_DAYS:-180}"
+# 備份結果（給管理後台工作台看；不含任何資料庫內容）：放在資料庫同一個資料夾，服務帳號讀得到。
+STATUS_FILE="${STATUS_FILE:-$(dirname "$DB_FILE")/backup-status.json}"
 
 if [ ! -f "$DB_FILE" ]; then
   echo "✗ 找不到資料庫檔案：$DB_FILE" >&2
@@ -55,6 +57,16 @@ if ! sqlite3 "$DEST" "PRAGMA integrity_check;" | grep -q "^ok$"; then
 fi
 echo "==> 完整性檢查通過"
 
+# 寫備份狀態檔（JSON，不含資料庫內容）。offsite：ok／failed／not_configured。
+write_status() {
+  local offsite="$1" offsite_at="$2" count
+  count=$(find "$BACKUP_DIR" -maxdepth 1 -name 'db-*.sqlite3' | wc -l | tr -d ' ')
+  local tmp="$STATUS_FILE.tmp"
+  printf '{"lastBackupAt":"%s","lastBackupFile":"%s","localCount":%s,"offsite":"%s","offsiteAt":%s}\n' \
+    "$(date -u +%FT%TZ)" "$(basename "$DEST")" "$count" "$offsite" "$([ -n "$offsite_at" ] && printf '"%s"' "$offsite_at" || printf 'null')" > "$tmp" \
+    && chmod 644 "$tmp" && mv "$tmp" "$STATUS_FILE" || echo "⚠️ 無法寫入備份狀態檔 $STATUS_FILE（不影響備份本身）" >&2
+}
+
 # 清掉超過 KEEP 份的舊備份（依檔名排序，最舊的先刪）。
 COUNT=$(find "$BACKUP_DIR" -maxdepth 1 -name 'db-*.sqlite3' | wc -l)
 if [ "$COUNT" -gt "$KEEP" ]; then
@@ -66,18 +78,25 @@ fi
 # 異地副本：和資料庫同一台主機的備份擋不住整機或磁碟損毀。建議用 rclone 的 crypt 遠端，
 # 這樣上傳到雲端的內容是加密的（雲端服務商看不到學員資料）。失敗時本機備份仍保留，
 # 但腳本以非 0 結束，cron 日誌與 verify.sh 才看得到。
+OFFSITE_STATE="not_configured"
+OFFSITE_AT=""
 if [ -n "$OFFSITE_REMOTE" ]; then
   if ! command -v rclone >/dev/null 2>&1; then
     echo "✗ 設定了 OFFSITE_REMOTE 但找不到 rclone，請先安裝：sudo apt install -y rclone" >&2
+    write_status failed ""
     exit 2
   fi
   echo "==> 上傳異地副本 → $OFFSITE_REMOTE"
   if ! rclone copy "$DEST" "$OFFSITE_REMOTE"; then
     echo "✗ 異地副本上傳失敗（本機備份已保留：$DEST）" >&2
+    write_status failed ""
     exit 2
   fi
   rclone delete "$OFFSITE_REMOTE" --min-age "${OFFSITE_KEEP_DAYS}d" || echo "⚠️ 清除過期的異地副本失敗（不影響本次備份）" >&2
   echo "==> 異地副本完成（保留 ${OFFSITE_KEEP_DAYS} 天）"
+  OFFSITE_STATE="ok"
+  OFFSITE_AT="$(date -u +%FT%TZ)"
 fi
+write_status "$OFFSITE_STATE" "$OFFSITE_AT"
 
 echo "==> 完成 ✅  目前保留 $(find "$BACKUP_DIR" -maxdepth 1 -name 'db-*.sqlite3' | wc -l) 份備份於 $BACKUP_DIR"

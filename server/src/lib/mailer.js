@@ -20,7 +20,17 @@ export function isMailConfigured() {
  * @param {{to:string, subject:string, text:string}} message
  * @returns {Promise<{ok:true} | {ok:false, code:'CONFIG_ERROR'|'SEND_ERROR', error?:string}>}
  */
+// 寄信結果的觀察者（D1）：app.js 接上資料庫，把失敗記下來給管理員工作台看。mailer 不認識資料庫，只通知結果；
+// 觀察者出錯絕不能影響寄信本身。
+let observer = null;
+export function setMailObserver(fn) { observer = typeof fn === 'function' ? fn : null; }
+const notify = (result) => { try { observer?.(result); } catch { /* 記錄失敗不能讓寄信也失敗 */ } return result; };
+
 export async function sendMail({ to, subject, text }) {
+  return notify(await sendMailRaw({ to, subject, text }));
+}
+
+async function sendMailRaw({ to, subject, text }) {
   if (!isMailConfigured()) return { ok: false, code: 'CONFIG_ERROR' };
 
   const port = Number(process.env.SMTP_PORT) || 587;

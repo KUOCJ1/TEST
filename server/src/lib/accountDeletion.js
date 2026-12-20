@@ -8,6 +8,7 @@
 // 匿名門檻而整份他評消失）。所以它留在原處，到期時「去識別化」——拿掉與帳號的連結、姓名與逐題作答，
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
 import { randomUUID } from 'node:crypto';
+import { pruneFunnelStates } from './funnel.js';
 
 export const DELETION_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SELF_SERVICE_ROLES = new Set(['user']);
@@ -131,6 +132,7 @@ export function purgeUser(db, user) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
   }
   db.data.users = db.data.users.filter((u) => u.id !== id);
+  pruneFunnelStates(db); // 他的企業作答不在了：只剩他的名單帳戶（含備註）也一併清掉
   (db.data.auditLog ??= []).push({ id: randomUUID(), ts: new Date().toISOString(), actor: null, actorEmail: null, action: 'account_purged', targetUserId: id });
 }
 

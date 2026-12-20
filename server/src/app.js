@@ -23,6 +23,9 @@ import { createChatRouter } from './routes/chat.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
 import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
+import { createFunnelAdminRouter } from './routes/funnel.js';
+import { setMailObserver } from './lib/mailer.js';
+import { recordMailFailure } from './lib/mailLog.js';
 import { createLearningResourcesRouter } from './routes/learningResources.js';
 import { createReadingListRouter } from './routes/readingList.js';
 import { deepHealthCheck } from './lib/health.js';
@@ -49,6 +52,8 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
 
   // 題庫下架（lib/retired.js）：依 RETIRED_ASSESSMENT_IDS 標記並停用，資料保留。
   syncRetiredAssessments(db);
+  // 寄信失敗紀錄（只記時間與錯誤，不記收件人）：給管理後台工作台看「寄信最近有沒有壞」。
+  setMailObserver((r) => recordMailFailure(db, r));
   // 測試資料隔離（lib/testData.js）：舊資料依規則回填 isTest 標記（只補沒有標記的，不刪任何資料）。
   markTestData(db);
   const app = express();
@@ -125,6 +130,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createCoachingRouter({ db, requireAuth, requireCoach }));
   app.use('/api/admin', createCampaignAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }));
+  app.use('/api/admin', createFunnelAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/coach', createCoachRouter({ db, requireAuth, requireCoach }));
 

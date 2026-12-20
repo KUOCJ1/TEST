@@ -12,6 +12,10 @@ import { deepHealthCheck } from '../lib/health.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
 import { archivedGroupsView, archivedConflict, isArchived, unarchiveGroup, purgeGroup, archivePurgeNotices } from '../lib/groupArchive.js';
 import { isMailConfigured } from '../lib/mailer.js';
+import { buildFunnel } from '../lib/funnel.js';
+import { closableGroups } from '../lib/coachWorkbench.js';
+import { mailFailureSummary } from '../lib/mailLog.js';
+import { readBackupStatus } from '../lib/backupStatus.js';
 import { stripRaterDetails } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
 import { sanitizeTemplate, publicTemplate } from '../lib/projectTemplates.js';
@@ -42,6 +46,29 @@ export function isInternalIp(ip) {
 export function createAdminRouter({ db, requireAuth, requireAdmin }) {
   const router = Router();
   router.use(requireAuth, requireAdmin);
+
+  // 管理員工作台（Sprint D1）：「今天要處理什麼」——只有數字與少量清單，細節在各分頁。測試資料（A5）不計入。
+  router.get('/workbench', (req, res) => {
+    const now = Date.now();
+    const funnel = buildFunnel(db, { now });
+    const closable = closableGroups(db, req.user, now);
+    const assessments = db.data.assessments ?? [];
+    res.json({
+      generatedAt: new Date(now).toISOString(),
+      funnel: {
+        total: funnel.summary.total,
+        newAccounts: funnel.summary.byStatus.new,
+        dueToday: funnel.summary.dueToday,
+        due: funnel.accounts.filter((a) => a.dueToday).slice(0, 5).map((a) => ({ company: a.company, nextContactAt: a.nextContactAt, status: a.status })),
+      },
+      closableGroups: { count: closable.length, groups: closable.slice(0, 5).map((g) => ({ id: g.id, name: g.name, companyName: g.companyName, endedDaysAgo: g.endedDaysAgo })) },
+      mail: { configured: isMailConfigured(), ...mailFailureSummary(db, now) },
+      backup: readBackupStatus(now),
+      admins: (db.data.users ?? []).filter((u) => u.role === 'admin' && !u.disabled).map((u) => ({ id: u.id, name: u.name, twoFactor: Boolean(u.totp) })),
+      ai: aiStatusView(db),
+      assessments: { total: assessments.length, enabled: assessments.filter((a) => a.enabled && !a.retired).length, retired: assessments.filter((a) => a.retired).length },
+    });
+  });
 
   router.get('/assessments', (_req, res) => {
     res.json({ assessments: db.data.assessments ?? [] });
