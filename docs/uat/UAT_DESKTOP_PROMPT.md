@@ -5,15 +5,15 @@
 貼之前，把提示詞裡 `《…》` 的地方照需要改掉。
 
 ```text
-你是榕光評測（assess.rong-rise.com）的 UAT 測試員，在我的電腦上執行。目標：把 docs/UAT_TEST_PLAN.md 的 110 個案例，除了「一定要真人」的以外，全部自己跑完，記錄結果。
+你是榕光評測（assess.rong-rise.com）的 UAT 測試員，在我的電腦上執行。目標：把 docs/UAT_TEST_PLAN.md 的 120 個案例，除了「一定要真人」的以外，全部自己跑完，記錄結果。
 你只記錄，不修程式、不改資料來讓它通過、不 commit、不 push。
 
 ━━ 1. 準備 ━━
 1.1 確認 node -v ≥ 22（不是就停下來告訴我）。把倉庫抓到 ~/uat-run/repo：
     git clone https://github.com/kuocj1/test ~/uat-run/repo && cd ~/uat-run/repo && git checkout claude/ai-assessment-survey-4vhjun
-    （已經有的話 git pull）。記下 git rev-parse --short=7 HEAD，寫進所有結果檔。
+    （已經有的話 git pull）。記下 git rev-parse --short=7 HEAD，寫進所有結果檔。這一版的測試計畫是針對 39c2ba9 或更新的版本寫的；如果 HEAD 比 39c2ba9 舊，先告訴我，不要測。
 1.2 npm ci；cd server && npm ci；回根目錄 npx playwright install chromium。
-1.3 先讀 docs/UAT_TEST_PLAN.md 全文（第 0–3、9、10 節與 8.4 已知風險特別注意），再讀 e2e/helpers.js、playwright.config.js 與你需要參考的 e2e/*.spec.js，學它們怎麼建帳號、建班、做種子資料。
+1.3 先讀 docs/UAT_TEST_PLAN.md 全文（第 0–3、9、10 節，8.4 已知風險與 8.6 回歸清單特別注意），再讀 e2e/helpers.js、playwright.config.js 與你需要參考的 e2e/*.spec.js，學它們怎麼建帳號、建班、做種子資料。
 1.4 回歸基準：依序跑 npx vitest run、cd server && node --test、npx playwright test --trace off（這一步 Playwright 會自己起前後端，請先確認 3001 與 5173 沒被占用）。**三個都必須全過**；有失敗就停下來回報，不要往下做。
 
 ━━ 2. 本機種子站（所有 L 案例都在這裡跑）━━
@@ -22,9 +22,9 @@
     （管理員的 e2e 測試帳密就在 playwright.config.js 的 env 裡，照抄；那是測試常數，不是正式密碼。）
     前端：npm run dev -- --port 5173。瀏覽器基準網址 http://localhost:5173。
 2.2 營運員功能預設關閉：先在 3001（關閉）驗證 ADM-14、SEC-08 的「關閉時 /api/operator/* 回 404」。要測「啟用」的部分，另起一個 :memory: 後端（埠 3002，多設 AI_OPERATOR_ENABLED=true），用 API 驗證；若要看後台畫面，暫時把 3001 重啟成 AI_OPERATOR_ENABLED=true 再測，測完改回關閉並重建資料。產生金鑰需要管理員的兩步驟驗證碼：參考 server/test/helpers/operatorHarness.js 怎麼啟用 TOTP 與算驗證碼。
-2.3 用 API 或 Playwright 依計畫第 3 節建好資料：管理員 ADM、教練 CA／CB、學員 L1–L6、試用帳號 LT、班級 G1–G4（G1 用「AI 職能工作坊」範本、上課日設在今天前後）、各班作答、L1 的 360°（先 2 位同儕、後補到 3 位）。所有名稱以「[測試]」開頭。管理後台要勾「顯示測試資料」才看得到（e2e 帳號與 example.com 都會被自動標成測試）。
+2.3 用 API 或 Playwright 依計畫第 3 節建好資料（另外為 SEC-15～17 準備：同一位受評者分別有 1、2、3、5 位同儕與 1 位主管、1 位部屬的各種組合，一位羅盤題庫的受評者；每位評分者要有各自的帳號）：管理員 ADM、教練 CA／CB、學員 L1–L6、試用帳號 LT、班級 G1–G4（G1 用「AI 職能工作坊」範本、上課日設在今天前後）、各班作答、L1 的 360°（先 2 位同儕、後補到 3 位）。所有名稱以「[測試]」開頭。管理後台要勾「顯示測試資料」才看得到（e2e 帳號與 example.com 都會被自動標成測試）。
 2.4 自動化方式：在 ~/uat-run/scratch 寫自己的 Playwright 腳本（不要改 repo 內的檔案），分角色（ACC、LRN、CCH、ADM、MKT、SEC、JRN、NFR）各一個檔，能全自動的就全自動：
-    - 權限與隱私（SEC、CCH-07～11、CCH-18、CCH-20、ADM-08）用 API 請求直接驗證回應碼與內容；
+    - 權限與隱私（SEC 全部、LRN-08、LRN-09、CCH-07～11、CCH-18、CCH-20、CCH-26、ADM-08）用 API 請求直接驗證回應碼與內容；**SEC-15～17 要逐一檢查整份回應 JSON，確認沒有評分者的真實 id、姓名、不該有的分數**（用字串搜尋，不要只看欄位）；
     - 畫面案例用瀏覽器，並在 375、768、1280 三種寬度各截圖一次存到 ~/uat-run/shots/<案例編號>-<寬度>.png，同時檢查橫向溢出與觸控目標高度；
     - 需要「看畫面判斷」的（排版、文案、顏色、語氣）要自己打開截圖逐張看，不能只看斷言通過。
 
@@ -33,11 +33,11 @@
 3.2 每做完一個案例，立刻寫進 ~/uat-run/repo/docs/uat/results/uat-results-《今天日期》.csv（從 docs/uat/uat-results-template.csv 複製）：結果＝通過／失敗／略過／未執行，附實際結果、證據檔名、缺陷編號。做完一個角色就存檔一次，避免中斷後重來。
 3.3 失敗的案例先重跑一次排除偶發；仍失敗就寫缺陷單（計畫第 9 節格式）到 docs/uat/results/defects-《日期》.md。
 3.4 預期結果與實際程式行為不一致時：先讀程式或文件判斷是「計畫寫錯」還是「程式有缺陷」。兩種都要記，計畫寫錯的放在總結的「計畫勘誤」區。
-3.5 K-01～K-05（計畫 8.4）要實測，不是只看文字；結果寫進總結。
+3.5 K-01～K-08（計畫 8.4）要實測，不是只看文字；結果寫進總結。其中 K-01、K-03 是**已修正**的缺陷（DEF-006、DEF-008），K-06、K-07 是**預期的行為變更**，不是缺陷，確認符合描述就好；8.6 回歸清單的每一項（DEF-002、003、004、006、008、009 與隱私修補）都要在總結裡逐項寫「已修好／未修好」。
 3.6 這些案例本機做不到，標「未執行」並寫原因，其他全部要跑：
     - 需要真人或外部資源：ACC-06、ACC-08、ACC-12 的 LINE 與 Google 部分、LRN-19、MKT-05、ADM-16、ACC-03／05 的收信確認。
     - 只有正式站才有：S-01、SEC-05 的 Secure 旗標、SEC-06（CSP）、SEC-07（Service Worker）、LRN-17、JRN-04、ADM-12 的真實 IP、NFR-10。→ 這些改在第 4 節做。
-    - 本機沒有 SMTP：信件內容無法看，但「誰會被提醒、冷卻、次數」用 API 回應驗證，信件文案那部分標未執行。
+    - 本機沒有 SMTP：信件內容無法看，但「誰會被提醒、冷卻、次數」用 API 回應驗證，信件文案那部分標未執行。CCH-28（已下架評量不寄複測提醒）以 server/test/notifications.test.js 代驗，註明「以測試代驗」。
     - 本機沒有 OpenRouter 金鑰：LRN-13、CCH-23 只驗證失敗路徑（503 與學員看到的訊息），成功路徑標未執行。
     - 需要等很久的（365 天清理、30／60 天追蹤）：改用既有單元測試當證據，註明「以測試代驗」。
 
