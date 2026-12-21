@@ -8,6 +8,7 @@ import { getAssessment } from '../data/assessments/index.js';
 import { gapsFromAverages } from '../utils/compassScoring.js';
 import CompassGapSection from '../components/compass/CompassGapSection.jsx';
 import ThreeSixtyReport from '../components/ThreeSixtyReport.jsx';
+import { planBarGroups, suppressedNote, mergedNote } from '../utils/raterBars.js';
 
 const RATER_COLORS = {
   self: '#7c3aed',
@@ -82,6 +83,10 @@ function RadarPanel({ selfDims, othersDims }) {
 function BarPanel({ byType, dimensions }) {
   const types = Object.keys(RATER_LABELS).filter((t) => byType[t]?.length);
   if (!dimensions.length || !types.length) return null;
+  // 伺服器對學員本人隱藏的他評：整份不足 → 只給說明；不單獨呈現的類別 → 併成一列「已合併計算」。
+  const { normal, merged, suppressed } = planBarGroups(byType, types);
+  const mergedSubs = merged ? merged.types.flatMap((t) => byType[t]) : [];
+  const MERGED_COLOR = '#6b6f5a'; // 中性灰綠：合併組不代表任何單一評測者類型
 
   return (
     <div className="rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
@@ -90,13 +95,21 @@ function BarPanel({ byType, dimensions }) {
 
       {/* Legend */}
       <div className="mb-4 flex flex-wrap gap-3">
-        {types.map((t) => (
+        {normal.map((t) => (
           <span key={t} className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
             <span className="inline-block h-3 w-3 rounded-sm" style={{ background: RATER_COLORS[t] }} />
             {RATER_LABELS[t]}（{countOf(byType[t])} 份）
           </span>
         ))}
+        {merged && (
+          <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <span className="inline-block h-3 w-3 rounded-sm" style={{ background: MERGED_COLOR }} />
+            {merged.types.map((t) => RATER_LABELS[t]).join('＋')}（已合併計算，共 {merged.count} 份）
+          </span>
+        )}
       </div>
+      {merged && <p className="mb-4 text-xs leading-relaxed text-slate-500">{mergedNote(merged.types.map((t) => RATER_LABELS[t]))}</p>}
+      {suppressed && <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{suppressedNote(suppressed.count)}</p>}
 
       <div className="space-y-4">
         {dimensions.map((dim) => (
@@ -106,7 +119,7 @@ function BarPanel({ byType, dimensions }) {
               <span className="text-xs text-slate-400">{dim.name}</span>
             </div>
             <div className="space-y-1.5">
-              {types.map((t) => {
+              {normal.map((t) => {
                 const typeDims = avgDimensions(byType[t]);
                 const d = typeDims.find((x) => x.id === dim.id);
                 const pct = d?.percent ?? 0;
@@ -123,6 +136,19 @@ function BarPanel({ byType, dimensions }) {
                   </div>
                 );
               })}
+              {merged && (() => {
+                const d = avgDimensions(mergedSubs).find((x) => x.id === dim.id);
+                const pct = d?.percent ?? 0;
+                return (
+                  <div className="flex items-center gap-2">
+                    <span className="w-12 shrink-0 text-right text-xs text-slate-500">已合併</span>
+                    <div className="relative h-5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="absolute inset-y-0 left-0 rounded-full transition-all" style={{ width: `${pct}%`, background: MERGED_COLOR }} />
+                    </div>
+                    <span className="w-9 shrink-0 text-xs font-bold text-slate-700">{pct}%</span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         ))}

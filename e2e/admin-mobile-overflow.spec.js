@@ -2,7 +2,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { acceptConsentIfAsked } from './helpers.js';
 
-// UAT DEF-002：管理後台在 375px 手機寬度下，班別與發佈、稽核紀錄、系統狀態、批次上傳、用戶管理不得橫向溢出。
+// UAT DEF-002／DEF-010：管理後台在 375px 手機寬度下，班別與發佈、稽核紀錄、系統狀態、批次上傳、用戶管理不得橫向溢出。
 // 注意：手機模擬下 window.innerWidth 會跟著內容變寬，所以一律拿「設定的視窗寬度」當基準，不能用 innerWidth。
 const API = 'http://localhost:3001';
 const SHOTS = process.env.SHOTS_DIR;
@@ -14,6 +14,12 @@ for (const [label, width, mobile] of [['手機 375', 375, true], ['平板 768', 
     const admin = await pwRequest.newContext({ baseURL: API });
     await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } });
     await admin.post('/api/auth/consent', { data: { accept: true } });
+    // DEF-010：另一位名字與 Email 都很長的教練，「轉給其他教練」下拉會被最長的選項撐寬（436px）。
+    const coach = await pwRequest.newContext({ baseURL: API });
+    const suffix = `${Date.now()}${width}`;
+    const reg = await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: 'E2E 測試公司', title: '教練', name: '名字很長很長的測試教練王大明（資深顧問）', email: `very-long-coach-address-for-overflow-check-${suffix}@some-very-long-company-domain-name.example.com`, password: 'abcdef12' } });
+    expect(reg.ok(), '註冊長名字教練').toBeTruthy();
+    expect((await admin.patch(`/api/admin/users/${(await reg.json()).user.id}/role`, { data: { role: 'coach' } })).ok()).toBeTruthy();
     // 一個名稱很長的班別：班別卡片、用戶管理的「依班級篩選」下拉都會被撐寬。
     await admin.post('/api/coach/groups', { data: { name: '[測試] 手機版溢出檢查用的很長班級名稱：包含公司名稱、梯次與場次說明', companyName: '某某股份有限公司（很長的公司名稱，用來檢查版面）', assessmentId: 'ai-competency' } });
 
