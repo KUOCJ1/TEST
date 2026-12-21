@@ -4,9 +4,11 @@ import AuditLogTab from '../survey/admin/AuditLogTab.jsx';
 import RaterRevealTab from '../survey/admin/RaterRevealTab.jsx';
 
 const m = vi.hoisted(() => ({ adminAuditLog: vi.fn(), revealRaters: vi.fn(), revealCandidates: vi.fn() }));
+const mobileFlag = vi.hoisted(() => ({ value: false }));
+vi.mock('../survey/hooks/useIsMobile', () => ({ useIsMobile: () => mobileFlag.value }));
 vi.mock('../survey/api/client', () => ({ api: m }));
 
-beforeEach(() => { Object.values(m).forEach((f) => f.mockReset()); });
+beforeEach(() => { Object.values(m).forEach((f) => f.mockReset()); mobileFlag.value = false; });
 
 describe('稽核紀錄分頁', () => {
   it('列出紀錄（動作用白話名稱），可用動作篩選與載入更多', async () => {
@@ -114,5 +116,33 @@ describe('身分還原分頁', () => {
     fireEvent.change(screen.getByLabelText(/還原理由/), { target: { value: `  ${REASON}  ` } });
     fireEvent.click(screen.getByRole('button', { name: /還原並查看/ }));
     await waitFor(() => expect(m.revealRaters).toHaveBeenCalledWith('r1', { assessmentId: 'leadership-compass', reason: REASON }));
+  });
+});
+
+describe('稽核紀錄的時間欄（DEF-003）', () => {
+  it('只顯示一個台灣時間（24 小時制），不再同一格出現兩個時間', async () => {
+    m.adminAuditLog.mockResolvedValueOnce({
+      entries: [
+        { id: 'a', ts: '2026-12-21T00:29:00.000Z', actorEmail: 'a@x.co', action: 'delete_group' }, // 台灣 08:29
+        { id: 'b', ts: '2026-12-20T16:05:00.000Z', actorEmail: 'a@x.co', action: 'delete_group' }, // 台灣隔天 00:05，不是 24:05
+        { id: 'c', ts: '2026-12-21T13:30:00.000Z', actorEmail: 'a@x.co', action: 'delete_group' }, // 台灣 21:30
+      ],
+      actions: [], hasMore: false,
+    });
+    render(<AuditLogTab />);
+    expect(await screen.findByText('2026/12/21 08:29')).toBeInTheDocument();
+    expect(screen.getByText('2026/12/21 00:05')).toBeInTheDocument();
+    expect(screen.getByText('2026/12/21 21:30')).toBeInTheDocument();
+    expect(screen.queryByText(/08:29\s+00:29/)).toBeNull();
+  });
+});
+
+describe('稽核紀錄的時間欄：手機卡片版（DEF-003）', () => {
+  it('手機版也只顯示一個台灣時間', async () => {
+    mobileFlag.value = true;
+    m.adminAuditLog.mockResolvedValueOnce({ entries: [{ id: 'a', ts: '2026-12-21T00:29:00.000Z', actorEmail: 'a@x.co', action: 'delete_group' }], actions: [], hasMore: false });
+    render(<AuditLogTab />);
+    expect(await screen.findByText('2026/12/21 08:29')).toBeInTheDocument();
+    expect(screen.queryByText(/08:29\s+00:29/)).toBeNull();
   });
 });

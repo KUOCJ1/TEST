@@ -26,6 +26,20 @@ export function formatDate(iso) {
 }
 
 /**
+ * 固定用台灣時間（Asia/Taipei）、24 小時制顯示「YYYY/MM/DD HH:mm」，不受瀏覽器所在時區影響。
+ * 稽核紀錄這類要跨人對時的畫面用這個；一般畫面的 formatDate 跟著瀏覽器當地時間。
+ */
+export function formatTaipeiDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(d).map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+/**
  * <input type="date"> 要的 YYYY-MM-DD，用「當地」的年月日。
  * 不能用 toISOString().slice(0, 10)：那是 UTC 日期，台灣（UTC+8）當地 00:00 存下的時間會變成前一天，
  * 使用者打開「修改檢視日」看到的日期比自己選的早一天，按儲存還會再往前退一天。

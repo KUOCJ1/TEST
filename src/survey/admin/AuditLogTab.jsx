@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import { formatDate } from '../utils/format';
+import { formatTaipeiDateTime } from '../utils/format';
 import LoadingState from '../components/LoadingState';
 import { useIsMobile } from '../hooks/useIsMobile';
 
@@ -122,7 +122,7 @@ export default function AuditLogTab() {
             <li key={e.id} className="rounded-xl border border-slate-100 bg-white px-4 py-3">
               <p className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold text-slate-800">{ACTION_LABELS[e.action] ?? e.action}</span>
-                <span className="shrink-0 text-xs text-slate-500">{formatDate(e.ts)} {String(e.ts).slice(11, 16)}</span>
+                <span className="shrink-0 text-xs text-slate-500">{formatTaipeiDateTime(e.ts)}</span>
               </p>
               <p className="mt-0.5 break-all text-sm text-slate-600">{e.actorEmail ?? e.actor ?? '—'}</p>
               {detailText(e) && <p className="mt-1 break-all text-xs text-slate-500">{detailText(e)}</p>}
@@ -140,7 +140,7 @@ export default function AuditLogTab() {
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-slate-100 align-top">
-                  <td className="whitespace-nowrap px-3 py-2 text-slate-600">{formatDate(e.ts)} {String(e.ts).slice(11, 16)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-600">{formatTaipeiDateTime(e.ts)}</td>
                   <td className="px-3 py-2 text-slate-700">{e.actorEmail ?? e.actor ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-700">{ACTION_LABELS[e.action] ?? e.action}</td>
                   <td className="break-all px-3 py-2 text-xs text-slate-500">
