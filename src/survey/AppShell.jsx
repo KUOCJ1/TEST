@@ -18,6 +18,7 @@ import ThisWeekCard from './components/ThisWeekCard';
 import GroupInvites from './components/GroupInvites';
 import GoalReminders from './components/GoalReminders';
 import RedeemInviteBox from './components/RedeemInviteBox';
+import DraftResumeCard from './components/DraftResumeCard';
 import RaterSetup from './components/RaterSetup';
 import SurveyApp from './SurveyApp';
 import CoursePostSurvey from './course/CoursePostSurvey.jsx';
@@ -60,6 +61,7 @@ function DashboardFallback() {
 
 function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [assessments, setAssessments] = useState([]);
   const [mySubmissions, setMySubmissions] = useState([]);
   const [myGroups, setMyGroups] = useState([]);
@@ -160,6 +162,12 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
         goals={goals}
         skipOverdue={nextStep?.kind === 'retest-reminder'}
         onGoalChanged={(g) => setGoals((prev) => prev.map((x) => (x.id === g.id ? g : x)))}
+      />
+      {/* 作答到一半離開：首頁就看得到，一鍵回到原本的題目（草稿只在這台裝置）。 */}
+      <DraftResumeCard
+        userId={user?.id}
+        assessments={assessments}
+        onResume={(d) => navigate(`/survey/${d.assessmentId}`, { state: { rateeId: d.raterType === 'self' ? user.id : d.rateeId, raterType: d.raterType } })}
       />
       {/* 還在練習期（先練習、再複測）：這週的小步比「為什麼還不複測」更重要，放在前面。 */}
       {nextStep?.kind === 'keep-going' ? (
