@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { asyncHandler } from '../lib/helpers.js';
 import { getTopicKeyword } from '../lib/learningResourceTopics.js';
+import { toPlainExcerpt } from '../lib/plainText.js';
 
 // 可用環境變數覆寫，主要供本機測試指向假的第二大腦服務；正式站不設定時預設
 // 打真正的 brain.rong-rise.com。
@@ -35,7 +36,7 @@ function normalizeArticle(raw) {
   return {
     title: raw.title,
     url: raw.url,
-    excerpt: raw.excerpt ?? '',
+    excerpt: toPlainExcerpt(raw.excerpt),
     category: raw.category ?? null,
   };
 }
