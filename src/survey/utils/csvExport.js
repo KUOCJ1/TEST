@@ -1,10 +1,27 @@
 import { toDateInputValue } from './format.js';
 import { formatDate } from './format';
 
-export function buildCsvBlob(rows, filename) {
-  const csv = rows
-    .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+// CSV 公式注入防護（UAT DEF-006）：文字儲存格以 = + - @ Tab CR 開頭時，Excel 會當公式執行
+// （例如 =HYPERLINK(...)）。前面補一個單引號 '，Excel 就會當文字顯示。
+// 純數字（含負數、小數，如分數 -3.5）不是公式，不能被補成文字，所以放行。
+const NUMERIC = /^-?\d+(\.\d+)?$/;
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+export function neutralizeCell(value) {
+  if (typeof value === 'number') return String(value);
+  const text = String(value ?? '');
+  if (NUMERIC.test(text) || !FORMULA_START.test(text)) return text;
+  return `'${text}`;
+}
+
+export function buildCsvText(rows) {
+  return rows
+    .map((row) => row.map((cell) => `"${neutralizeCell(cell).replace(/"/g, '""')}"`).join(','))
     .join('\n');
+}
+
+export function buildCsvBlob(rows, filename) {
+  const csv = buildCsvText(rows);
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
