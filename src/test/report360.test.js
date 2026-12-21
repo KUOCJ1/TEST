@@ -282,3 +282,23 @@ describe('build360Report：匿名門檻（每類至少 3 位，主管也一樣�
     expect(withPeers.othersSummary.total).not.toBe(lessPeers.othersSummary.total);
   });
 });
+
+describe('build360Report：伺服器對學員本人隱藏的他評（DEF-009 空殼）', () => {
+  const self = sub('ratee', 'self', resultOf(4));
+  const stub = (raterType, i) => ({ id: `hidden-${raterType}${i}`, raterType, userId: 'anonymous', userName: '匿名', rateeId: 'ratee', suppressed: true });
+
+  it('空殼算進人數，整份他評視為人數不足：不給他評分數，也不當成「尚無他評」', () => {
+    const r = build360Report([self, stub('peer', 1), stub('peer', 2)], config);
+    expect(r.counts).toEqual({ manager: 0, peer: 2, subordinate: 0 });
+    expect(r.othersSuppressed).toBe(true);
+    expect(r.othersCount).toBe(0);
+    expect(r.hasOthers).toBe(false);
+    expect(r.dimensions.every((d) => d.others == null && d.peer == null)).toBe(true);
+  });
+
+  it('沒有空殼時行為不變', () => {
+    const r = build360Report([self], config);
+    expect(r.counts).toEqual({ manager: 0, peer: 0, subordinate: 0 });
+    expect(r.othersSuppressed).toBe(false);
+  });
+});

@@ -151,6 +151,7 @@
 | 教練「成員比較」表與總覽卡片的他評欄 | `othersSummary()`（`MIN_GROUP`） | 他評合計不足，或同儕／部屬任一類有人但不足：只顯示「他評未達 3 人」，不含平均、人數、類型拆分 | `group-rows.test.js`、`privacy-threshold.test.jsx` |
 | 360° 他評收齊狀況面板 | `GROUP_MIN` | 只有人數（沒有分數），標「不足」或「暫不顯示他評」 | `coverage360.test.jsx` |
 | 個人 360° 報告與開放題回饋 | `MIN_GROUP_SHOWN`、`MIN_OTHERS_SHOWN`（`planVisibility`，前後端同規則） | 該類併入「他評合計」；合計不足整份他評不顯示 | `report360.test.js`、`rater-open-comments.test.jsx`、`rater-comments.test.js` |
+| 受評者本人讀取自己的 360° 他評（API，DEF-009） | `planVisibility`（`rateePrivacy.js`，與前端同規則） | 合計不足：只回空殼（無分數、逐題、時間）；某類不足或被併入合計：這幾位只回「這群人的平均」，個別分數無法還原。教練與管理員不受影響 | `ratee-threshold.test.js` |
 | 領導力羅盤他評（嚴格隱私） | `MIN_RATERS`（`compassPrivacy.js`） | 同類不足不單獨顯示；他評合計不能被相減還原 | `compass-privacy.test.js` |
 | 教練「360° 進度」分頁 | `RATER_TARGET.threshold`（`MIN_GROUP`） | 只有各類份數，標「（不足）」，沒有分數 | `multiRater.test.js` |
 | 課堂模式 | `MIN_CLASSROOM` | 整個畫面不給任何數字 | `classroom.test.jsx` |

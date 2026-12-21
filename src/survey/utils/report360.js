@@ -125,7 +125,10 @@ export function build360Report(submissions, config) {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] ?? null;
   const allOtherSubs = latestPerRater(subs.filter((s) => OTHER_TYPES.includes(s.raterType)));
 
-  const counts = Object.fromEntries(OTHER_TYPES.map((t) => [t, allOtherSubs.filter((s) => s.raterType === t).length]));
+  // 伺服器對「他評不足」的學員本人只回空殼（suppressed：沒有分數，一位評分者一筆），仍要算進人數，
+  // 才能顯示「他評共 N 位，少於 3 位不顯示」。有空殼時代表整份他評都被隱藏，所以不會和上面的實際作答重複計算。
+  const hiddenStubs = (submissions ?? []).filter((s) => s.suppressed && OTHER_TYPES.includes(s.raterType));
+  const counts = Object.fromEntries(OTHER_TYPES.map((t) => [t, allOtherSubs.filter((s) => s.raterType === t).length + hiddenStubs.filter((s) => s.raterType === t).length]));
   const { shownTypes, hiddenTypes, othersSuppressed } = planVisibility(counts);
   // 他評不足門檻時，整份報告當作沒有他評來算（counts 仍照實回報人數，給「評分者組成」用）。
   const otherSubs = othersSuppressed ? [] : allOtherSubs;

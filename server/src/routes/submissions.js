@@ -6,6 +6,7 @@ import { asyncHandler, normalizeSubmission, getGroupPhase, validateResultShape, 
 import { notifyNewComment } from '../lib/notifications.js';
 import { isStrictPrivacy, presentRateeSubmissions, REVEAL_REASON_MIN } from '../lib/compassPrivacy.js';
 import { recordRaterComments, visibleRaterComments } from '../lib/raterComments.js';
+import { applyRateeThreshold } from '../lib/rateePrivacy.js';
 import { POLICY_VERSION, CONSENT_REQUIRED_ASSESSMENTS } from '../lib/policy.js';
 import { isActiveInvite } from '../lib/invites.js';
 import { COURSE_SURVEY_ID, sanitizeCourseAnswers, buildCourseResult } from '../lib/courseSurvey.js';
@@ -283,7 +284,10 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
     const managerConsent = Boolean(ratee?.compassManagerShare?.granted);
     const present = (list) => (hasStrict && !wantsIdentity ? presentRateeSubmissions(list, { managerConsent }) : list);
 
-    const subs = present(rows.map((s) => normalizeSubmission(s)))
+    // 受評者本人（非管理員）看非嚴格隱私題庫：他評人數不足的個別結果在伺服器端就拿掉（DEF-009），
+    // 規則與前端 360° 報告的 planVisibility 同一套；教練與管理員的可見範圍不變。
+    const gated = (list) => (isSelf && !isAdmin ? applyRateeThreshold(list, isStrictPrivacy) : list);
+    const subs = gated(present(rows.map((s) => normalizeSubmission(s))))
       .map((n) => {
         const strict = isStrictPrivacy(n.assessmentId);
         // Coach/Admin 可看真實身分（含 manager）；使用者本人看到的他評一律匿名。
