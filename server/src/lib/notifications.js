@@ -10,6 +10,7 @@ import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from './mail
 import { practiceWeek, isPracticeActive, PRACTICE_WEEKS } from '../routes/practice.js';
 import { dueReflectionReminders } from './coaching.js';
 import { isReminderChannelConfigured } from './reminders.js';
+import { isRetiredAssessment } from './retired.js';
 import { isGroupArchived } from './groupArchive.js';
 
 // 同一份作答的評語在這段時間內反覆修改只通知一次：教練常常存了又改。
@@ -39,6 +40,8 @@ export async function sendDueRetestReminders(db, { now = Date.now(), send = send
     if (!wants(user, 'notifyAssessment')) continue;
 
     const assessmentId = goal.assessmentId ?? 'ai-competency';
+    // 已下架的評量不能再作答（點進去是 403「這份評量已結束」），不寄；也不做記號，資料原樣保留（UAT DEF-008）。
+    if (isRetiredAssessment(db, assessmentId)) continue;
     const retested = db.data.submissions.some((s) => s.userId === user.id
       && (s.raterType ?? 'self') === 'self'
       && (s.assessmentId ?? 'ai-competency') === assessmentId

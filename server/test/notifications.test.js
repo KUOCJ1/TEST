@@ -61,6 +61,23 @@ describe('sendDueRetestReminders()', () => {
     assert.equal(sent.length, 0);
   });
 
+  test('已下架評量的到期目標不寄、不做記號；一般評量照寄（DEF-008）', async () => {
+    const { db, learner, sent, send } = world();
+    const retiredAssessment = db.data.assessments.find((a) => a.id === 'disc');
+    retiredAssessment.retired = true;
+    const retiredGoal = goal(learner.id, { assessmentId: 'disc' });
+    const normalGoal = goal(learner.id, { text: '每天寫一則反思' });
+    db.data.goals.push(retiredGoal, normalGoal);
+    assert.deepEqual(await sendDueRetestReminders(db, { now: NOW, send, configured: true }), { sent: 1, failed: 0 });
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].text, /每天寫一則反思/);
+    assert.equal(retiredGoal.reviewReminderSentAt, undefined, '下架評量的目標不留記號');
+    assert.ok(normalGoal.reviewReminderSentAt);
+    // 目標資料原樣保留
+    assert.ok(db.data.goals.includes(retiredGoal));
+    assert.equal(retiredGoal.text, '每週和團隊做一次一對一');
+  });
+
   test('未設定 SMTP 時整個略過、不做記號，之後設定好了照常寄', async () => {
     const { db, learner, sent, send } = world();
     const g = goal(learner.id);
