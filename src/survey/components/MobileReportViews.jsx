@@ -1,4 +1,4 @@
-import { BELOW_MIN_NOTE } from '../utils/privacyThreshold.js';
+import { BELOW_MIN_NOTE, INTERNAL_REPORT_NOTE } from '../utils/privacyThreshold.js';
 import { learnerCountOf } from '../utils/learnerCount.js';
 import { MIN_GROUP_SHOWN, MIN_OTHERS_SHOWN } from '../utils/report360.js';
 import { coachingLine } from '../utils/groupSummary.js';
@@ -68,7 +68,7 @@ export function PersonalReadView({ result, benchmark, percentile, user, submitte
   );
 }
 
-export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true, belowMin = false }) {
+export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true, belowMin = false, internal = false }) {
   const dims = stats?.dimensionAverages ?? [];
   const sorted = [...dims].sort((a, b) => b.percent - a.percent);
   return (
@@ -78,6 +78,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         title={group.name}
         sub={`${group.companyName ? `${group.companyName} · ` : ''}${config?.NAME ?? group.assessmentId} · ${date}`}
       />
+      {internal && <p className="mb-3 inline-block rounded bg-brass-50 px-3 py-1 text-sm font-bold text-slate-800 ring-1 ring-brass-200">{INTERNAL_REPORT_NOTE}</p>}
 
       <dl className="grid grid-cols-2 gap-2" aria-label="班級關鍵數字">
         {[
@@ -191,6 +192,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
           </ol>
         </section>
       )}
+      {internal && <p className="mt-6 text-center text-xs font-bold text-slate-700">{INTERNAL_REPORT_NOTE}</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, Copy, Presentation, Archive } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
@@ -252,6 +253,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
     if (!groupStats) return null;
     return { ...groupStats, totals: memberRows.map((r) => r.total), count: groupStats.respondents };
   }, [groupStats, memberRows]);
+  // 放進個人報告（單份與批次）的全班常模：完成不足 3 人就不放（百分位與班級平均會洩漏同班同學的分數）。
+  const reportBenchmark = benchmarkIfEnough(groupBenchmark);
 
   const strongestWeakest = useMemo(() => {
     if (!groupStats?.dimensionAverages?.length) return null;
@@ -420,7 +423,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
       {pdfMember && (
         <PrintableReport
           result={pdfMember.submission.result}
-          benchmark={groupBenchmark}
+          benchmark={reportBenchmark}
           user={{ name: pdfMember.name, email: pdfMember.email }}
           submittedAt={pdfMember.submission.createdAt}
           comments={pdfMember.submission.comments}
@@ -448,7 +451,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
       {showBatchReport && memberRows.length > 0 && (
         <BatchPrintableReport
           members={memberRows}
-          benchmark={groupBenchmark}
+          benchmark={reportBenchmark}
           groupName={groupDetail?.group.name}
           onClose={() => setShowBatchReport(false)}
         />

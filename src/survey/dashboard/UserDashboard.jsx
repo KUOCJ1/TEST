@@ -1,4 +1,5 @@
 import { selfSubmissions } from '../utils/ownSubmissions.js';
+import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, FileText, Users, AlertCircle } from 'lucide-react';
@@ -144,7 +145,8 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
   // 退步」語言在這裡沒有意義，整頁改用中性的「風格變化」呈現（見下方各區塊）。
   const profileMode = !!activeConfig?.PROFILE_MODE;
 
-  const benchmarkForActive = benchmark?.assessmentId === activeId ? benchmark : null;
+  // 全站常模：伺服器在樣本不足 3 人時已回空的；這裡再擋一次，舊快取或舊伺服器也不會印出百分位。
+  const benchmarkForActive = benchmark?.assessmentId === activeId ? benchmarkIfEnough(benchmark) : null;
   const percentile = benchmarkForActive
     ? computePercentile(latest.result.total, benchmarkForActive.totals)
     : null;

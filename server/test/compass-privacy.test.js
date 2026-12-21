@@ -243,11 +243,18 @@ describe('比較基準（benchmark）只算自評', () => {
   test('領導力羅盤：評分者的他評不會被當成他本人的最新成績', async () => {
     const { agents, db } = await setup({ peers: 3 });
     // setup：1 份自評（平均 4）＋ 3 份同儕他評（平均 2、3、4）。他評提交的 userId 是評分者。
+    // 樣本不足 3 人時不給常模（隱私門檻）：先補兩位只有自評的人，湊到 3 位自評再比較。
+    const early = await agents.ratee.get(`/api/assessments/${COMPASS}/benchmark`);
+    assert.equal(early.body.count, 0, '只有 1 位自評：不給常模');
+    assert.deepEqual(early.body.totals, []);
+    for (const n of [1, 2]) {
+      db.data.submissions.push({ id: randomUUID(), userId: randomUUID(), userName: `自評${n}`, rateeId: undefined, raterType: 'self', assessmentId: COMPASS, phase: 'pre', createdAt: '2020-01-10T10:00:00.000Z', result: result(4) });
+    }
     const res = await agents.ratee.get(`/api/assessments/${COMPASS}/benchmark`);
     assert.equal(res.status, 200);
-    assert.equal(res.body.count, 1);
+    assert.equal(res.body.count, 3, '3 位自評；3 份他評不算');
     assert.equal(res.body.dimensionAverages.find((d) => d.id === 'find').percent, 80);
-    assert.equal(db.data.submissions.length, 4);
+    assert.equal(db.data.submissions.length, 6);
   });
 
   test('L9D 維持原本算法（決策待產品確認：他評提交仍會被算入）', async () => {

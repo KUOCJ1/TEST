@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, X, Eye } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
@@ -318,7 +319,7 @@ export default function QuickAnalysisTab({ users }) {
       {showMemberReport && selectedMember && (
         <PrintableReport
           result={selectedMember.submission.result}
-          benchmark={groupBenchmark}
+          benchmark={benchmarkIfEnough(groupBenchmark)}
           user={{ name: selectedMember.name, email: selectedMember.email }}
           submittedAt={selectedMember.submission.createdAt}
           comments={selectedMember.submission.comments}

@@ -4,7 +4,8 @@ import GroupOverviewSection from '../survey/coach/GroupOverviewSection';
 import GroupPrintableReport from '../survey/components/GroupPrintableReport.jsx';
 import { GroupReadView } from '../survey/components/MobileReportViews.jsx';
 import { othersSummary } from '../survey/utils/groupRows.js';
-import { MIN_GROUP, BELOW_MIN_NOTE, OTHERS_BELOW_MIN_TEXT } from '../survey/utils/privacyThreshold.js';
+import { MIN_GROUP, BELOW_MIN_NOTE, OTHERS_BELOW_MIN_TEXT, INTERNAL_REPORT_NOTE, benchmarkIfEnough } from '../survey/utils/privacyThreshold.js';
+import PrintableReport from '../survey/components/PrintableReport.jsx';
 import { MIN_CLASSROOM } from '../survey/utils/classroom.js';
 import { GROUP_MIN } from '../survey/utils/coverage360.js';
 import { MIN_GROUP_SHOWN, MIN_OTHERS_SHOWN } from '../survey/utils/report360.js';
@@ -166,5 +167,76 @@ describe('(B) 手機閱讀版套用同一規則', () => {
     expect(c.textContent).not.toContain(BELOW_MIN_NOTE);
     expect(c.textContent).toContain('平均總分');
     expect(within(c).getByLabelText('班級整體能力雷達')).toBeInTheDocument();
+  });
+});
+
+// ── 需求 3：教練內部版標示、個人報告的全班常模門檻 ─────────────────────────
+describe('教練版班級報告：封面與每一頁頁尾標明「教練內部版，請勿轉交客戶」；客戶版不變', () => {
+  let portal;
+  beforeEach(() => { portal = document.createElement('div'); portal.id = 'report-portal'; document.body.appendChild(portal); });
+  afterEach(() => portal.remove());
+  const submissions = users.slice(0, 3).map((u, i) => gsub(u, 3 + i));
+  const count = (text) => text.split(INTERNAL_REPORT_NOTE).length - 1;
+
+  it('客戶版沒有任何內部版字樣', () => {
+    render(<GroupPrintableReport group={group9} submissions={submissions} users={users} onClose={() => {}} />);
+    expect(portal.textContent).not.toContain(INTERNAL_REPORT_NOTE);
+  });
+
+  it('教練版：封面一次，加上每一頁頁尾各一次（至少 3 次）', () => {
+    render(<GroupPrintableReport group={group9} submissions={submissions} users={users} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /切到教練版/ }));
+    const pageCount = portal.querySelectorAll('[style*="page-break-after"], [style*="break-after"]').length;
+    expect(count(portal.textContent)).toBeGreaterThanOrEqual(3);
+    expect(count(portal.textContent)).toBeGreaterThanOrEqual(pageCount > 0 ? Math.min(pageCount, 3) : 3);
+    // 人數不足時的教練版也要標示
+  });
+
+  it('教練版：人數不足（1 人）時封面仍有標示', () => {
+    render(<GroupPrintableReport group={group9} submissions={submissions.slice(0, 1)} users={users} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /切到教練版/ }));
+    expect(portal.textContent).toContain(INTERNAL_REPORT_NOTE);
+  });
+
+  it('手機閱讀版：教練版有標示，客戶版沒有', () => {
+    const subs = submissions;
+    const stats = aggregateStats(subs, cfg);
+    const rows = subs.map((s) => ({ userId: s.userId, name: s.userName, total: s.result.total, level: s.result.level }));
+    const results = subs.map((s) => s.result);
+    const a = render(<GroupReadView group={group9} stats={stats} rows={rows} results={results} config={cfg} date="2026/12/19" showRanking internal />).container;
+    expect(a.textContent).toContain(INTERNAL_REPORT_NOTE);
+    const b = render(<GroupReadView group={group9} stats={stats} rows={rows} results={results} config={cfg} date="2026/12/19" showRanking={false} />).container;
+    expect(b.textContent).not.toContain(INTERNAL_REPORT_NOTE);
+  });
+});
+
+describe('個人報告的全班常模：完成不足 3 人就不放', () => {
+  it('benchmarkIfEnough：2 人回 null、3 人原樣、沒有常模回 null', () => {
+    const b = (count) => ({ count, totals: Array.from({ length: count }, (_, i) => 100 + i), dimensionAverages: [] });
+    expect(benchmarkIfEnough(b(2))).toBeNull();
+    expect(benchmarkIfEnough(b(0))).toBeNull();
+    expect(benchmarkIfEnough(null)).toBeNull();
+    const three = b(3);
+    expect(benchmarkIfEnough(three)).toBe(three);
+  });
+
+  describe('PrintableReport 收到 benchmarkIfEnough 的結果', () => {
+    let portal;
+    beforeEach(() => { portal = document.createElement('div'); portal.id = 'report-portal'; document.body.appendChild(portal); });
+    afterEach(() => portal.remove());
+    const result = res(4);
+    const bench = (count) => ({ count, totals: Array.from({ length: count }, (_, i) => 100 + i * 10), dimensionAverages: result.dimensions.map((d) => ({ id: d.id, name: d.name, subtitle: d.subtitle, color: d.color, percent: 60 })) });
+    const open = (count) => render(<PrintableReport result={result} benchmark={benchmarkIfEnough(bench(count))} user={{ name: '甲', email: 'a@x.com' }} submittedAt="2026-11-01T00:00:00Z" onClose={() => {}} />);
+
+    it('班級只有 2 人：沒有「常模樣本」，也沒有百分位', () => {
+      open(2);
+      expect(portal.textContent).not.toContain('常模樣本');
+      expect(portal.textContent).not.toMatch(/超越[^。]{0,8}%/);
+    });
+
+    it('班級有 3 人：照常印常模樣本', () => {
+      open(3);
+      expect(portal.textContent).toContain('常模樣本：3 人');
+    });
   });
 });

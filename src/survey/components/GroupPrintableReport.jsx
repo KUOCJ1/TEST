@@ -1,9 +1,9 @@
-import { MIN_GROUP, BELOW_MIN_NOTE } from '../utils/privacyThreshold.js';
+import { MIN_GROUP, BELOW_MIN_NOTE, INTERNAL_REPORT_NOTE } from '../utils/privacyThreshold.js';
 import { createPortal } from 'react-dom';
 import { badgeText } from '../utils/levelBadge';
 import { reportFilename, REPORT_KIND } from '../utils/reportFilename.js';
 import { useReportFilename } from '../hooks/useReportFilename.js';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { buildPrePost } from '../utils/prePost.js';
 import { buildExecutiveSummary, buildPrePostChapter, coachingLine } from '../utils/groupSummary.js';
@@ -61,12 +61,17 @@ function PageMeta({ groupName, section, date }) {
   );
 }
 
+// 教練版（含個別成員成績）每一頁頁尾與封面都標明「教練內部版，請勿轉交客戶」；客戶版不變。
+const InternalContext = createContext(false);
+
 function PageFooter({ label = '本報告屬機密文件，僅限授權教練及管理者閱覽' }) {
+  const internal = useContext(InternalContext);
   return (
     <div style={{
       borderTop: '0.5px solid #d3dad4', marginTop: 20, paddingTop: 7,
       fontSize: 9, color: '#56635e', letterSpacing: '0.03em', textAlign: 'center',
     }}>
+      {internal && <div style={{ fontWeight: 700, color: '#1c2824', marginBottom: 2 }}>{INTERNAL_REPORT_NOTE}</div>}
       {label}
     </div>
   );
@@ -83,6 +88,7 @@ function SectionTitle({ children, sub }) {
 
 // ─── Page 1: Cover ─────────────────────────────────────────────
 function CoverPage({ group, stats, config, memberCount, belowMin = false }) {
+  const internal = useContext(InternalContext);
   const period = group.startDate || group.endDate
     ? `${group.startDate ? formatDate(group.startDate) : '未設定'} ～ ${group.endDate ? formatDate(group.endDate) : '未設定'}`
     : '未設定施測期間';
@@ -97,6 +103,11 @@ function CoverPage({ group, stats, config, memberCount, belowMin = false }) {
         <div style={{ fontSize: 10, opacity: 0.6, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 10 }}>
           Confidential · 班級整體分析報告
         </div>
+        {internal && (
+          <div style={{ display: 'inline-block', fontSize: 13, fontWeight: 800, letterSpacing: '0.04em', color: '#1a4a3b', background: '#f5e9c8', padding: '4px 12px', borderRadius: 4, marginBottom: 14 }}>
+            {INTERNAL_REPORT_NOTE}
+          </div>
+        )}
         <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15 }}>
           Group Analysis Report<br />
           <span style={{ fontSize: 22, fontWeight: 600, opacity: 0.85 }}>班級整體領導力分析報告</span>
@@ -558,6 +569,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
   const memberStats = belowMin ? { ...stats, dimensionAverages: [] } : stats;
 
   const pages = (
+    <InternalContext.Provider value={!isClient}>
     <div style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif' }}>
       <CoverPage group={group} stats={stats} config={config} memberCount={memberCount} belowMin={belowMin} />
       {!belowMin && <ExecutiveSummaryPage group={group} summary={summary} date={date} />}
@@ -570,6 +582,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
         <MemberSummaryPage key={row.userId} group={group} row={row} stats={memberStats} config={config} date={date} rank={i + 1} total={rows.length} />
       ))}
     </div>
+    </InternalContext.Provider>
   );
 
   return createPortal(
@@ -615,7 +628,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
         <>
           {/* 手機：閱讀版（螢幕）＋A4 原版（可切換；列印一律印 A4 原版，見 index.css）。 */}
           <div className={`report-read ${showA4 ? 'report-read-hidden' : ''}`}>
-            <GroupReadView belowMin={belowMin} group={group} stats={stats} rows={rows} results={results} config={config} date={date} summary={summary} prePostChapter={prePostChapter} courseSummary={courseSummary} showRanking={!isClient} />
+            <GroupReadView belowMin={belowMin} group={group} stats={stats} rows={rows} results={results} config={config} date={date} summary={summary} prePostChapter={prePostChapter} courseSummary={courseSummary} showRanking={!isClient} internal={!isClient} />
           </div>
           <div className={`report-a4 ${showA4 ? '' : 'report-a4-hidden'}`}>{pages}</div>
         </>

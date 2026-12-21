@@ -75,6 +75,6 @@ export function exportGroupCsv(group, submissions, users, getAssessment, latestP
   });
   buildCsvBlob(
     [header, ...data],
-    `${group.name}-成績-${toDateInputValue(new Date())}.csv`,
+    `${group.name}-成績-教練內部-${toDateInputValue(new Date())}.csv`,
   );
 }

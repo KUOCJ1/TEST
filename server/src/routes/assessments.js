@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { isStrictPrivacy } from '../lib/compassPrivacy.js';
+import { MIN_GROUP } from '../lib/privacyThreshold.js';
 import { isTrialUser, TRIAL_ASSESSMENT_IDS } from '../lib/trial.js';
 
 /** @param {{db, requireAuth}} deps */
@@ -101,7 +102,10 @@ export function createAssessmentsRouter({ db, requireAuth }) {
     const count = latest.length;
     const avgTotal = count ? Math.round((totals.reduce((a, b) => a + b, 0) / count) * 10) / 10 : 0;
 
-    const data = { assessmentId, count, avgTotal, totals, dimensionAverages };
+    // 樣本少於門檻：不給總分分布與構面平均（人太少時，常模幾乎就是某一兩個人的分數）。
+    const data = count < MIN_GROUP
+      ? { assessmentId, count: 0, avgTotal: 0, totals: [], dimensionAverages: [] }
+      : { assessmentId, count, avgTotal, totals, dimensionAverages };
     benchmarkCache.set(assessmentId, { submissionCount, data });
     res.json(data);
   });

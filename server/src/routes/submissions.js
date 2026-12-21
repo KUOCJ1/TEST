@@ -1,7 +1,7 @@
 import { isGroupArchived, archivedConflict } from '../lib/groupArchive.js';
 import { Router } from 'express';
 import { isRetiredAssessment } from '../lib/retired.js';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHmac } from 'node:crypto';
 import { asyncHandler, normalizeSubmission, getGroupPhase, validateResultShape, auditLog } from '../lib/helpers.js';
 import { notifyNewComment } from '../lib/notifications.js';
 import { isStrictPrivacy, presentRateeSubmissions, REVEAL_REASON_MIN } from '../lib/compassPrivacy.js';
@@ -16,8 +16,12 @@ import { isTrialUser, trialLocked, TRIAL_ASSESSMENT_IDS } from '../lib/trial.js'
 const VALID_RATER_TYPES = new Set(['self', 'manager', 'peer', 'subordinate']);
 
 /** @param {{db, requireAuth, requireCoach}} deps */
-export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
+export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecret }) {
   const router = Router();
+
+  // 學員看自己的他評時，每位評分者給一個「不可還原」的代號：同一位受評者內固定（前端才數得出每類有幾位），
+  // 跨受評者不同、也無法回推帳號（用伺服器密鑰做 HMAC，學員沒有密鑰）。不用 userId 的雜湊，避免被字典比對。
+  const anonCodeOf = (rateeId, raterUserId) => `anon-${createHmac('sha256', jwtSecret ?? 'anon').update(`rater-anon|${rateeId}|${raterUserId}`).digest('base64url').slice(0, 12)}`;
 
   // 這位受評者在這份評量的班級是否「有，而且全部都已封存」（沒有班級或還有進行中的班級＝否）。
   const onlyArchivedFor = (rateeId, assessmentId) => {
@@ -293,7 +297,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach }) {
         // Coach/Admin 可看真實身分（含 manager）；使用者本人看到的他評一律匿名。
         // 嚴格隱私題庫的教練也一律匿名（上面 presentRateeSubmissions 已處理，這裡不再放寬）。
         if (n.raterType !== 'self' && !n.aggregate && !(canDeanonymize && (!strict || wantsIdentity))) {
-          return { ...n, userId: 'anonymous', userName: '匿名', answers: undefined };
+          return { ...n, userId: n.suppressed ? 'anonymous' : anonCodeOf(rateeId, n.userId), userName: '匿名', answers: undefined };
         }
         return { ...n, answers: undefined };
       });

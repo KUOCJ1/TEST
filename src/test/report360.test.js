@@ -302,3 +302,26 @@ describe('build360Report：伺服器對學員本人隱藏的他評（DEF-009 空
     expect(r.othersSuppressed).toBe(false);
   });
 });
+
+describe('build360Report：學員端每位匿名評分者有各自代號（DEF-009 後續）', () => {
+  const self = sub('ratee', 'self', resultOf(4));
+  const anon = (type, i, base) => ({ ...sub(`anon-${type}${i}XXXXXXX`, type, resultOf(base)), userName: '匿名' });
+
+  it('5 位同儕：人數 5、同儕單獨呈現、他評合計是 5 人的平均', () => {
+    const peers = [3, 3, 4, 4, 5].map((b, i) => anon('peer', i, b));
+    const r = build360Report([self, ...peers], config);
+    expect(r.counts).toEqual({ manager: 0, peer: 5, subordinate: 0 });
+    expect(r.othersSuppressed).toBe(false);
+    expect(r.shownTypes).toEqual(['peer']);
+    expect(r.othersCount).toBe(5);
+    const comm = r.dimensions[0];
+    expect(comm.peer).toBeCloseTo(comm.others, 5);
+  });
+
+  it('同儕只有 2 位：整份他評人數不足，維持不顯示', () => {
+    const r = build360Report([self, anon('peer', 0, 3), anon('peer', 1, 5)], config);
+    expect(r.counts.peer).toBe(2);
+    expect(r.othersSuppressed).toBe(true);
+    expect(r.othersCount).toBe(0);
+  });
+});

@@ -52,7 +52,7 @@ async function setup({ peers = 0, subs = 0, managers = 0, assessmentId = AI } = 
   const login = async (email) => { const a = request.agent(app); await a.post('/api/auth/login').send({ email, password: 'abcdef12' }); return a; };
   const agents = { ratee: await login('ratee@b.co'), coach: await login('coach@b.co'), admin: await login('admin@b.co') };
   const get = async (who, id = ratee.id) => (await agents[who].get(`/api/submissions/ratee/${id}?assessmentId=${assessmentId}`)).body.submissions;
-  return { db, ratee, raters, scores, get };
+  return { db, app, ratee, raters, scores, get };
 }
 
 const others = (subs) => subs.filter((s) => s.raterType !== 'self');
@@ -98,7 +98,7 @@ describe('受評者本人：他評人數不足時，個別分數不在網路回�
     assert.equal(o.length, 3);
     assert.equal(withResult(subs).length, 3);
     assert.deepEqual(o.map((s) => s.result.total).sort(), t.scores.map((a) => a * 10).sort());
-    assert.ok(o.every((s) => s.userId === 'anonymous' && s.userName === '匿名' && s.answers === undefined));
+    assert.ok(o.every((s) => /^anon-/.test(s.userId) && s.userName === '匿名' && s.answers === undefined));
     assert.ok(noIdentity(subs));
   });
 
@@ -116,6 +116,49 @@ describe('受評者本人：他評人數不足時，個別分數不在網路回�
     assert.equal(subs.length, 6);
     assert.equal(withResult(subs).length, 6);
     assert.equal(new Set(subs.map((s) => s.result.total)).size > 1, true);
+  });
+});
+
+describe('匿名評分者代號：每位各自一個，不可還原', () => {
+  test('5 位同儕：每位一個不同的代號，不是帳號，也不含帳號；同一位受評者內固定', async () => {
+    const t = await setup({ peers: 5 });
+    const first = others(await t.get('ratee'));
+    assert.equal(first.length, 5);
+    const codes = first.map((s) => s.userId);
+    assert.equal(new Set(codes).size, 5, '五位各有各的代號');
+    const realIds = t.raters.map((r) => r.user.id);
+    assert.ok(codes.every((c) => /^anon-[A-Za-z0-9_-]{12}$/.test(c) && !realIds.includes(c)));
+    assert.ok(!realIds.some((id) => JSON.stringify(first).includes(id)), '回應裡完全沒有評分者帳號');
+    const second = others(await t.get('ratee'));
+    assert.deepEqual(second.map((s) => s.userId).sort(), [...codes].sort(), '再查一次代號不變');
+  });
+
+  test('同一位評分者評兩位受評者：代號不同（不能跨受評者比對）', async () => {
+    const t = await setup({ peers: 3 });
+    const { db } = t;
+    const other = { id: randomUUID(), name: '另一位受評者', email: 'ratee2@b.co', role: 'user', passwordHash: db.data.users.find((u) => u.id === t.ratee.id).passwordHash };
+    db.data.users.push(other);
+    const g = db.data.groups[0];
+    g.memberIds.push(other.id);
+    const base = { assessmentId: AI, groupId: g.id, phase: 'pre', createdAt: '2020-01-10T10:00:00.000Z' };
+    db.data.submissions.push({ id: randomUUID(), userId: other.id, userName: other.name, rateeId: other.id, raterType: 'self', ...base, result: result(4) });
+    t.raters.forEach((r) => db.data.submissions.push({ id: randomUUID(), userId: r.user.id, userName: r.user.name, rateeId: other.id, raterType: 'peer', ...base, result: result(3) }));
+    const a = await t.get('ratee');
+    const agent2 = (await import('supertest')).default.agent(t.app);
+    await agent2.post('/api/auth/login').send({ email: 'ratee2@b.co', password: 'abcdef12' });
+    const b = (await agent2.get(`/api/submissions/ratee/${other.id}?assessmentId=${AI}`)).body.submissions;
+    const codesA = others(a).map((s) => s.userId);
+    const codesB = others(b).map((s) => s.userId);
+    assert.equal(codesA.length, 3);
+    assert.equal(codesB.length, 3);
+    assert.ok(codesA.every((c) => !codesB.includes(c)));
+  });
+
+  test('教練與管理員看到的仍是真實姓名與帳號（不受影響）', async () => {
+    const t = await setup({ peers: 3 });
+    const o = others(await t.get('coach'));
+    assert.deepEqual(o.map((s) => s.userName).sort(), ['peer0', 'peer1', 'peer2']);
+    assert.ok(o.every((s) => !/^anon-/.test(s.userId)));
   });
 });
 

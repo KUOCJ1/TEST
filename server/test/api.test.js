@@ -365,15 +365,17 @@ describe('母體基準 / 百分位', () => {
 
   test('benchmark 有快取：重複查詢命中快取，新增作答後立即反映最新資料', async () => {
     const app = await setup();
-    const a = request.agent(app);
-    await a.post('/api/auth/register').send({ acceptPolicy: true, name: 'a', email: 'a@b.co', password: 'abcdef12' });
-    await a.post('/api/submissions').send({ assessmentId: 'ai-competency', result: sampleResult(80) });
+    for (const [email, total] of [['a@b.co', 80], ['a2@b.co', 100], ['a3@b.co', 120]]) {
+      const x = request.agent(app);
+      await x.post('/api/auth/register').send({ acceptPolicy: true, name: email, email, password: 'abcdef12' });
+      await x.post('/api/submissions').send({ assessmentId: 'ai-competency', result: sampleResult(total) });
+    }
 
     const q = request.agent(app);
     await q.post('/api/auth/register').send({ acceptPolicy: true, name: 'q', email: 'q@b.co', password: 'abcdef12' });
 
     const first = await q.get('/api/assessments/ai-competency/benchmark');
-    assert.equal(first.body.count, 1);
+    assert.equal(first.body.count, 3);
     // 未新增作答時重複查詢應命中快取，回傳一致的結果。
     const second = await q.get('/api/assessments/ai-competency/benchmark');
     assert.deepEqual(second.body, first.body);
@@ -384,8 +386,22 @@ describe('母體基準 / 百分位', () => {
 
     // 新增作答後，快取應失效並反映最新總數，而非沿用舊快取。
     const third = await q.get('/api/assessments/ai-competency/benchmark');
-    assert.equal(third.body.count, 2);
-    assert.deepEqual(third.body.totals, [80, 150]);
+    assert.equal(third.body.count, 4);
+    assert.deepEqual(third.body.totals, [80, 100, 120, 150]);
+  });
+
+  test('benchmark 樣本少於 3 人：不給總分分布與構面平均（DEF 隱私）', async () => {
+    const app = await setup();
+    for (const [email, total] of [['a@b.co', 80], ['c@b.co', 155]]) {
+      const agent = request.agent(app);
+      await agent.post('/api/auth/register').send({ acceptPolicy: true, name: email, email, password: 'abcdef12' });
+      await agent.post('/api/submissions').send({ assessmentId: 'ai-competency', result: sampleResult(total) });
+    }
+    const q = request.agent(app);
+    await q.post('/api/auth/register').send({ acceptPolicy: true, name: 'q', email: 'q@b.co', password: 'abcdef12' });
+    const res = await q.get('/api/assessments/ai-competency/benchmark');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { assessmentId: 'ai-competency', count: 0, avgTotal: 0, totals: [], dimensionAverages: [] });
   });
 });
 

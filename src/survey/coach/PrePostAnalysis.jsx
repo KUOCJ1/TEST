@@ -2,6 +2,7 @@ import { BarChart3, Download } from 'lucide-react';
 import { getAssessment } from '../data/assessments/index.js';
 import { buildPrePost, RATING_ORDER, RATING_LABEL } from '../utils/prePost.js';
 import { buildCsvBlob } from '../utils/csvExport.js';
+import { toDateInputValue } from '../utils/format.js';
 import { dimTextStyle } from '../utils/color';
 import InfoTip from '../components/InfoTip';
 import { dimLabel } from '../utils/dimensionLabel';
@@ -229,7 +230,7 @@ function exportCsv(p, config) {
     r.name, r.email, r.pre, r.preLevel?.badge ?? '', r.post, r.postLevel?.badge ?? '', r.delta,
     ...dims.flatMap((d) => [r.preDims[d.id] ?? '', r.postDims[d.id] ?? '']),
   ]);
-  buildCsvBlob([header, ...rows], `${config.NAME ?? 'assessment'}-前後測明細-${new Date().toISOString().slice(0, 10)}.csv`);
+  buildCsvBlob([header, ...rows], `${config.NAME ?? 'assessment'}-前後測明細-教練內部-${toDateInputValue(new Date())}.csv`);
 }
 
 /**

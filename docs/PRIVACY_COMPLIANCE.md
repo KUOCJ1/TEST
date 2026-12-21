@@ -152,6 +152,10 @@
 | 360° 他評收齊狀況面板 | `GROUP_MIN` | 只有人數（沒有分數），標「不足」或「暫不顯示他評」 | `coverage360.test.jsx` |
 | 個人 360° 報告與開放題回饋 | `MIN_GROUP_SHOWN`、`MIN_OTHERS_SHOWN`（`planVisibility`，前後端同規則） | 該類併入「他評合計」；合計不足整份他評不顯示 | `report360.test.js`、`rater-open-comments.test.jsx`、`rater-comments.test.js` |
 | 受評者本人讀取自己的 360° 他評（API，DEF-009） | `planVisibility`（`rateePrivacy.js`，與前端同規則） | 合計不足：只回空殼（無分數、逐題、時間）；某類不足或被併入合計：這幾位只回「這群人的平均」，個別分數無法還原。教練與管理員不受影響 | `ratee-threshold.test.js` |
+| 學員讀自己的 360° 時，每位評分者的代號（API） | `anonCodeOf`（`routes/submissions.js`，HMAC＋伺服器密鑰） | 每位匿名評分者各一個代號：同一位受評者內固定、跨受評者不同、無法回推帳號；前端才能數出每類人數（門檻照舊） | `ratee-threshold.test.js`、`report360.test.js` |
+| 全站常模（`/assessments/:id/benchmark`） | `MIN_GROUP` | 樣本少於 3 人回空（count 0、沒有總分分布與構面平均） | `api.test.js`、`compass-privacy.test.js` |
+| 個人報告（單份、批次、學員版）的全班常模 | `benchmarkIfEnough` | 班級完成不足 3 人：不印百分位、構面對照班級平均與「常模樣本」 | `privacy-threshold.test.jsx` |
+| 班級報告教練版（A4 與手機閱讀版） | `INTERNAL_REPORT_NOTE` | 不是門檻，是用途標示：封面與每一頁頁尾寫「教練內部版，請勿轉交客戶」；客戶版不變 | `privacy-threshold.test.jsx` |
 | 領導力羅盤他評（嚴格隱私） | `MIN_RATERS`（`compassPrivacy.js`） | 同類不足不單獨顯示；他評合計不能被相減還原 | `compass-privacy.test.js` |
 | 教練「360° 進度」分頁 | `RATER_TARGET.threshold`（`MIN_GROUP`） | 只有各類份數，標「（不足）」，沒有分數 | `multiRater.test.js` |
 | 課堂模式 | `MIN_CLASSROOM` | 整個畫面不給任何數字 | `classroom.test.jsx` |
@@ -166,5 +170,5 @@
 
 **不設彙總門檻的地方（因為讀者本來就看得到個人）**：教練後台總覽的班級 KPI、成員成績、班級成績 CSV、各成員報告（教練看自己班的個人成績）；
 管理後台的各評量統計與班級分析（管理員看全站個人）。這些頁面不得出現「評分者身分」與「個別評分者的分數」，那由 `compassPrivacy`／`planVisibility` 管。
-另外：成績 CSV 的檔名日期改用當地日期（`toDateInputValue`），不再用 `toISOString().slice(0, 10)`。
+另外：成績 CSV 與前後測明細 CSV 的檔名日期改用當地日期（`toDateInputValue`），不再用 `toISOString().slice(0, 10)`；兩種教練端 CSV 的檔名都加「教練內部」（含個別成員成績，不轉交客戶）。
 

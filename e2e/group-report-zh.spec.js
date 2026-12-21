@@ -48,6 +48,20 @@ test('客戶版班級報告：構面名稱是中文、敘事與摘要頁的重�
   await expect(portal.getByText('給管理者的一頁摘要')).toBeVisible({ timeout: 15000 });
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
+  // 客戶版沒有內部版字樣；切到教練版後，封面與每一頁頁尾都標明「教練內部版，請勿轉交客戶」。
+  expect(await portal.innerText()).not.toContain('教練內部版，請勿轉交客戶');
+  await page.getByRole('button', { name: /切到教練版/ }).click();
+  await expect(portal.getByText('教練內部版，請勿轉交客戶').first()).toBeVisible();
+  const internalCount = await portal.getByText('教練內部版，請勿轉交客戶').count();
+  const pageCount = await portal.locator('[style*="page-break-after"]').count();
+  expect(internalCount, `封面＋各頁頁尾（${pageCount} 個分頁區塊）`).toBeGreaterThanOrEqual(pageCount);
+  await portal.getByText('教練內部版，請勿轉交客戶').first().scrollIntoViewIfNeeded();
+  await shot('r3-coach-cover');
+  await portal.getByText('教練內部版，請勿轉交客戶').last().scrollIntoViewIfNeeded();
+  await shot('r3-coach-footer');
+  await page.getByRole('button', { name: /切到客戶版/ }).click();
+  await expect(portal.getByText('給管理者的一頁摘要')).toBeVisible();
+
   // 摘要頁：三個優勢構面、三個優先發展構面
   const summaryBox = portal.locator('div', { hasText: '三個優先發展構面' }).last();
   await portal.getByText('給管理者的一頁摘要').scrollIntoViewIfNeeded();
