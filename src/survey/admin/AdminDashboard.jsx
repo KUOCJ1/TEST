@@ -241,7 +241,7 @@ export default function AdminDashboard() {
           </nav>
         )}
 
-        <div className="min-w-0">
+        <div className="min-w-0 max-sm:[overflow-wrap:anywhere]">
       <p className="mb-4 text-sm text-slate-500">{tabById(tab)?.hint}</p>
 
       {/* 手機：題庫啟用狀態很長，放在分頁選單與說明之後、預設收合，避免把真正的內容擠到畫面外。 */}

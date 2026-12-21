@@ -116,7 +116,7 @@ export default function FunnelTab({ showTest = false }) {
           共 {summary.total} 家{Object.entries(FUNNEL_STATUS).map(([k, v]) => `・${v} ${summary.byStatus[k] ?? 0}`).join('')}
           {summary.dueToday > 0 && <strong className="ml-2 text-brass-800">今天要聯繫 {summary.dueToday} 家</strong>}
         </p>
-        <select aria-label="依狀態篩選" value={filter} onChange={(e) => setFilter(e.target.value)} className="input w-auto text-sm">
+        <select aria-label="依狀態篩選" value={filter} onChange={(e) => setFilter(e.target.value)} className="input w-auto text-sm max-sm:max-w-full">
           <option value="all">全部狀態</option>
           {Object.entries(FUNNEL_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>

@@ -95,16 +95,16 @@ export default function AuditLogTab() {
   return (
     <section aria-label="稽核紀錄" className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm text-slate-600">
+        <label className="text-sm text-slate-600 max-sm:flex max-sm:w-full max-sm:items-center">
           動作
-          <select value={action} onChange={(e) => changeAction(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+          <select value={action} onChange={(e) => changeAction(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm max-sm:min-w-0 max-sm:flex-1">
             <option value="">全部</option>
             {actions.map((a) => <option key={a} value={a}>{ACTION_LABELS[a] ?? a}</option>)}
           </select>
         </label>
-        <label className="text-sm text-slate-600">
+        <label className="text-sm text-slate-600 max-sm:flex max-sm:w-full max-sm:items-center">
           操作者
-          <select value={actor} onChange={(e) => changeActor(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+          <select value={actor} onChange={(e) => changeActor(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm max-sm:min-w-0 max-sm:flex-1">
             <option value="">全部</option>
             <option value="ai_operator">AI 營運員</option>
           </select>

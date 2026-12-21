@@ -211,9 +211,9 @@ export default function UsersTab({ users, groups = [], onUserChanged }) {
             ))}
           </div>
           {groups.length > 0 && (
-            <label className="flex items-center gap-1.5 text-xs text-slate-500">
+            <label className="flex items-center gap-1.5 text-xs text-slate-500 max-sm:max-w-full">
               班級
-              <select aria-label="依班級篩選" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} className="input w-auto py-1 text-xs">
+              <select aria-label="依班級篩選" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} className="input w-auto py-1 text-xs max-sm:min-w-0 max-sm:max-w-full">
                 <option value="">全部</option>
                 {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
@@ -270,7 +270,7 @@ export default function UsersTab({ users, groups = [], onUserChanged }) {
                       disabled={busy || isMe}
                       title={isMe ? '不能修改自己的角色' : undefined}
                       onChange={(e) => handleRoleChange(u, e.target.value)}
-                      className="input w-auto py-1.5 pr-8 text-sm"
+                      className="input w-auto py-1.5 pr-8 text-sm max-sm:max-w-full"
                     >
                       {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>

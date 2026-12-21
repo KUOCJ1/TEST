@@ -340,7 +340,7 @@ export default function BatchUploadSection({ retiredIds = new Set() }) {
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">步驟 1 — 選擇評量並下載範本</p>
           <div className="flex flex-wrap items-end gap-3">
-            <div>
+            <div className="max-sm:w-full">
               <label className="mb-1 block text-xs font-medium text-slate-500">評量</label>
               <select
                 value={assessmentId}
@@ -351,7 +351,7 @@ export default function BatchUploadSection({ retiredIds = new Set() }) {
                   // 已經載入檔案時，用新選的評量重新驗證（對不上會直接擋下），不必重新選檔。
                   if (rawRows) runValidation(rawRows, REGISTRY[nextId], allowPartial);
                 }}
-                className="input w-auto"
+                className="input w-auto max-sm:w-full"
               >
                 {importableIds.map((id) => (
                   <option key={id} value={id}>{/題\s*[）)]/.test(REGISTRY[id].NAME) ? REGISTRY[id].NAME : `${REGISTRY[id].NAME}（${REGISTRY[id].TOTAL_QUESTIONS} 題）`}</option>

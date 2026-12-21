@@ -48,7 +48,7 @@ function CoachRow({ group, coaches, onUpdated }) {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={id} className="sr-only">把「{group.name}」轉給</label>
-          <select id={id} value={target} onChange={(e) => setTarget(e.target.value)} disabled={busy || options.length === 0} className="input w-auto py-1.5 pr-8 text-sm">
+          <select id={id} value={target} onChange={(e) => setTarget(e.target.value)} disabled={busy || options.length === 0} className="input w-auto py-1.5 pr-8 text-sm max-sm:min-w-0 max-sm:max-w-full">
             <option value="">{options.length === 0 ? '沒有其他可轉移的教練' : '轉給其他教練…'}</option>
             {options.map((c) => <option key={c.id} value={c.id}>{c.name}（{c.email}）</option>)}
           </select>
