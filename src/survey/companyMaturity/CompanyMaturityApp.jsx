@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../auth/useAuth';
 import QuestionCard from '../components/QuestionCard';
 import Collapsible from '../components/Collapsible';
 import LoadingState from '../components/LoadingState';
@@ -46,6 +47,10 @@ function Notice({ onAccept, busy }) {
 
 export default function CompanyMaturityApp() {
   const navigate = useNavigate();
+  const { user, updateProfile } = useAuth();
+  // 專用入口（/company-check）進來的人，公司與職稱到送出前才補（伺服器也會檢查）。
+  const needProfile = Boolean(user?.entry) && !user?.profileComplete;
+  const [prof, setProf] = useState({ company: '', title: '', phone: '' });
   const [cfg, setCfg] = useState(null);
   const [me, setMe] = useState(null);
   const [error, setError] = useState('');
@@ -147,8 +152,10 @@ export default function CompanyMaturityApp() {
   const prev = () => { setShowInvalid(false); setPage((p) => Math.max(0, p - 1)); setTimeout(scrollTop, 0); };
   const submit = async () => {
     if (pageMissing().length) { setShowInvalid(true); return; }
+    if (needProfile && (!prof.company.trim() || !prof.title.trim())) { setShowInvalid(true); setError('請填寫公司／組織與職稱，我們才能產生報告。'); return; }
     setBusy(true); setError('');
     try {
+      if (needProfile) await updateProfile({ profile: { company: prof.company, title: prof.title, ...(prof.phone.trim() ? { phone: prof.phone } : {}) } });
       await api.saveCompanyMaturityDraft(st);
       const r = await api.submitCompanyMaturity(st.version);
       dirty.current = false;
@@ -331,6 +338,18 @@ export default function CompanyMaturityApp() {
             </>
           )}
 
+          {cur.kind === 'needs' && needProfile && (
+            <fieldset className="space-y-3 rounded-xl border border-ink-700/10 bg-paper-50 px-4 py-4" aria-label="最後一步">
+              <legend className="px-1 text-base font-semibold text-slate-900">最後一步：請留下公司與職稱</legend>
+              <p className="text-sm text-slate-600">這是為了在報告上標示是哪一家公司，顧問與您聯繫時也才知道怎麼稱呼。</p>
+              {[['company', '公司／組織', true, 'organization'], ['title', '職稱', true, 'organization-title'], ['phone', '手機（選填）', false, 'tel']].map(([k, label, req, ac]) => (
+                <label key={k} className="block">
+                  <span className="mb-1 block text-sm font-medium text-slate-700">{label}{req && <span className="text-red-700"> *</span>}</span>
+                  <input value={prof[k]} onChange={(e) => setProf((p) => ({ ...p, [k]: e.target.value }))} autoComplete={ac} inputMode={k === 'phone' ? 'tel' : undefined} aria-invalid={showInvalid && req && !prof[k].trim() ? 'true' : undefined} className="input w-full text-base" />
+                </label>
+              ))}
+            </fieldset>
+          )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           {showInvalid && pageMissing().length > 0 && <p role="alert" className="text-sm font-medium text-red-700">這一頁還有 {pageMissing().length} 項沒填，填完才能繼續。</p>}
           <div className="flex gap-3">
@@ -344,7 +363,7 @@ export default function CompanyMaturityApp() {
           </p>
         </div>
       )}
-      <p className="mt-8 text-center"><button type="button" onClick={() => navigate('/home')} className="min-h-[44px] px-3 text-sm text-slate-500 underline print:hidden">回到我的評量</button></p>
+      {!user?.entry && <p className="mt-8 text-center"><button type="button" onClick={() => navigate('/home')} className="min-h-[44px] px-3 text-sm text-slate-500 underline print:hidden">回到我的評量</button></p>}
     </main>
   );
 }

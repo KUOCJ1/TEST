@@ -43,6 +43,13 @@ export function AuthProvider({ children }) {
     return { user: u, joinedGroup: joinedGroup ?? null, inviteError: inviteError ?? null, created: Boolean(created), linkedExisting: Boolean(linkedExisting) };
   }, []);
 
+  // 點了 Email 登入連結：驗證權杖、建立（或登入）帳號。
+  const loginWithEntryLink = useCallback(async (token) => {
+    const res = await api.verifyEntryLink(token);
+    setUser(res.user);
+    return { user: res.user, created: Boolean(res.created) };
+  }, []);
+
   // 第一次登入的會員資料（含政策同意）。
   const completeOnboarding = useCallback(async (payload) => {
     const u = await api.completeOnboarding(payload);
@@ -121,6 +128,7 @@ export function AuthProvider({ children }) {
       register,
       login,
       loginWithGoogle,
+      loginWithEntryLink,
       completeOnboarding,
       logout,
       updateProfile,
@@ -130,7 +138,7 @@ export function AuthProvider({ children }) {
       requestDeletion,
       cancelDeletion,
     }),
-    [user, ready, register, login, loginWithGoogle, completeOnboarding, logout, updateProfile, refreshUser, acceptPolicy, setCompassManagerShare, requestDeletion, cancelDeletion],
+    [user, ready, register, login, loginWithGoogle, loginWithEntryLink, completeOnboarding, logout, updateProfile, refreshUser, acceptPolicy, setCompassManagerShare, requestDeletion, cancelDeletion],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

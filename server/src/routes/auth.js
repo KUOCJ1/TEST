@@ -15,7 +15,8 @@ import { POLICY_VERSION } from '../lib/policy.js';
 import { findGroupByJoinCode, joinGroupByCode, joinRestriction } from '../lib/joinCode.js';
 import { createLoginGuard } from '../lib/loginGuard.js';
 import { findInviteByCode, checkInviteUsable, claimInvite, normalizeEmail, maskEmail } from '../lib/memberInvites.js';
-import { refreshTrial } from '../lib/trial.js';
+import { refreshTrial, ENTRY_IDS } from '../lib/trial.js';
+import { sendEntryLinkMail, consumeEntryLink, entryAccountState, entryCooldownLeft } from '../lib/entryLink.js';
 import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
 import { sanitizeProfile, isProfileComplete } from '../lib/profile.js';
@@ -425,7 +426,11 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       joinError = target && !created ? joinRestriction(target, { email: user.email, userId: user.id }) : null;
       if (!joinError) joinedGroup = joinGroupByCode(db, user, joinCode);
     }
-    if (created && !joinedGroup) user.trial = true;
+    if (created && !joinedGroup) {
+      user.trial = true;
+      // 專用入口（/company-check）進來的新帳號：只開放企業 AI 成熟度評測（見 lib/trial.js）。
+      if (ENTRY_IDS.has(req.body?.entry)) user.entry = req.body.entry;
+    }
     if (joinedGroup) refreshTrial(db, user);
     db.persist();
     setAuthCookie(res, user);
@@ -434,6 +439,60 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       ...(inviteError && { inviteError }),
       ...(joinError && { joinError: { code: joinError.code, error: joinError.error } }),
     });
+  }));
+
+  // 專用入口的 Email 登入連結（lib/entryLink.js）：不用設密碼。這裡只負責「寄信」，一律回同樣的成功畫面，
+  // 不讓人探測哪些 Email 有帳號；真正建帳號、登入在 verify（點了信裡的連結才做）。
+  router.post('/auth/entry-link', authLimiter, asyncHandler(async (req, res) => {
+    const { email: bodyEmail, name, entry, acceptPolicy } = req.body || {};
+    if (!ENTRY_IDS.has(entry)) return res.status(400).json({ code: 'VALIDATION_ERROR', error: '入口不正確' });
+    const email = normalizeEmail(bodyEmail);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+      return res.status(400).json({ code: 'VALIDATION_ERROR', error: 'Email 格式不正確' });
+    }
+    if (acceptPolicy !== true) {
+      return res.status(400).json({ code: 'CONSENT_REQUIRED', error: '請先閱讀並同意隱私權政策與服務條款' });
+    }
+    if (!isMailConfigured()) {
+      return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '目前無法寄送登入連結，請改用 Google 帳號繼續，或寫信到 info@rong-rise.com。' });
+    }
+    const wait = entryCooldownLeft(db, email);
+    if (wait > 0) {
+      return res.status(429).json({ code: 'ENTRY_LINK_COOLDOWN', error: `剛寄過了，請查看信箱（含垃圾信件匣），或 ${Math.ceil(wait / 1000)} 秒後再試。`, retryAfterSeconds: Math.ceil(wait / 1000) });
+    }
+    const cleanName = typeof name === 'string' ? name.trim().slice(0, 40) : '';
+    // 背景寄信：回應時間不因「有沒有帳號」而不同。寄失敗只記日誌（mailer 的觀察者會記到管理員工作台）。
+    sendEntryLinkMail(db, { email, name: cleanName, entry, consent: { version: POLICY_VERSION, acceptedAt: new Date().toISOString() } })
+      .catch((err) => console.error('[entry-link] send failed', err?.message ?? err));
+    res.json({ ok: true });
+  }));
+
+  router.post('/auth/entry-link/verify', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
+    const rec = consumeEntryLink(db, req.body?.token);
+    if (!rec || !ENTRY_IDS.has(rec.entry)) {
+      return res.status(400).json({ code: 'LINK_INVALID', error: '這個連結已經失效或用過了，請回到頁面重新寄一封。' });
+    }
+    const state = entryAccountState(db, rec.email);
+    if (state === 'blocked') {
+      return res.status(403).json({ code: 'LINK_NOT_ALLOWED', error: '這個 Email 已經有帳號，請從登入頁登入。' });
+    }
+    let user = db.data.users.find((u) => u.email === rec.email);
+    let created = false;
+    if (!user) {
+      user = {
+        id: randomUUID(), name: (rec.name || rec.email.split('@')[0]).slice(0, 40), email: rec.email, passwordHash: null, role: 'user',
+        createdAt: new Date().toISOString(), emailVerifiedAt: new Date().toISOString(),
+        consent: { version: rec.consent?.version ?? POLICY_VERSION, acceptedAt: rec.consent?.acceptedAt ?? new Date().toISOString() },
+        trial: true, entry: rec.entry,
+      };
+      if (looksLikeTest(user)) user.isTest = true;
+      db.data.users.push(user);
+      created = true;
+    }
+    refreshTrial(db, user);
+    db.persist();
+    setAuthCookie(res, user);
+    res.status(created ? 201 : 200).json({ user: selfUser(user), created });
   }));
 
   // 已登入（用密碼）的人把 Google 帳號連到自己的平台帳號：Google 帳號的 Email 必須和平台帳號相同。

@@ -21,6 +21,7 @@ import { isSelf } from './survey/utils/ownSubmissions.js';
 // 行銷頁不是首次進站的關鍵路徑（大多數訪客只會看到 LandingPage／登入頁），
 // 獨立拆成各自的 chunk，避免 ShowcasePage 引入的圖表元件（雷達圖／熱力圖）
 // 灌進每個人都要下載的主要 bundle。
+const CompanyCheckPage = lazy(() => import('./survey/marketing/CompanyCheckPage'));
 const AboutPage = lazy(() => import('./survey/marketing/AboutPage'));
 const HowItWorksPage = lazy(() => import('./survey/marketing/HowItWorksPage'));
 const ShowcasePage = lazy(() => import('./survey/marketing/ShowcasePage'));
@@ -316,6 +317,11 @@ function AppRoutes() {
   // 第一次登入（或舊帳號）還沒填會員資料：一頁填完，政策同意也在同一頁（Sprint 52）。
   if (user?.needsProfile) return <ProfileGate />;
   if (user && needsConsentGate(user)) return <ConsentGate />;
+  // 專用入口 /company-check：陌生用戶直接做企業 AI 成熟度評測。未登入看入口頁（Google／Email 連結）；登入後直接進評測。
+  if (location.pathname === '/company-check') {
+    if (user) return <Navigate to="/company-maturity" replace />;
+    return <Suspense fallback={<LoadingState fullScreen />}><CompanyCheckPage /></Suspense>;
+  }
   // 已登入的人開到登入入口網址（例如從舊書籤、返回鍵）：回到系統首頁。報到碼／邀請碼已在上面處理完才會走到這裡。
   if (user && authRoute) return <Navigate to="/" replace />;
   if (user) {

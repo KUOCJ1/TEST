@@ -60,6 +60,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **題庫下架＝班級自動封存**（`server/src/lib/groupArchive.js`，`syncRetiredAssessments` 觸發）：封存班唯讀，後端一律回 409 `GROUP_ARCHIVED`、停止寄信，資料保留 1 年後整筆刪除（`lib/retention.js`）；題庫下架的班沒有解除封存，教練「結案並封存」的班管理員可以解除。**新增任何以 `groupId` 為對象的端點、報告資料、匯出或寄信，都要擋封存班**（coach.js 的 `/groups/:id/*` 已由 `router.param` 統一擋；其他路由與排程要自己判斷 `isArchived`／`isGroupArchived`）。細節見 `docs/RETIRE_L9D.md`
 - **可列印報告** 一律用 `useReportFilename`（`utils/reportFilename.js`），不直接 `window.print()`；新評量要有 `ABBR`
 - **介面**：焦點樣式只用全域 `:focus-visible`（`src/index.css`），元件不自訂 `focus:ring-*`／`focus:outline-none`；畫面與報告不用 emoji（`ux-tone.test.js`）；紅色只給錯誤（`ux-status-colors.test.js`）
+- **專用入口 `/company-check`**（陌生用戶直接做企業 AI 成熟度評測）：這個入口建立的帳號有 `user.entry`，是試用帳號、**只開放企業評測**（`lib/trial.js` 的 `trialAssessmentIds`）；公司與職稱延到送出前補（`profileDeferred`）。Email 登入連結只給「一般學員、信箱已驗證、沒開兩步驟驗證」的既有帳號，不要放寬；細節見 `docs/COMPANY_AI_MATURITY.md`
 - **稱呼**：「您」＝結果頁與報告敘事、A4／客戶版報告、客戶邀請信、教練與管理後台；「你」＝操作介面、通知信、目標／練習／反思、問卷等學員端
 - **日期輸入** 用 `utils/format.js` 的 `toDateInputValue`，不用 `toISOString().slice(0, 10)`（台灣會少一天）
 - **題庫文字可後台覆寫**：不要在模組載入時快取題庫文字（`src/survey/data/assessments/overrides.js`）；改題庫結構先升 `ITEM_VERSION`，再 `node scripts/print-fingerprints.mjs` 更新指紋；**後台線上改過文字之後，要用「題庫內容 → 匯出目前生效文字（Excel）」對照（標「已修改」的列），並把改動同步回題庫 Excel 與程式碼**，不要讓三邊分岔（事實來源是題庫 Excel 與程式碼，線上覆寫只是暫時的文字層；`admin/contentExport.js`）

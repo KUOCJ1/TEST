@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { MIN_GROUP } from '../lib/privacyThreshold.js';
-import { isTrialUser, TRIAL_ASSESSMENT_IDS } from '../lib/trial.js';
+import { isTrialUser, trialAssessmentIds } from '../lib/trial.js';
 
 /** @param {{db, requireAuth}} deps */
 export function createAssessmentsRouter({ db, requireAuth }) {
@@ -33,7 +33,7 @@ export function createAssessmentsRouter({ db, requireAuth }) {
       }
     }
     // 試用帳號（推廣期自行註冊）：只看得到開放試用的評量（見 lib/trial.js）。
-    if (isTrialUser(db, req.user)) list = list.filter((a) => TRIAL_ASSESSMENT_IDS.has(a.id));
+    if (isTrialUser(db, req.user)) list = list.filter((a) => trialAssessmentIds(req.user).has(a.id));
     res.json({ assessments: list });
   });
 

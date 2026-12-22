@@ -5,6 +5,7 @@ import { POLICY_VERSION } from '../lib/policy.js';
 import { bookingConfig } from '../lib/aiMaturity.js';
 import { checkMeetingNotes, checkNextFocus, MEETINGS_PER_RESPONSE_MAX } from '../lib/meetingNotes.js';
 import { pruneFunnelStates } from '../lib/funnel.js';
+import { profileDeferred, isProfileComplete } from '../lib/profile.js';
 import {
   defaultSettings, validateSettings, publicConfig, sanitizeDraft, missingFields, scoreResponse,
   respondentReport, prepSheet, listRow, adminGuide, VERSIONS,
@@ -87,6 +88,10 @@ export function createCompanyMaturityRouter({ db, requireAuth }) {
     if (miss.length) return res.status(400).json({ code: 'INCOMPLETE', error: `還有沒填的：${miss.join('、')}`, missing: miss });
     const settings = getSettings(db);
     const user = userOf(db, req.user.id);
+    // 專用入口（/company-check）進來的人，公司與職稱延到送出前才補：面談預備單要有公司名稱與職稱，沒補不能送出。
+    if (profileDeferred(user) && !isProfileComplete(user)) {
+      return res.status(428).json({ code: 'PROFILE_REQUIRED', error: '請先補上公司／組織與職稱，才能產生報告。' });
+    }
     const score = scoreResponse(rec, settings);
     if (user?.isTest === true) rec.isTest = true; // 測試資料隔離：跟著帳號
     rec.status = 'submitted';

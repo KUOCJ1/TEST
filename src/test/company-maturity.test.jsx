@@ -21,6 +21,9 @@ vi.mock('../survey/api/client', () => ({
     companyMaturityResult: vi.fn(),
   },
 }));
+// 登入的人：預設是一般學員；入口（/company-check）進來的帳號用 authState.user 換掉。
+const authState = { user: { id: 'u1', name: '王', profileComplete: true, entry: null }, updateProfile: vi.fn(() => Promise.resolve()) };
+vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => authState }));
 const { default: CompanyMaturityApp } = await import('../survey/companyMaturity/CompanyMaturityApp.jsx');
 
 Element.prototype.scrollIntoView = vi.fn(); // jsdom 沒有
@@ -54,7 +57,7 @@ describe('企業 AI 成熟度評測：流程純函式', () => {
 });
 
 describe('企業 AI 成熟度評測：作答畫面', () => {
-  beforeEach(() => { state.saves = []; state.submitted = null; });
+  beforeEach(() => { state.saves = []; state.submitted = null; authState.user = { id: 'u1', name: '王', profileComplete: true, entry: null }; authState.updateProfile.mockClear(); });
 
   it('入口：標題、副標、作答提醒原文；「評測目的與架構」可點開並顯示受測者版原文；未看資料使用說明前不能開始', async () => {
     mount();
@@ -128,5 +131,55 @@ describe('企業 AI 成熟度評測：作答畫面', () => {
     expect(within(g).getByRole('checkbox', { name: '其他' })).toBeDisabled();
     await waitFor(() => expect(state.saves.at(-1)?.version).toBe('full'), { timeout: 3000 });
     expect(state.saves.at(-1).n.n1).toEqual(['行銷內容', '研發設計', '資料分析與決策']); // 依勾選順序存
+  });
+});
+
+describe('企業 AI 成熟度評測：專用入口（/company-check）帳號', () => {
+  beforeEach(() => { state.saves = []; state.submitted = null; authState.updateProfile.mockClear(); });
+
+  const fillToNeeds = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: '我了解了' }));
+    fireEvent.click(await screen.findByRole('button', { name: '開始評測' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /部分部門/ }));
+    fireEvent.click(screen.getByRole('radio', { name: '31–100' }));
+    fireEvent.click(screen.getByRole('radio', { name: '資訊科技' }));
+    fireEvent.click(screen.getByRole('button', { name: '開始作答' }));
+    await screen.findByText(/完整版・第 1 \/ 7 頁/);
+    for (let page = 0; page < 6; page += 1) {
+      for (const input of document.querySelectorAll('input[type=radio][value="4"]')) fireEvent.click(input);
+      fireEvent.click(screen.getByRole('button', { name: '下一頁' }));
+    }
+    await screen.findByRole('group', { name: cfg.needs.N1.text });
+    const pick = (role, label, child, name) => fireEvent.click(within(screen.getByRole(role, { name: label })).getByRole(child, { name }));
+    pick('group', cfg.needs.N1.text, 'checkbox', '行銷內容');
+    pick('group', cfg.needs.N2.text, 'checkbox', '降成本');
+    pick('group', cfg.needs.N3.text, 'checkbox', '缺人才');
+    pick('radiogroup', cfg.needs.N4a.text, 'radio', '半年');
+    pick('radiogroup', cfg.needs.N4b.text, 'radio', '不想回答');
+  };
+
+  it('公司與職稱還沒填：作答時不問，最後一頁才出現「最後一步」；沒填完不能送出，填完先存會員資料再送出', async () => {
+    authState.user = { id: 'u2', name: '老闆', profileComplete: false, entry: 'company-check' };
+    mount();
+    await fillToNeeds();
+    expect(screen.getByRole('group', { name: '最後一步' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '回到我的評量' })).toBeNull(); // 入口帳號沒有「我的評量」可回
+    fireEvent.click(screen.getByRole('button', { name: '送出，看我的報告' }));
+    expect(await screen.findByText(/請填寫公司／組織與職稱/)).toBeInTheDocument();
+    expect(authState.updateProfile).not.toHaveBeenCalled();
+    expect(state.submitted).toBeNull();
+    fireEvent.change(screen.getByLabelText(/公司／組織/), { target: { value: '某某公司' } });
+    fireEvent.change(screen.getByLabelText(/職稱/), { target: { value: '總經理' } });
+    fireEvent.click(screen.getByRole('button', { name: '送出，看我的報告' }));
+    expect(await screen.findByRole('article', { name: '企業 AI 成熟度評測報告' })).toBeInTheDocument();
+    expect(authState.updateProfile).toHaveBeenCalledWith({ profile: { company: '某某公司', title: '總經理' } });
+    expect(state.submitted.version).toBe('full');
+  });
+
+  it('公司與職稱本來就填好了（一般學員、或補過了）：不出現「最後一步」', async () => {
+    authState.user = { id: 'u3', name: '老闆', profileComplete: true, entry: 'company-check' };
+    mount();
+    await fillToNeeds();
+    expect(screen.queryByRole('group', { name: '最後一步' })).toBeNull();
   });
 });

@@ -30,6 +30,19 @@
 - 保存：已送出 2 年、草稿 90 天沒更新即刪（`lib/retention.js`）；列入帳號刪除（搬移與取消）與下載資料（只含受測者自己填的內容，不含預備單）。
 - **面談紀錄（C3-3）**：集合 `companyMeetingNotes`（`responseId`、`meetingDate`、`notes` ≤4,000 字、`nextFocus` ≤500 字、`authorId`），只走 `/api/admin/company-maturity/responses/:id/meetings`（GET／POST）與 `/meetings/:mid`（PATCH／DELETE），整個 router 要求 `requireAdmin`；受測者與教練一律 403。紀錄**不在下載資料內**、不給 AI 小幫手、預備單列印時不印出。連動：管理員刪作答、帳號刪除（`requestDeletion` 搬進 `deletionHold`、`cancelDeletion` 搬回、`purgeUser` 保險再清一次）、到期清理（`sweepStaleRecords` 清掉沒有作答的紀錄）都會一起處理。稽核（`companyMaturity.meetingCreate／Update／Delete`）只記作答 id、紀錄 id 與改了哪些欄位，不記內容。預備單最上方顯示上次留下的「下次焦點」。欄位規則與教練會談筆記共用（`lib/meetingNotes.js`、前端 `MeetingNotesFields`）。
 
+## 專用入口 `/company-check`（陌生用戶直接做這份評測）
+
+行銷用：中小企業主管從連結進來，**不用先註冊、不用設密碼、不用先填公司職稱**，約 9 分鐘做完，拿到報告後再決定要不要預約 30 分鐘免費諮詢。
+
+- 入口頁：勾同意隱私權政策與服務條款 → **Google 一鍵**，或只填 **Email 收一封登入連結**（30 分鐘有效、只能用一次）。連結寄到的信箱本人點了才建帳號（信箱視為已驗證）。
+- 這個入口建立的帳號有 `user.entry = 'company-check'`，同時是試用帳號：**只開放企業 AI 成熟度評測**，通用評量（含 AI 職能、DISC）一個都不開（`lib/trial.js` 的 `trialAssessmentIds`，伺服器強制）；前端 `companyMaturity/EntryShell.jsx` 只顯示這一份，沒有側邊導覽與 AI 小幫手。之後加入任何班級就不再是試用帳號，自動換回完整介面。
+- 公司與職稱延到**送出前**才補（`lib/profile.js` 的 `profileDeferred`；最後一頁的「最後一步」表單；伺服器在 `POST /company-maturity/submit` 回 428 `PROFILE_REQUIRED` 檢查），面談預備單才有公司名稱與職稱。
+- Email 登入連結（`lib/entryLink.js`、`routes/auth.js` 的 `/auth/entry-link`、`/auth/entry-link/verify`）：權杖只存雜湊；同一個 Email 60 秒內不重寄、重寄後舊連結失效；請求回應一律相同，不讓人探測誰有帳號。已有帳號的 Email 只有「一般學員、信箱已驗證、沒開兩步驟驗證」才能用連結登入；教練、管理員、有兩步驟驗證、已停用、或用密碼註冊但信箱沒驗證的，只會收到「請從登入頁登入」（避免有人先用別人的 Email 註冊，再等本人點連結）。
+- Google 登入帶 `entry: 'company-check'`；新帳號同樣要先同意政策。
+- 寄信需要 SMTP（`SMTP_HOST`／`SMTP_USER`／`SMTP_PASS`）；沒設定時入口頁會說明「目前無法寄送」並引導用 Google。
+- 分享預覽：`scripts/prerender-ai-check.mjs` 也產生 `dist/company-check/index.html`（標題與描述專用）；要讓 LINE 預覽生效，Nginx 要有 `location = /company-check`（見 `deploy/nginx/ai-assessment-behind-traefik.conf`，`deploy.sh` 不會覆蓋 `/etc/nginx`，要手動更新並重載）。沒更新時預覽用網站預設文字，功能不受影響。
+- 資料保存：`entryLinks` 只含 Email、同意時間與權杖雜湊，過期或用過一天後由 `sweepStaleRecords` 清掉。
+
 ## 驗收對照（自動測試）
 
 `server/test/company-maturity-logic.test.js`、`server/test/company-maturity.test.js`、`src/test/company-maturity.test.jsx`、`e2e/company-maturity.spec.js`：

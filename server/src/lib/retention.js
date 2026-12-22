@@ -46,6 +46,8 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   prune('groupInvites', (i) => !(i.status && i.status !== 'pending' && old(i.createdAt, INVITE_RETENTION_DAYS)));
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('mailFailures', (f) => !old(f.at, MAIL_FAILURE_RETENTION_DAYS));
+  // 專用入口的登入連結只有 30 分鐘有效，過期或用過一天後就清掉（只含 Email，沒有其他個資）。
+  prune('entryLinks', (l) => !(old(l.expiresAt, 1) || (l.usedAt && old(l.usedAt, 1))));
   prune('campaignLeads', (l) => !old(l.createdAt, CAMPAIGN_LEAD_RETENTION_DAYS));
   prune('companyMaturityResponses', (r) => (r.status === 'draft' ? !old(r.updatedAt ?? r.startedAt, COMPANY_MATURITY_DRAFT_DAYS) : !old(r.submittedAt, COMPANY_MATURITY_RETENTION_DAYS)));
   // 企業作答被清掉（草稿 90 天、已送出 2 年），掛在底下的面談紀錄跟著清（C3-3），不留孤兒。

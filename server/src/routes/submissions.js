@@ -11,7 +11,7 @@ import { POLICY_VERSION, CONSENT_REQUIRED_ASSESSMENTS } from '../lib/policy.js';
 import { isActiveInvite } from '../lib/invites.js';
 import { COURSE_SURVEY_ID, sanitizeCourseAnswers, buildCourseResult } from '../lib/courseSurvey.js';
 import { followUpStatus, submitFollowUp } from '../lib/courseFollowUp.js';
-import { isTrialUser, trialLocked, TRIAL_ASSESSMENT_IDS } from '../lib/trial.js';
+import { isTrialUser, trialLocked, trialAssessmentIds } from '../lib/trial.js';
 
 const VALID_RATER_TYPES = new Set(['self', 'manager', 'peer', 'subordinate']);
 
@@ -33,7 +33,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     const { answers, result, assessmentId, phase, rateeId, raterType } = req.body || {};
     // 試用帳號（見 lib/trial.js）：只能做開放的評量，而且只能自評。
     // 沒帶 assessmentId 時，伺服器其他地方都視為 ai-competency，這裡一致。
-    if (isTrialUser(db, req.user) && (!TRIAL_ASSESSMENT_IDS.has(typeof assessmentId === 'string' ? assessmentId : 'ai-competency') || (raterType && raterType !== 'self'))) {
+    if (isTrialUser(db, req.user) && (!trialAssessmentIds(req.user).has(typeof assessmentId === 'string' ? assessmentId : 'ai-competency') || (raterType && raterType !== 'self'))) {
       return trialLocked(res, 'assessment');
     }
 

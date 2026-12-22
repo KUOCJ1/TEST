@@ -8,6 +8,12 @@
 
 export const TRIAL_ASSESSMENT_IDS = new Set(['ai-competency', 'disc']);
 
+// 專用入口（/company-check）進來的帳號：只開放「企業 AI 成熟度評測」（它不走通用評量），所以通用評量一個都不開。
+export const ENTRY_IDS = new Set(['company-check']);
+const NO_ASSESSMENTS = new Set();
+/** 這個使用者（試用期間）能看到、能作答的通用評量。 */
+export const trialAssessmentIds = (user) => (user?.entry ? NO_ASSESSMENTS : TRIAL_ASSESSMENT_IDS);
+
 const inAnyGroup = (db, userId) => (db.data.groups ?? []).some((g) => (g.memberIds ?? []).includes(userId));
 
 /** 這個帳號現在是不是試用（有旗標、一般學員、還沒加入任何班級）。 */

@@ -41,6 +41,7 @@ import VerifyEmailBanner from './trial/VerifyEmailBanner';
 import NavBadge from './components/NavBadge';
 import NeedRoleNotice from './components/NeedRoleNotice';
 import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
+import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { navLabel } from './utils/navBadges';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
@@ -428,6 +429,11 @@ function AppShellInner() {
 
   // 導覽列的待辦數字（評量／360°／學習）：換分頁或回到視窗時重新計算。
   const navBadges = useNavBadges(location.pathname.split('/')[1] ?? '');
+
+  // 專用入口（/company-check）進來、還是試用的帳號：只給企業 AI 成熟度評測，其他一律不顯示。
+  if (user?.entry && user?.trial) {
+    return <EntryShell userName={user.name} onLogout={logout}><CompanyMaturityApp /></EntryShell>;
+  }
 
   return (
     // 底部導覽與 AI 小幫手浮動按鈕都是 fixed：保留足夠的底部內距，捲到最底時最後一段

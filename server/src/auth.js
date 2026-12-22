@@ -78,6 +78,8 @@ export function selfUser(user) {
     profile: { ...(user.profile ?? {}) },
     profileComplete: isProfileComplete(user),
     needsProfile: needsProfile(user),
+    // 從專用入口（/company-check）進來的帳號：前端據此只顯示企業 AI 成熟度評測（限制由伺服器強制，見 lib/trial.js）。
+    entry: user.entry ?? null,
     hasPassword: Boolean(user.passwordHash),
     googleLinked: Boolean(user.googleSub),
   };

@@ -36,7 +36,10 @@ export function sanitizeProfile(input, { base = {}, requireComplete = false } = 
 }
 
 export const isProfileComplete = (user) => Object.entries(PROFILE_FIELDS).every(([k, f]) => !f.required || Boolean(user?.profile?.[k]));
-export const needsProfile = (user) => Boolean(user) && user.role !== 'admin' && !isProfileComplete(user);
+// 專用入口（/company-check）進來的陌生用戶：先讓他直接作答，公司與職稱放到「送出前」再補（企業評測送出時伺服器會檢查）。
+// 只在還是試用帳號時延後；之後加入班級就恢復一般規則。
+export const profileDeferred = (user) => Boolean(user?.entry) && user.trial === true && user.role === 'user';
+export const needsProfile = (user) => Boolean(user) && user.role !== 'admin' && !isProfileComplete(user) && !profileDeferred(user);
 
 /** 資料沒填完時仍可使用的路徑：看自己的帳號、填資料／同意政策、登出、下載資料、刪除帳號。 */
 export const PROFILE_ALLOWED = new Set([
