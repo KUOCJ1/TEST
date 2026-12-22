@@ -94,6 +94,9 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
               <br />
               再<span className="font-display italic text-brass-500">走出</span>成長的軌跡。
             </h1>
+            <p className="max-w-md text-[17px] leading-relaxed text-ink-700">
+              榕光評測是給中小企業與工作者用的評測平台：看清楚個人的能力與行為風格，以及公司導入 AI 的現況。做完就拿到報告，知道強在哪、先補哪一塊。參加培訓班或教練計畫的人，前後結果和行動目標會串在一起，進步看得見。
+            </p>
             <p className="max-w-md text-[17px] leading-relaxed text-ink-100">
               科學化的職能與領導力評測，加上歷程追蹤、教練回饋與發展目標——
               不只給你一份報告，而是陪你把每一次的改變累積成看得見的軌跡。
@@ -137,8 +140,8 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
             <div className="font-display mb-3 text-[15px] italic text-brass-500">Assessment Library — 評測工具庫</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">依需求選用不同的評測工具</h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-100">
-              平台採設定驅動的題庫架構，每套工具有各自的構面、題數與計分規則，
-              但共用同一套分析、歷程追蹤與教練回饋機制。
+              每份評測看的事情不同，題數與算分方式也不同；
+              做完都可以看報告、回頭比較前後變化，有教練的班級還能收到教練的回饋。
             </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 sm:gap-6">

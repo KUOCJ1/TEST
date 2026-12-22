@@ -492,6 +492,7 @@ function AppShellInner() {
               roleLabel={isAdmin ? '管理員' : user.role === 'coach' ? '教練' : null}
               onProfile={() => navigate('/profile')}
               onHelp={() => setHelpOpen(true)}
+              onAbout={() => navigate('/welcome')}
               manualHref={`${import.meta.env.BASE_URL}user-manual.pdf`}
               onLogout={logout}
             />

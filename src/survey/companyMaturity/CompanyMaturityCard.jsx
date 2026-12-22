@@ -18,6 +18,9 @@ export default function CompanyMaturityCard({ onOpen }) {
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold text-slate-900">{cfg.copy.title}</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">{cfg.copy.subtitle}</p>
+          <p className="mt-2 text-sm">
+            <a href={`${import.meta.env.BASE_URL}guide/company-ai-maturity`} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">先了解這份評測</a>
+          </p>
           <button type="button" onClick={onOpen} className="btn-primary mt-3 min-h-[44px] rounded-full px-5 py-2 text-sm font-semibold">進入評測</button>
         </div>
       </div>

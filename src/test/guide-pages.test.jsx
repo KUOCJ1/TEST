@@ -7,7 +7,7 @@ import SurveyApp from '../survey/SurveyApp.jsx';
 import LandingPage from '../survey/LandingPage.jsx';
 import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 import { REGISTRY, getAssessment } from '../survey/data/assessments/index.js';
-import { GUIDES, guidePathFor } from '../survey/data/assessment-guides.js';
+import { GUIDES, CUSTOM_GUIDES, guidePathFor } from '../survey/data/assessment-guides.js';
 
 vi.mock('../survey/api/client', () => ({
   api: { createSubmission: vi.fn(), myGroups: async () => [], mySubmissions: async () => [], learningResources: async () => [], myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [] },
@@ -73,6 +73,27 @@ describe('GuidePage（從題庫設定算出結構資訊）', () => {
   });
 });
 
+describe('不是量表題庫的兩份說明頁（課後問卷、企業 AI 成熟度）', () => {
+  it('課後問卷：說明四個部分、時間與「不是考試」；不含任何情境題答案或題目', () => {
+    const t = renderGuide('ai-course-post').container.textContent;
+    for (const s of ['課程滿意度', '能力自評', '情境檢核', '30 天承諾', '12–15 分鐘', '不是考試']) expect(t).toContain(s);
+    expect(t).not.toMatch(/正確答案|標準答案|NaN|undefined/);
+  });
+  it('企業成熟度：約 9 分鐘、落點、兩個面向、第一步；開始按鈕指到專用入口；公開頁不含顧問端的內部判讀', () => {
+    const t = renderGuide('company-ai-maturity').container.textContent;
+    for (const s of ['約 9 分鐘', '落點', '最需要先補的兩個面向', '建議的第一步']) expect(t).toContain(s);
+    expect(t).not.toMatch(/旗標|燈號|追問|承受度|一致性|反向/);
+    expect(screen.getByRole('link', { name: '開始評測' })).toHaveAttribute('href', '/company-check');
+  });
+  it('兩份都有首頁卡片用得到的一句話', () => {
+    Object.values(CUSTOM_GUIDES).forEach((g) => expect(g.blurb.length).toBeGreaterThan(10));
+  });
+  it('課後問卷的卡片有說明連結', () => {
+    render(<AssessmentCard assessment={{ id: 'ai-course-post', name: '課後問卷', description: 'x' }} {...{ latestSubmission: null, groupPhase: null, submittedPhases: null, onStart: () => {}, onViewAnalysis: () => {}, onGoTo360: () => {} }} />);
+    expect(screen.getByRole('link', { name: '先了解這份評測' })).toHaveAttribute('href', '/guide/ai-course-post');
+  });
+});
+
 describe('入口連結', () => {
   const props = { latestSubmission: null, groupPhase: null, submittedPhases: null, onStart: () => {}, onViewAnalysis: () => {}, onGoTo360: () => {} };
   it('評量卡片（不需要 Router）：有說明的評測顯示新分頁連結', () => {
@@ -85,12 +106,12 @@ describe('入口連結', () => {
     render(<MemoryRouter><ConfirmProvider><SurveyApp assessmentId="disc" user={{ id: 'u', name: 'x' }} /></ConfirmProvider></MemoryRouter>);
     expect(screen.getByRole('link', { name: /先看這份評測在看什麼/ })).toHaveAttribute('href', '/guide/disc');
   });
-  it('首頁評測工具庫：五份評測（L9D 已下架）都有卡片與說明連結；尚未開放的標示「即將推出」', () => {
+  it('首頁評測工具庫：五份評測（L9D 已下架）都有卡片與說明連結；已啟用的不再標「即將推出」', () => {
     render(<MemoryRouter><LandingPage loggedIn={false} onEnter={() => {}} /></MemoryRouter>);
     const links = screen.getAllByRole('link', { name: /了解這份評測/ }).map((l) => l.getAttribute('href'));
     expect(links).not.toContain('/guide/leadership-9d');
     expect(links).toEqual(expect.arrayContaining(['/guide/ai-competency', '/guide/disc', '/guide/archetype', '/framework', '/guide/succession-intent']));
-    expect(screen.getAllByText('即將推出')).toHaveLength(2);
+    expect(screen.queryByText('即將推出')).toBeNull();
     expect(screen.getByText('領導力羅盤八向評測')).toBeInTheDocument();
     expect(screen.getByText('接班準備度評測')).toBeInTheDocument();
   });

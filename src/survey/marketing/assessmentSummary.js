@@ -40,7 +40,7 @@ export const ASSESSMENT_SUMMARIES = [
     features: ['4 組性格光譜', '40 題李克特量表', '16 種原創性格原型'],
   },
   {
-    // comingSoon：已完成但尚未對學員開放，首頁卡片會標示「即將推出」。管理者在後台啟用後，把這個旗標拿掉。
+    // comingSoon: true 會讓首頁卡片標示「即將推出」（已完成但管理者尚未在後台啟用時用）。
     id: 'leadership-compass',
     guidePath: '/framework',
     name: '領導力羅盤八向評測',
@@ -49,10 +49,8 @@ export const ASSESSMENT_SUMMARIES = [
     items: 69,
     subCompetencies: 24,
     features: ['8 構面（應變環 × 養成環）', '精簡版 32 題／完整版 69 題', '支援 360° 多元評測'],
-    comingSoon: true,
   },
   {
-    // comingSoon：同上，啟用後移除。
     id: 'succession-intent',
     name: '接班準備度評測',
     tagline: '整理對升任與長期方向的想法',
@@ -60,6 +58,5 @@ export const ASSESSMENT_SUMMARIES = [
     items: 20,
     subCompetencies: 0,
     features: ['4 個面向', '20 題自評', '作為發展對話的素材'],
-    comingSoon: true,
   },
 ];

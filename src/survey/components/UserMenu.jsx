@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, CircleHelp, Download, FileText, LogOut, MessageCircleQuestion, ShieldCheck, User } from 'lucide-react';
+import { ChevronDown, CircleHelp, Download, FileText, Info, LogOut, MessageCircleQuestion, ShieldCheck, User } from 'lucide-react';
 
 /**
  * 頁首右上角的使用者選單（Sprint 8 驗收條件 8.2）：個人設定、使用說明、手冊下載、
@@ -9,7 +9,7 @@ import { ChevronDown, CircleHelp, Download, FileText, LogOut, MessageCircleQuest
  * 鍵盤：Enter／空白鍵／↓ 開啟並聚焦第一項，↑↓ 移動，Esc 關閉並把焦點還給按鈕；
  * 點選單外任何地方也會關閉。
  */
-export default function UserMenu({ user, roleLabel, onProfile, onHelp, manualHref, onLogout }) {
+export default function UserMenu({ user, roleLabel, onProfile, onHelp, onAbout, manualHref, onLogout }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
@@ -85,6 +85,9 @@ export default function UserMenu({ user, roleLabel, onProfile, onHelp, manualHre
           </button>
           <button type="button" role="menuitem" className={itemCls} onClick={() => choose(onHelp)}>
             <CircleHelp aria-hidden="true" className="h-4 w-4 text-slate-500" /> 使用說明
+          </button>
+          <button type="button" role="menuitem" className={itemCls} onClick={() => choose(onAbout)}>
+            <Info aria-hidden="true" className="h-4 w-4 text-slate-500" /> 平台介紹
           </button>
           <a role="menuitem" className={itemCls} href={manualHref} download="榕光評測平台使用手冊.pdf" onClick={() => close(false)}>
             <Download aria-hidden="true" className="h-4 w-4 text-slate-500" /> 手冊下載（PDF）

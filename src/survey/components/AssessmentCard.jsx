@@ -1,5 +1,5 @@
 import { getAssessment } from '../data/assessments/index.js';
-import { GUIDES, guidePathFor, cardSize } from '../data/assessment-guides.js';
+import { GUIDES, CUSTOM_GUIDES, guidePathFor, cardSize } from '../data/assessment-guides.js';
 import { englishNameOf } from '../data/assessment-english-names.js';
 import { formatDate } from '../utils/format';
 import PhaseBadge from './PhaseBadge';
@@ -46,8 +46,8 @@ export default function AssessmentCard({
         </div>
         {englishNameOf(assessment.id) && <p lang="en" className="text-xs text-slate-400">{englishNameOf(assessment.id)}</p>}
         {/* 白話的一句話（做完會得到什麼）優先；沒有編輯層說明的評量沿用資料庫裡的描述。 */}
-        <p className="mt-1 text-sm text-slate-500">{GUIDES[assessment.id]?.blurb ?? assessment.description}</p>
-        {(config?.FRAMEWORK_PATH || GUIDES[assessment.id]) && (
+        <p className="mt-1 text-sm text-slate-500">{GUIDES[assessment.id]?.blurb ?? CUSTOM_GUIDES[assessment.id]?.blurb ?? assessment.description}</p>
+        {(config?.FRAMEWORK_PATH || GUIDES[assessment.id] || CUSTOM_GUIDES[assessment.id]) && (
           // 用一般連結並在新分頁開啟：說明頁不需要路由情境，也不會中斷目前頁面的狀態。
           <p className="mt-2 text-sm">
             <a href={guidePathFor(assessment.id, config)} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">

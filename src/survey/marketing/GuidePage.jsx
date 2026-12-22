@@ -3,7 +3,7 @@ import MarketingNav from './MarketingNav';
 import MarketingFooter from './MarketingFooter';
 import CtaBanner from './CtaBanner';
 import { getAssessment } from '../data/assessments/index.js';
-import { GUIDES } from '../data/assessment-guides.js';
+import { GUIDES, CUSTOM_GUIDES } from '../data/assessment-guides.js';
 
 const DEFAULT_SCALE = [
   { value: 1, label: '非常不同意' }, { value: 2, label: '不太同意' }, { value: 3, label: '普通' },
@@ -28,6 +28,35 @@ export default function GuidePage({ loggedIn = false, onEnter }) {
       <MarketingFooter />
     </div>
   );
+
+  const custom = CUSTOM_GUIDES[assessmentId];
+  if (custom) {
+    return shell(
+      <>
+        <section className="px-6 pt-20 pb-14">
+          <div className="mx-auto max-w-3xl">
+            <div className="font-display mb-3 text-[15px] italic tracking-wide text-brass-500">{custom.nameEn}</div>
+            <h1 className="font-serif text-balance text-3xl font-bold leading-[1.25] tracking-tight text-ink-700 sm:text-5xl">{custom.name}</h1>
+            <p className="font-serif mt-6 text-2xl font-semibold leading-snug text-brass-500">{custom.tagline}</p>
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-ink-100">{custom.purpose}</p>
+            <p className="mt-4 text-sm text-ink-100"><strong>適合誰：</strong>{custom.forWhom}</p>
+          </div>
+        </section>
+        {custom.sections.map((s) => (
+          <section key={s.title} className="border-t border-ink-700/10 px-6 py-12">
+            <div className="mx-auto max-w-3xl">
+              <h2 className="font-serif mb-4 text-2xl font-bold tracking-tight text-ink-700">{s.title}</h2>
+              <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-100">
+                {s.items.map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          </section>
+        ))}
+        <div className="px-6 pb-12"><p className="mx-auto max-w-3xl text-sm text-ink-100">完整說明請見 <Link to="/privacy" className="font-semibold text-brass-500 underline">隱私權政策</Link>。</p></div>
+        <CtaBanner loggedIn={loggedIn} onEnter={onEnter} kicker="Get Started" title={custom.cta.title} desc={custom.cta.desc} to={custom.cta.to} buttonLabel={custom.cta.label} />
+      </>,
+    );
+  }
 
   if (!config || !guide) {
     return shell(
