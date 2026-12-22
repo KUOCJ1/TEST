@@ -225,6 +225,41 @@ body {
   html { scroll-behavior: auto !important; }
 }
 
+/* ── 榕蔭光斑（介紹頁首屏的裝飾背景，marketing/BanyanGlow.jsx）──────────────
+   柔邊用 radial-gradient，不用 filter: blur；只動 transform 與 opacity。 */
+.banyan {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  /* 上下緣淡出，光斑不會被區塊邊界切成直線。 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 96px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 96px), transparent);
+}
+.banyan-layer { position: absolute; inset: 0; transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform .5s ease-out; }
+.banyan-dot {
+  position: absolute; display: block; border-radius: 9999px; opacity: var(--o);
+  background: radial-gradient(circle closest-side, var(--c) 0%, var(--c) 35%, transparent 100%);
+  animation: banyan-rise var(--dur) linear var(--delay) infinite;
+}
+/* 深色底上暖金很亮，整層調淡，首屏文字才維持 4.5:1（實測見 PR 說明）。 */
+.dark .banyan-layer { opacity: .36; }
+.banyan-sun { --c: theme('colors.brass.100'); }
+.banyan-sun-deep { --c: theme('colors.brass.200'); }
+.banyan-leaf { --c: theme('colors.brand.300'); }
+.banyan-leaf-soft { --c: theme('colors.brand.200'); }
+.banyan[data-paused='true'] .banyan-dot { animation-play-state: paused; }
+/* 上飄、左右輕擺、中段呼吸；兩端淡出淡入，循環時看不出接縫。 */
+@keyframes banyan-rise {
+  0%   { transform: translate3d(0, 48px, 0); opacity: 0; }
+  18%  { transform: translate3d(12px, 28px, 0); opacity: var(--o); }
+  50%  { transform: translate3d(-8px, -6px, 0); opacity: calc(var(--o) * .72); }
+  82%  { transform: translate3d(10px, -40px, 0); opacity: var(--o); }
+  100% { transform: translate3d(0, -60px, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banyan-dot { animation: none; }
+  .banyan-layer { transform: none; transition: none; }
+}
+@media print { .banyan { display: none !important; } }
+
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { background: white !important; }

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import BanyanGlow from './marketing/BanyanGlow';
 import MarketingNav from './marketing/MarketingNav';
 import MarketingFooter from './marketing/MarketingFooter';
 import CtaBanner from './marketing/CtaBanner';
@@ -83,7 +84,8 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
       <MarketingNav loggedIn={loggedIn} onEnter={onEnter} enterOnMobile={false} />
 
       {/* Hero — 報告式排版：左文右數據欄 */}
-      <section className="px-6 pt-10 pb-4 sm:pt-20">
+      <section className="relative isolate px-6 pt-10 pb-4 sm:pt-20">
+        <BanyanGlow />
         <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:gap-16 lg:flex-row lg:items-start">
           <div className="flex flex-1 flex-col gap-7 lg:max-w-xl">
             <div className="font-serif text-base tracking-[0.08em] text-brass-500">
