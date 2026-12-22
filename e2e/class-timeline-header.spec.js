@@ -37,12 +37,15 @@ async function setup(suffix) {
   return { coach, name: `時間軸班 ${suffix}` };
 }
 
-for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: true }, { w: 1280, h: 900, mobile: false }]) {
-  test(`班級總覽時間軸（${vp.w}px）：燈號、目前第幾站、下一個截止、今天線、點色塊看該站`, async ({ browser }) => {
-    const suffix = `${Date.now()}-${vp.w}`;
+for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: true }, { w: 1280, h: 900, mobile: false },
+  // 網路慢（教練端 API 晚 1.2 秒）：上方工作台與甘特圖晚到會把版面往下推，捲動仍要停在班級區（DEF-012）。
+  { w: 768, h: 1024, mobile: true, slow: 1200 }, { w: 1280, h: 900, mobile: false, slow: 1200 }]) {
+  test(`班級總覽時間軸（${vp.w}px${vp.slow ? '、慢速網路' : ''}）：燈號、目前第幾站、下一個截止、今天線、點色塊看該站`, async ({ browser }) => {
+    const suffix = `${Date.now()}-${vp.w}-${vp.slow ?? 0}`;
     const { coach, name } = await setup(suffix);
     const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, isMobile: vp.mobile, hasTouch: vp.mobile, storageState: await coach.storageState() });
     const page = await context.newPage();
+    if (vp.slow) await page.route('**/api/coach/**', async (route) => { await new Promise((r) => setTimeout(r, vp.slow)); await route.continue(); });
     await page.goto('/coach');
 
     // 從教練首頁的甘特圖點班名進入該班：頁面會捲到班級區，總覽第一屏就是燈號、第幾站、下一個截止與時間軸

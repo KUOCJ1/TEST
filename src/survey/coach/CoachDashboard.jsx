@@ -30,10 +30,19 @@ export default function CoachDashboard() {
   });
 
   // 從甘特圖／工作台「進入班級」：頁面要捲到班級區的最上面（班級總覽第一屏＝燈號、第幾站、下一個截止、時間軸）。
+  // 只捲一次不夠：班級資料與上方的工作台、甘特圖可能晚到，版面一長高就把班級區推出第一屏（慢速網路必現）。
+  // 所以在版面還在變動的幾秒內跟著對齊；使用者一自己操作（捲動、點按、按鍵）就立刻放手。
   useEffect(() => {
-    if (!openRequest?.id) return;
-    const t = setTimeout(() => document.getElementById('group-workspace')?.scrollIntoView?.({ block: 'start' }), 60);
-    return () => clearTimeout(t);
+    if (!openRequest?.id) return undefined;
+    let done = false;
+    const align = () => { if (!done) document.getElementById('group-workspace')?.scrollIntoView?.({ block: 'start' }); };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(align) : null;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const stop = () => { done = true; observer?.disconnect(); events.forEach((e) => window.removeEventListener(e, stop)); };
+    const first = setTimeout(() => { align(); observer?.observe(document.body); }, 60);
+    const last = setTimeout(stop, 8000);
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    return () => { clearTimeout(first); clearTimeout(last); stop(); };
   }, [openRequest]);
 
   useEffect(() => {
