@@ -16,7 +16,7 @@ import { findGroupByJoinCode, joinGroupByCode, joinRestriction } from '../lib/jo
 import { createLoginGuard } from '../lib/loginGuard.js';
 import { findInviteByCode, checkInviteUsable, claimInvite, normalizeEmail, maskEmail } from '../lib/memberInvites.js';
 import { refreshTrial, ENTRY_IDS } from '../lib/trial.js';
-import { sendEntryLinkMail, consumeEntryLink, entryAccountState, entryCooldownLeft } from '../lib/entryLink.js';
+import { sendEntryLinkMail, consumeEntryLink, entryAccountState, createEntryCooldown } from '../lib/entryLink.js';
 import { newSecret, verifyTotp, otpauthUrl, encryptSecret, decryptSecret, newRecoveryCodes, consumeRecoveryCode, TOTP_ROLES } from '../lib/totp.js';
 import { sendVerificationMail, verifyEmailToken, RESEND_COOLDOWN_MS } from '../lib/emailVerification.js';
 import { sanitizeProfile, isProfileComplete } from '../lib/profile.js';
@@ -443,6 +443,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
 
   // 專用入口的 Email 登入連結（lib/entryLink.js）：不用設密碼。這裡只負責「寄信」，一律回同樣的成功畫面，
   // 不讓人探測哪些 Email 有帳號；真正建帳號、登入在 verify（點了信裡的連結才做）。
+  const entryCooldown = createEntryCooldown();
   router.post('/auth/entry-link', authLimiter, asyncHandler(async (req, res) => {
     const { email: bodyEmail, name, entry, acceptPolicy } = req.body || {};
     if (!ENTRY_IDS.has(entry)) return res.status(400).json({ code: 'VALIDATION_ERROR', error: '入口不正確' });
@@ -456,7 +457,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     if (!isMailConfigured()) {
       return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '目前無法寄送登入連結，請改用 Google 帳號繼續，或寫信到 info@rong-rise.com。' });
     }
-    const wait = entryCooldownLeft(db, email);
+    const wait = entryCooldown.hit(email);
     if (wait > 0) {
       return res.status(429).json({ code: 'ENTRY_LINK_COOLDOWN', error: `剛寄過了，請查看信箱（含垃圾信件匣），或 ${Math.ceil(wait / 1000)} 秒後再試。`, retryAfterSeconds: Math.ceil(wait / 1000) });
     }

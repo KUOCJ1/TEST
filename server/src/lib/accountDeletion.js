@@ -16,6 +16,10 @@ export const SELF_SERVICE_ROLES = new Set(['user']);
 const isSelf = (s) => (s.raterType ?? 'self') === 'self';
 const rateeOf = (s) => s.rateeId ?? s.userId;
 
+const dropEntryLinks = (db, user) => {
+  db.data.entryLinks = (db.data.entryLinks ?? []).filter((l) => l.email !== user.email);
+};
+
 /** 申請刪除：搬移本人資料到 hold、退出班級。回傳排定刪除時間。 */
 export function requestDeletion(db, user, now = Date.now()) {
   const id = user.id;
@@ -52,6 +56,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 顧問對這些作答留下的面談紀錄（C3-3）：作答被搬走，紀錄也一起搬走（管理員在寬限期內看不到；取消刪除時一起搬回）。
     companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
+  // 專用入口的登入連結（30 分鐘有效）直接刪掉，取消刪除時不用搬回：要登入再寄一封就好。
+  dropEntryLinks(db, user);
   user.deletionRequestedAt = new Date(now).toISOString();
   user.deletionScheduledFor = new Date(now + DELETION_GRACE_MS).toISOString();
   db.persist();
@@ -131,6 +137,7 @@ export function purgeUser(db, user) {
   for (const e of db.data.auditLog ?? []) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
   }
+  dropEntryLinks(db, user);
   db.data.users = db.data.users.filter((u) => u.id !== id);
   pruneFunnelStates(db); // 他的企業作答不在了：只剩他的名單帳戶（含備註）也一併清掉
   (db.data.auditLog ??= []).push({ id: randomUUID(), ts: new Date().toISOString(), actor: null, actorEmail: null, action: 'account_purged', targetUserId: id });
@@ -162,12 +169,16 @@ export function exportUserData(db, user) {
       profile: user.profile ?? null,
       googleLinked: Boolean(user.googleSub),
       trial: Boolean(user.trial), trialEndedAt: user.trialEndedAt ?? null,
+      entry: user.entry ?? null,
       twoFactorEnabled: Boolean(user.totp?.enc),
       lineLinked: Boolean(user.line?.userId), lineLinkedAt: user.line?.linkedAt ?? null,
       deletionScheduledFor: user.deletionScheduledFor ?? null,
     },
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]
       .map((gid) => ({ id: gid, name: groupName(gid) })),
+    // 專用入口寄給你的登入連結（只含時間與當時同意的政策版本，不含連結本身）。
+    loginLinks: (db.data.entryLinks ?? []).filter((l) => l.email === user.email)
+      .map(({ entry, createdAt, expiresAt, usedAt, consent }) => ({ entry, createdAt, expiresAt, usedAt, consent })),
     selfAssessments: subs.filter((s) => s.userId === id && isSelf(s)).map((s) => ({
       id: s.id, assessmentId: s.assessmentId ?? 'ai-competency', createdAt: s.createdAt, phase: s.phase ?? null,
       group: groupName(s.groupId ?? s.surveyGroupId), answers: s.answers ?? null, result: s.result ?? null,

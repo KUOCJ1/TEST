@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import LoadingState from '../components/LoadingState';
+import MyDataCard from '../account/MyDataCard';
 
 // 專用入口（/company-check）進來的帳號，只看得到「企業 AI 成熟度評測」：沒有側邊導覽、沒有其他評量、沒有 AI 小幫手。
 // 限制由伺服器強制（lib/trial.js 的 trialAssessmentIds），這裡只負責不讓人看到用不了的東西。
@@ -17,6 +18,7 @@ export default function EntryShell({ children, onLogout, userName }) {
           </span>
           <div className="flex items-center gap-3 text-sm text-slate-600">
             {userName && <span className="hidden max-w-[10rem] truncate sm:inline">{userName}</span>}
+            <Link to="/my-data" className="inline-flex min-h-[44px] items-center px-2 font-semibold text-ink-700 underline underline-offset-2">我的資料</Link>
             <button type="button" onClick={onLogout} className="min-h-[44px] px-2 font-semibold text-ink-700 underline underline-offset-2">登出</button>
           </div>
         </div>
@@ -24,6 +26,16 @@ export default function EntryShell({ children, onLogout, userName }) {
       <Suspense fallback={<LoadingState />}>
         <Routes>
           <Route path="/company-maturity" element={children} />
+          {/* 下載與刪除自己的資料（隱私權政策第六條）：入口帳號沒有「個人設定」，在這裡提供。 */}
+          <Route
+            path="/my-data"
+            element={(
+              <main className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-6">
+                <Link to="/company-maturity" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink-700 underline underline-offset-2">回到評測</Link>
+                <MyDataCard />
+              </main>
+            )}
+          />
           <Route path="*" element={<Navigate to="/company-maturity" replace />} />
         </Routes>
       </Suspense>

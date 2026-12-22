@@ -12,6 +12,7 @@ const auth = {
   loginWithEntryLink: vi.fn(() => Promise.resolve({ user: {}, created: true })),
 };
 vi.mock('../survey/api/client', () => ({ api }));
+vi.mock('../survey/account/MyDataCard', () => ({ default: () => <div>我的資料卡</div> }));
 vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => auth }));
 // Google 的按鈕是外部腳本：換成一顆會交出 credential 的按鈕。
 vi.mock('../survey/auth/GoogleSignInButton', () => ({
@@ -124,8 +125,20 @@ describe('入口帳號的介面（EntryShell）', () => {
     expect(onLogout).toHaveBeenCalled();
   });
 
+  it('有「我的資料」入口（下載、刪除帳號），可以回到評測', () => {
+    render(
+      <MemoryRouter initialEntries={['/company-maturity']}>
+        <EntryShell userName="王老闆" onLogout={() => {}}><div>企業評測內容</div></EntryShell>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: '我的資料' }));
+    expect(screen.getByText('我的資料卡')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: '回到評測' }));
+    expect(screen.getByText('企業評測內容')).toBeInTheDocument();
+  });
+
   it('打開 /analysis、/coach、/admin、/home 一律回到企業評測', () => {
-    for (const path of ['/home', '/analysis', '/360', '/learning', '/coach', '/admin', '/survey/ai-competency']) {
+    for (const path of ['/home', '/settings', '/analysis', '/360', '/learning', '/coach', '/admin', '/survey/ai-competency']) {
       const { unmount } = shell(path);
       expect(screen.getByText('企業評測內容')).toBeInTheDocument();
       unmount();

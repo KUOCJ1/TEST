@@ -8,6 +8,7 @@ import { hashPassword } from '../src/auth.js';
 import { itemsOf } from '../src/lib/companyMaturity.js';
 import { sendEntryLinkMail, issueEntryLink, consumeEntryLink, ENTRY_LINK_TTL_MS } from '../src/lib/entryLink.js';
 import { sweepStaleRecords } from '../src/lib/retention.js';
+import { requestDeletion, purgeUser } from '../src/lib/accountDeletion.js';
 import { POLICY_VERSION } from '../src/lib/policy.js';
 
 // 專用入口 /company-check：Email 登入連結、只開放企業 AI 成熟度評測、公司職稱延到送出前補。
@@ -54,6 +55,19 @@ describe('Email 登入連結（寄信）', () => {
     assert.equal((await post('new@x.co')).body.code, 'ENTRY_LINK_COOLDOWN');
   });
 
+  test('冷卻對所有 Email 一樣：不能用「第二次回什麼」分辨誰是教練／管理員帳號', async () => {
+    const { app, db, mk } = await setup();
+    db.data.users.push(mk('coachy', { role: 'coach', emailVerifiedAt: 'x' }), mk('pwonly'));
+    process.env.SMTP_HOST = '127.0.0.1'; process.env.SMTP_PORT = '1'; process.env.SMTP_USER = 'u'; process.env.SMTP_PASS = 'p';
+    for (const email of ['coachy@b.co', 'pwonly@b.co', 'nobody@x.co']) {
+      const post = () => request(app).post('/api/auth/entry-link').send({ email, entry: 'company-check', acceptPolicy: true });
+      assert.equal((await post()).status, 200, email);
+      const again = await post();
+      assert.equal(again.status, 429, email);
+      assert.equal(again.body.code, 'ENTRY_LINK_COOLDOWN', email);
+    }
+  });
+
   test('信裡的連結：新 Email 寄登入連結（只存雜湊）；不能用連結登入的帳號只寄「請從登入頁登入」', async () => {
     const { db, mk } = await setup();
     db.data.users.push(mk('coachy', { role: 'coach', emailVerifiedAt: 'x' }), mk('pwonly')); // pwonly：密碼註冊、信箱沒驗證
@@ -72,6 +86,7 @@ describe('Email 登入連結（寄信）', () => {
       assert.match(m.text, /登入頁/);
     }
     assert.equal(db.data.entryLinks.length, 1, '只有新 Email 建立了連結');
+    assert.doesNotMatch(sent[0].text, /再從這個連結回來/); // 連結只能用一次，信裡不能叫人重複點
   });
 });
 
@@ -193,6 +208,53 @@ describe('入口帳號只能做企業 AI 成熟度評測', () => {
     const me = (await agent.get('/api/auth/me')).body.user;
     assert.equal(me.trial, false);
     assert.equal(me.needsProfile, true);
+  });
+});
+
+describe('刪除帳號與下載資料', () => {
+  async function withLink() {
+    const ctx = await setup();
+    const c = consent();
+    const t1 = issueEntryLink(ctx.db, { email: 'boss@x.co', name: '王老闆', entry: 'company-check', consent: c });
+    const agent = request.agent(ctx.app);
+    await agent.post('/api/auth/entry-link/verify').send({ token: t1 });
+    return { ...ctx, agent, user: ctx.db.data.users.find((u) => u.email === 'boss@x.co') };
+  }
+
+  test('下載我的資料：有入口代號與登入連結紀錄（時間與同意版本），沒有權杖雜湊', async () => {
+    const { agent, db } = await withLink();
+    const data = (await agent.get('/api/me/export')).body;
+    assert.equal(data.account.entry, 'company-check');
+    assert.equal(data.loginLinks.length, 1);
+    assert.equal(data.loginLinks[0].consent.version, POLICY_VERSION);
+    assert.ok(data.loginLinks[0].usedAt);
+    assert.ok(!JSON.stringify(data).includes(db.data.entryLinks[0].tokenHash));
+  });
+
+  test('申請刪除帳號：登入連結當場刪掉', async () => {
+    const { db, user } = await withLink();
+    issueEntryLink(db, { email: 'boss@x.co', name: '', entry: 'company-check', consent: consent() });
+    requestDeletion(db, user);
+    assert.equal(db.data.entryLinks.length, 0);
+  });
+
+  test('申請刪除後 7 天內：可以再用登入連結進來取消（沒有密碼的帳號唯一的路），進來後只能取消或下載', async () => {
+    const { app, db, user } = await withLink();
+    requestDeletion(db, user);
+    const token = issueEntryLink(db, { email: 'boss@x.co', name: '', entry: 'company-check', consent: consent() });
+    const agent = request.agent(app);
+    const res = await agent.post('/api/auth/entry-link/verify').send({ token });
+    assert.equal(res.status, 200);
+    assert.ok(res.body.user.deletionScheduledFor);
+    assert.equal((await agent.get('/api/company-maturity/me')).body.code, 'DELETION_PENDING');
+    assert.equal((await agent.post('/api/me/deletion/cancel')).body.user.deletionScheduledFor, null);
+    assert.equal((await agent.get('/api/company-maturity/me')).status, 200);
+  });
+
+  test('永久刪除帳號：登入連結也不留', async () => {
+    const { db, user } = await withLink();
+    purgeUser(db, user);
+    assert.equal(db.data.entryLinks.length, 0);
   });
 });
 

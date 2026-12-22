@@ -20,16 +20,30 @@ export { ENTRY_IDS } from './trial.js';
 export function entryAccountState(db, email) {
   const user = (db.data.users ?? []).find((u) => u.email === email);
   if (!user) return 'new';
-  if (user.disabled || user.deletionScheduledFor) return 'blocked';
+  // 申請刪除中的帳號可以用連結登入：沒有密碼的人只有這條路能在 7 天內取消（登入後只能取消或下載，authContext 強制）。
+  if (user.disabled) return 'blocked';
   if (user.role !== 'user' || user.totp?.enc) return 'blocked';
   if (!user.emailVerifiedAt) return 'blocked';
   return 'ok';
 }
 
-/** 同一個 Email 60 秒內不重寄（回傳還要等幾毫秒，0 表示可以寄）。 */
-export function entryCooldownLeft(db, email, now = Date.now()) {
-  const last = Math.max(0, ...(db.data.entryLinks ?? []).filter((l) => l.email === email).map((l) => Date.parse(l.createdAt) || 0));
-  return Math.max(0, ENTRY_LINK_COOLDOWN_MS - (now - last));
+/**
+ * 同一個 Email 60 秒內不重寄。只放在記憶體、只記雜湊，而且「不管有沒有帳號、能不能用連結」都一樣記：
+ * 若依資料庫裡的連結紀錄判斷，不能用連結登入的帳號（教練、管理員…）不會有紀錄、第二次也不回 429，就能被分辨出來。
+ */
+export function createEntryCooldown() {
+  const last = new Map();
+  return {
+    /** 回傳還要等幾毫秒；0 表示可以寄，同時記下這一次。 */
+    hit(email, now = Date.now()) {
+      for (const [k, at] of last) if (now - at >= ENTRY_LINK_COOLDOWN_MS) last.delete(k);
+      const key = hashToken(email);
+      const at = last.get(key);
+      if (at !== undefined) return ENTRY_LINK_COOLDOWN_MS - (now - at);
+      last.set(key, now);
+      return 0;
+    },
+  };
 }
 
 export function issueEntryLink(db, { email, name, entry, consent, now = Date.now() }) {
@@ -75,7 +89,8 @@ export function buildEntryLinkMail({ to, name, token, entry }) {
       '請點下面的連結開始作答（30 分鐘內有效，只能用一次，不需要設定密碼）：',
       entryLinkUrl(token, entry),
       '',
-      '評測約 9 分鐘，作答會自動儲存，中途離開也可以再從這個連結回來。',
+      '評測約 9 分鐘，作答會自動儲存。這個連結只能用一次；之後要回來接著填，請到下面的網址用同一個 Email 再寄一封（或用 Google 登入）：',
+      `${appBaseUrl()}/${entry}`,
       '如果不是您本人要求的，請忽略這封信，不會有任何變動。',
       ...FOOTER,
     ].join('\n'),

@@ -37,7 +37,9 @@
 - 入口頁：勾同意隱私權政策與服務條款 → **Google 一鍵**，或只填 **Email 收一封登入連結**（30 分鐘有效、只能用一次）。連結寄到的信箱本人點了才建帳號（信箱視為已驗證）。
 - 這個入口建立的帳號有 `user.entry = 'company-check'`，同時是試用帳號：**只開放企業 AI 成熟度評測**，通用評量（含 AI 職能、DISC）一個都不開（`lib/trial.js` 的 `trialAssessmentIds`，伺服器強制）；前端 `companyMaturity/EntryShell.jsx` 只顯示這一份，沒有側邊導覽與 AI 小幫手。之後加入任何班級就不再是試用帳號，自動換回完整介面。
 - 公司與職稱延到**送出前**才補（`lib/profile.js` 的 `profileDeferred`；最後一頁的「最後一步」表單；伺服器在 `POST /company-maturity/submit` 回 428 `PROFILE_REQUIRED` 檢查），面談預備單才有公司名稱與職稱。
-- Email 登入連結（`lib/entryLink.js`、`routes/auth.js` 的 `/auth/entry-link`、`/auth/entry-link/verify`）：權杖只存雜湊；同一個 Email 60 秒內不重寄、重寄後舊連結失效；請求回應一律相同，不讓人探測誰有帳號。已有帳號的 Email 只有「一般學員、信箱已驗證、沒開兩步驟驗證」才能用連結登入；教練、管理員、有兩步驟驗證、已停用、或用密碼註冊但信箱沒驗證的，只會收到「請從登入頁登入」（避免有人先用別人的 Email 註冊，再等本人點連結）。
+- Email 登入連結（`lib/entryLink.js`、`routes/auth.js` 的 `/auth/entry-link`、`/auth/entry-link/verify`）：權杖只存雜湊；同一個 Email 60 秒內不重寄（不管有沒有帳號都一樣）、重寄後舊連結失效；請求回應一律相同，不讓人探測誰有帳號。已有帳號的 Email 只有「一般學員、信箱已驗證、沒開兩步驟驗證」才能用連結登入；教練、管理員、有兩步驟驗證、已停用、或用密碼註冊但信箱沒驗證的，只會收到「請從登入頁登入」（避免有人先用別人的 Email 註冊，再等本人點連結）。
+- 申請刪除帳號中的人可以用登入連結進來取消（沒有密碼的帳號只有這條路）；進來後除了取消、下載、登出，其他一律 423。
+- 入口介面頁首的「我的資料」（`/my-data`）提供下載與刪除帳號（隱私權政策第六條）。
 - Google 登入帶 `entry: 'company-check'`；新帳號同樣要先同意政策。
 - 寄信需要 SMTP（`SMTP_HOST`／`SMTP_USER`／`SMTP_PASS`）；沒設定時入口頁會說明「目前無法寄送」並引導用 Google。
 - 分享預覽：`scripts/prerender-ai-check.mjs` 也產生 `dist/company-check/index.html`（標題與描述專用）；要讓 LINE 預覽生效，Nginx 要有 `location = /company-check`（見 `deploy/nginx/ai-assessment-behind-traefik.conf`，`deploy.sh` 不會覆蓋 `/etc/nginx`，要手動更新並重載）。沒更新時預覽用網站預設文字，功能不受影響。
