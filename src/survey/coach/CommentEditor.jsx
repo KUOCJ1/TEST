@@ -207,7 +207,7 @@ export default function CommentEditor({ submission, existingComment, onSaved, on
       </div>
 
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onDraftClick} disabled={drafting} className="btn-secondary btn-sm">{drafting ? '產生中…' : '帶入草稿'}</button>
+        <button type="button" onClick={onDraftClick} aria-busy={drafting} disabled={drafting} className="btn-secondary btn-sm">{drafting ? '產生中…' : '帶入草稿'}</button>
         {confirmOverwrite && (
           <span className="flex items-center gap-1.5 text-xs text-slate-600">
             會覆蓋目前的內容，確定嗎？
@@ -280,7 +280,7 @@ export default function CommentEditor({ submission, existingComment, onSaved, on
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving}
+          aria-busy={saving} disabled={saving}
           className="btn-primary btn-sm"
         >
           {saving ? '儲存中…' : '儲存評語'}

@@ -45,7 +45,7 @@ export default function RedeemInviteBox({ onJoined }) {
               id="invite-code" value={value} onChange={(e) => { setValue(e.target.value); setError(''); }}
               autoComplete="off" className="input min-w-0 flex-1" placeholder="例如 ABCD2345EF"
             />
-            <button type="submit" disabled={busy} className="btn-primary btn-sm disabled:opacity-50">{busy ? '加入中…' : '加入班級'}</button>
+            <button type="submit" aria-busy={busy} disabled={busy} className="btn-primary btn-sm disabled:opacity-50">{busy ? '加入中…' : '加入班級'}</button>
             <button type="button" onClick={() => setOpen(false)} className="btn-secondary btn-sm">取消</button>
           </div>
           {error && <p role="alert" className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}

@@ -217,7 +217,7 @@ function ContentEditor({ assessmentId }) {
           <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={busy || Boolean(overLimit) || (!dirty && !hasDraft)} onClick={preview}>預覽草稿</button>
           <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={busy || dirty || !hasDraft} onClick={() => setPublishing(true)} title={dirty ? '請先儲存草稿' : undefined}>發佈…</button>
           <button type="button" className="btn-ghost btn-sm whitespace-nowrap" disabled={busy || (!dirty && !hasDraft)} onClick={discard}>{hasDraft ? '丟棄草稿' : '放棄編輯'}</button>
-          <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={exporting} onClick={exportEffective} title="匯出平台目前生效的題庫文字（Excel），用來對照題庫 Excel">{exporting ? '匯出中…' : '匯出目前生效文字（Excel）'}</button>
+          <button type="button" className="btn-secondary btn-sm whitespace-nowrap" aria-busy={exporting} disabled={exporting} onClick={exportEffective} title="匯出平台目前生效的題庫文字（Excel），用來對照題庫 Excel">{exporting ? '匯出中…' : '匯出目前生效文字（Excel）'}</button>
         </div>
         <p className="text-xs text-slate-500">題庫文字的事實來源是題庫 Excel 與程式碼。線上改過文字後，請匯出 Excel 對照，並把標「已修改」的地方同步回題庫 Excel 與程式碼，三邊才不會分岔。</p>
         {dirty && <p className="text-xs text-slate-500">發佈前要先儲存草稿。</p>}

@@ -508,7 +508,7 @@ export default function BatchUploadSection({ retiredIds = new Set() }) {
               <button
                 type="button"
                 onClick={handleUpload}
-                disabled={uploading}
+                aria-busy={uploading} disabled={uploading}
                 className="btn-primary"
               >
                 {uploading ? '上傳中…' : `確認匯入 ${parsedRows.length} 筆到「${config.NAME}」`}

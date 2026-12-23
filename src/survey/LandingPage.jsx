@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import BanyanGlow from './marketing/BanyanGlow';
 import MarketingNav from './marketing/MarketingNav';
+import StepsFlow from './marketing/StepsFlow';
+import ToolCard from './marketing/ToolCard';
 import MarketingFooter from './marketing/MarketingFooter';
 import CtaBanner from './marketing/CtaBanner';
 import { ASSESSMENT_SUMMARIES } from './marketing/assessmentSummary';
@@ -99,10 +101,6 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
             <p className="max-w-md text-[17px] leading-relaxed text-ink-700">
               榕光評測是給中小企業與工作者用的評測平台：看清楚個人的能力與行為風格，以及公司導入 AI 的現況。做完就拿到報告，知道強在哪、先補哪一塊。參加培訓班或教練計畫的人，前後結果和行動目標會串在一起，進步看得見。
             </p>
-            <p className="max-w-md text-[17px] leading-relaxed text-ink-100">
-              科學化的職能與領導力評測，加上歷程追蹤、教練回饋與發展目標——
-              不只給你一份報告，而是陪你把每一次的改變累積成看得見的軌跡。
-            </p>
             <div className="mt-2 flex flex-wrap items-center gap-8">
               {loggedIn ? (
                 <Link to="/home" className="btn-primary px-7 py-3 text-base">前往我的評量</Link>
@@ -148,7 +146,7 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
           </div>
           <div className="grid gap-2 sm:grid-cols-2 sm:gap-6">
             {ASSESSMENT_SUMMARIES.map((a) => (
-              <div key={a.id} className="flex flex-col border-t border-ink-700/20 pb-4 pt-5 sm:pb-0 sm:pt-6">
+              <ToolCard key={a.id} className="flex flex-col border-t border-ink-700/20 pb-4 pt-5 sm:-mx-3 sm:rounded-lg sm:px-3 sm:pb-4 sm:pt-6">
                 <h3 className="font-serif mb-1 flex flex-wrap items-center gap-2 text-xl font-bold text-ink-700">
                   {a.name}
                   {a.comingSoon && <span className="rounded-full bg-brass-50 px-2.5 py-0.5 text-xs font-semibold text-brass-600">即將推出</span>}
@@ -181,7 +179,7 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </ToolCard>
             ))}
           </div>
           <p className="mt-10 text-sm text-ink-50">
@@ -260,17 +258,7 @@ export default function LandingPage({ onEnter, loggedIn = false }) {
             <div className="font-display mb-3 text-[15px] italic text-brass-500">How It Works — 四步驟</div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-ink-700">一個完整的發展循環</h2>
           </div>
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map(({ step, title, desc }) => (
-              <div key={step} className="flex flex-col gap-3">
-                <div className="font-serif flex h-12 w-12 items-center justify-center rounded-sm bg-ink-700 text-base font-semibold text-paper-50">
-                  {step}
-                </div>
-                <h3 className="font-serif text-lg font-bold text-ink-700">{title}</h3>
-                <p className="text-sm leading-relaxed text-ink-100">{desc}</p>
-              </div>
-            ))}
-          </div>
+          <StepsFlow steps={steps} />
         </div>
       </section>
 

@@ -74,7 +74,7 @@ function InviteMailEditor({ group, sample, onGroupUpdated, showToast }) {
           </label>
           {/【[^】]*】/.test(body) && <p className="text-sm text-amber-600">內文還有【…】的地方沒改（例如承辦人、日期），寄出前請先填好。</p>}
           {err && <p role="alert" className="text-xs text-red-600">{err}</p>}
-          <button type="button" disabled={saving || !dirty} onClick={save} className="btn-primary btn-sm disabled:opacity-50">{saving ? '儲存中…' : '儲存邀請信內容'}</button>
+          <button type="button" aria-busy={saving} disabled={saving || !dirty} onClick={save} className="btn-primary btn-sm disabled:opacity-50">{saving ? '儲存中…' : '儲存邀請信內容'}</button>
           {sample && !dirty && (
             <details className="text-xs text-slate-500">
               <summary className="cursor-pointer font-semibold">預覽：寄給 {sample.name || sample.email} 的信</summary>

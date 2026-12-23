@@ -53,7 +53,7 @@ export default function JourneyTimeline({ narrative, submissions, onSelect, prof
                 <button
                   type="button"
                   onClick={() => onSelect(s.id)}
-                  className="flex w-full items-start gap-4 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-slate-50"
+                  className="card-tap flex w-full items-start gap-4 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50"
                 >
                   <span
                     aria-hidden="true"

@@ -207,7 +207,7 @@ function BriefAndForm({ brief, answers, source, onBack, onDone }) {
           </div>
           {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
           <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <button type="submit" disabled={!ready || busy} className="btn-primary rounded-full px-6 py-3 font-semibold disabled:opacity-50">{busy ? '送出中…' : '領取完整報告'}</button>
+            <button type="submit" aria-busy={busy} disabled={!ready || busy} className="btn-primary rounded-full px-6 py-3 font-semibold disabled:opacity-50">{busy ? '送出中…' : '領取完整報告'}</button>
             <button type="button" onClick={onBack} className="rounded-full border border-[color:var(--border-strong)] px-5 py-3 text-sm font-semibold">回去修改答案</button>
           </div>
         </form>

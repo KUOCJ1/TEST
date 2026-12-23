@@ -74,7 +74,7 @@ function SendReminderButton({ group, targetCount, phaseLabel, onGroupUpdated, sh
       <button
         type="button"
         onClick={handleSend}
-        disabled={sending || coolingDown || notOpen}
+        aria-busy={sending} disabled={sending || coolingDown || notOpen}
         title={hint || undefined}
         className="btn-primary btn-sm disabled:cursor-not-allowed disabled:opacity-50"
       >

@@ -21,10 +21,10 @@ export default function DeletionPendingGate() {
         </p>
         {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" className="btn-primary px-6 py-2.5" disabled={busy !== ''} onClick={() => run('cancel', cancelDeletion)}>
+          <button type="button" className="btn-primary px-6 py-2.5" aria-busy={busy === 'cancel'} disabled={busy !== ''} onClick={() => run('cancel', cancelDeletion)}>
             {busy === 'cancel' ? '處理中…' : '取消刪除，繼續使用'}
           </button>
-          <button type="button" className="btn-secondary" disabled={busy !== ''} onClick={() => run('download', downloadMyData)}>
+          <button type="button" className="btn-secondary" aria-busy={busy === 'download'} disabled={busy !== ''} onClick={() => run('download', downloadMyData)}>
             {busy === 'download' ? '準備中…' : '下載我的資料'}
           </button>
           <button type="button" className="btn-ghost" disabled={busy !== ''} onClick={logout}>登出</button>

@@ -75,7 +75,7 @@ function NewSessionForm({ group, members, prefill, sessions = [], onCreated, onC
       <p className="mt-3 text-sm text-slate-500">建立後，參與的學員會在「我的學習」看到「會後反思」待填（四題：收穫、行動、需要的支持、對這次會談的回饋），期限是會談後 3 天，第 2 天還沒交會收到一封提醒信。反思全文只有你看得到。</p>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button type="button" className="btn-primary" disabled={busy || !title.trim() || ids.length === 0} onClick={submit}>{busy ? '建立中…' : '建立會談'}</button>
+        <button type="button" className="btn-primary" aria-busy={busy} disabled={busy || !title.trim() || ids.length === 0} onClick={submit}>{busy ? '建立中…' : '建立會談'}</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>取消</button>
       </div>
     </section>
@@ -123,7 +123,7 @@ export function NotesPanel({ session, onSaved, showToast, guard = noGuard }) {
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-secondary btn-sm" disabled={busy || !dirty} onClick={save}>{busy ? '儲存中…' : '儲存筆記'}</button>
+        <button type="button" className="btn-secondary btn-sm" aria-busy={busy} disabled={busy || !dirty} onClick={save}>{busy ? '儲存中…' : '儲存筆記'}</button>
         {dirty && <span className="text-xs text-amber-700">有尚未儲存的變更</span>}
       </div>
     </details>
@@ -211,7 +211,7 @@ export function EditSessionForm({ session, members, onSaved, onCancel, showToast
       </fieldset>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button type="button" className="btn-primary" disabled={busy || !title.trim() || ids.length === 0} onClick={submit}>{busy ? '儲存中…' : '儲存變更'}</button>
+        <button type="button" className="btn-primary" aria-busy={busy} disabled={busy || !title.trim() || ids.length === 0} onClick={submit}>{busy ? '儲存中…' : '儲存變更'}</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>取消</button>
       </div>
     </section>

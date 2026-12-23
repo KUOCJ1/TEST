@@ -233,7 +233,7 @@ export default function ProfilePage() {
         <label htmlFor="profile-name" className="block text-sm font-medium text-slate-600">姓名</label>
         <div className="mt-1.5 flex gap-2">
           <input id="profile-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="button" onClick={saveName} disabled={savingName}
+          <button type="button" onClick={saveName} aria-busy={savingName} disabled={savingName}
             className="btn-primary shrink-0 whitespace-nowrap">
             {savingName ? '儲存中…' : '儲存'}
           </button>
@@ -370,7 +370,7 @@ export default function ProfilePage() {
           {pwMsg.text && (
             <p className={`text-sm ${pwMsg.type === 'err' ? 'text-red-500' : 'text-brass-600'}`}>{pwMsg.text}</p>
           )}
-          <button type="button" onClick={changePassword} disabled={savingPw}
+          <button type="button" onClick={changePassword} aria-busy={savingPw} disabled={savingPw}
             className="btn-primary">
             {savingPw ? '處理中…' : '變更密碼'}
           </button>
@@ -401,7 +401,7 @@ export function SetPasswordPrompt({ email }) {
       {state.status === 'sent' ? (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">已寄出，請到信箱點連結（1 小時內有效）。沒收到的話，檢查垃圾信件匣，或 1 分鐘後再按一次。</p>
       ) : (
-        <button type="button" onClick={send} disabled={state.status === 'busy'} className="btn-primary min-h-[44px] disabled:opacity-50">
+        <button type="button" onClick={send} aria-busy={state.status === 'busy'} disabled={state.status === 'busy'} className="btn-primary min-h-[44px] disabled:opacity-50">
           {state.status === 'busy' ? '寄送中…' : '設定密碼（寄信到我的 Email）'}
         </button>
       )}

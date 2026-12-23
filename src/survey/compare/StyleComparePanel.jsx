@@ -148,7 +148,7 @@ export default function StyleComparePanel() {
           <button type="button" onClick={revoke} className="btn-ghost btn-sm">收回連結</button>
         </div>
       ) : (
-        <button type="button" onClick={makeLink} disabled={busy} className="btn-primary btn-sm mt-3">
+        <button type="button" onClick={makeLink} aria-busy={busy} disabled={busy} className="btn-primary btn-sm mt-3">
           <Link2 className="h-4 w-4" aria-hidden="true" /> {busy ? '產生中…' : '產生邀請連結'}
         </button>
       )}

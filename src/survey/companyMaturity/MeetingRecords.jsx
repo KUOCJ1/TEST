@@ -50,7 +50,7 @@ function MeetingForm({ initial, submitLabel, onSubmit, onCancel, idPrefix }) {
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button type="button" className="btn-primary" disabled={busy || empty || !date} onClick={submit}>{busy ? '儲存中…' : submitLabel}</button>
+        <button type="button" className="btn-primary" aria-busy={busy} disabled={busy || empty || !date} onClick={submit}>{busy ? '儲存中…' : submitLabel}</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>取消</button>
       </div>
     </div>

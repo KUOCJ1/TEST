@@ -113,7 +113,7 @@ export default function QuickAnalysisTab({ users }) {
               key={g.id}
               type="button"
               onClick={() => loadGroup(g.id)}
-              className={`block w-full rounded-xl border px-4 py-3 text-left transition-colors ${
+              className={`card-tap block w-full rounded-xl border px-4 py-3 text-left ${
                 selectedGroupId === g.id
                   ? 'border-brass-400 bg-brass-50'
                   : 'border-slate-200 bg-white hover:border-brass-200'

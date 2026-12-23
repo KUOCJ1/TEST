@@ -116,7 +116,7 @@ export default function GroupListPanel({
             type="button"
             onClick={() => setSheetOpen(true)}
             aria-haspopup="dialog"
-            className="mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
+            className="card-tap mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
           >
             <span className="min-w-0">
               <span className="block text-xs text-slate-400">目前班級</span>
@@ -156,7 +156,7 @@ export default function GroupListPanel({
                           type="button"
                           onClick={() => { setSheetOpen(false); setMenuId(null); onSelectGroup(g.id); }}
                           aria-current={selectedGroupId === g.id ? 'true' : undefined}
-                          className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left ${
+                          className={`card-tap flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left ${
                             selectedGroupId === g.id ? 'border-brass-400 bg-brass-50' : 'border-slate-200 bg-white'
                           }`}
                         >
@@ -282,7 +282,7 @@ export default function GroupListPanel({
             </div>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={handleCreateGroup} disabled={savingGroup} className="btn-primary btn-sm">
+            <button type="button" onClick={handleCreateGroup} aria-busy={savingGroup} disabled={savingGroup} className="btn-primary btn-sm">
               {savingGroup ? '建立中…' : '建立'}
             </button>
             <button type="button" onClick={() => { setCreating(false); setError(''); }} className="btn-ghost btn-sm">
@@ -299,7 +299,7 @@ export default function GroupListPanel({
       <div className={`space-y-2 ${mobile ? 'hidden' : ''}`}>
         {groups.map((g) => (
           <div key={g.id}
-            className={`cursor-pointer rounded-xl border px-4 py-3 transition-colors ${
+            className={`card-tap cursor-pointer rounded-xl border px-4 py-3 ${
               selectedGroupId === g.id
                 ? 'border-brass-400 bg-brass-50'
                 : 'border-slate-200 bg-white hover:border-brass-200'

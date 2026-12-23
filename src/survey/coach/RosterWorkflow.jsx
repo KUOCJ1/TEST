@@ -178,7 +178,7 @@ export default function RosterWorkflow({ group, members, memberInvites = [], onG
             )}
           </section>
 
-          <button type="button" onClick={submit} disabled={busy || (inviteCount === 0 && excludeCount === 0)} className="btn-primary btn-sm">
+          <button type="button" onClick={submit} aria-busy={busy} disabled={busy || (inviteCount === 0 && excludeCount === 0)} className="btn-primary btn-sm">
             {busy ? '送出中…' : `送出（邀請 ${inviteCount} 人、排除 ${excludeCount} 人）`}
           </button>
         </div>

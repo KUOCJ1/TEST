@@ -81,7 +81,7 @@ function PersonPanel({ row, columns, memberIndex, mailConfigured, onClose, onOpe
         <p className="mt-2 text-xs leading-snug text-ink-50">目標設定、追蹤問卷、嚴格隱私題庫的他評只看班級人數，不會顯示個人是否完成。</p>
 
         <div className="mt-4 space-y-2">
-          <button type="button" onClick={remind} disabled={sending || overdue.length === 0 || !mailConfigured} className="btn-primary w-full justify-center" data-testid="remind-member">
+          <button type="button" onClick={remind} aria-busy={sending} disabled={sending || overdue.length === 0 || !mailConfigured} className="btn-primary w-full justify-center" data-testid="remind-member">
             <MailWarning className="h-4 w-4" aria-hidden="true" />{sending ? '寄送中…' : '寄提醒（只寄逾期的項目）'}
           </button>
           {overdue.length === 0 && <p className="text-xs text-ink-50">這位目前沒有逾期的項目。</p>}
@@ -160,7 +160,7 @@ export default function StageMatrix({ group, memberRows = [], selectedStageId = 
         <ul className="mt-3 space-y-2" data-testid="matrix-list">
           {shown.map((r) => (
             <li key={r.userId}>
-              <button type="button" onClick={() => setOpenUser(r.userId)} className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-left">
+              <button type="button" onClick={() => setOpenUser(r.userId)} className="card-tap flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-left">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-ink-800">{r.name}</span>
                   <LightChip light={r.light} />

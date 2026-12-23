@@ -103,7 +103,7 @@ export default function GroupStagesEditor({ group, onUpdated, guard = null, star
       </ol>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="btn-secondary btn-sm" onClick={add} disabled={rows.length >= MAX_STAGES}><Plus className="h-3.5 w-3.5" aria-hidden="true" /> 新增階段</button>
-        <button type="button" className="btn-primary btn-sm" onClick={save} disabled={saving || !dirty}>{saving ? '處理中…' : '儲存階段'}</button>
+        <button type="button" className="btn-primary btn-sm" onClick={save} aria-busy={saving} disabled={saving || !dirty}>{saving ? '處理中…' : '儲存階段'}</button>
         {dirty && <span className="text-xs font-semibold text-amber-700">有尚未儲存的變更</span>}
       </div>
       {group.templateId && (

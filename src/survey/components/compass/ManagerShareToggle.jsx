@@ -34,7 +34,7 @@ export default function ManagerShareToggle({ user, onChanged }) {
       <button
         type="button"
         onClick={toggle}
-        disabled={busy}
+        aria-busy={busy} disabled={busy}
         aria-pressed={granted}
         className={`mt-2 ${granted ? 'btn-secondary' : 'btn-primary'} btn-sm disabled:opacity-50`}
       >

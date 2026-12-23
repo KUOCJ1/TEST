@@ -50,7 +50,7 @@ export default function ResetPasswordPage({ token, onDone }) {
               }`}>{msg.text}</p>
             )}
 
-            <button type="submit" disabled={busy} className="btn-primary w-full py-2.5">
+            <button type="submit" aria-busy={busy} disabled={busy} className="btn-primary w-full py-2.5">
               {busy ? '處理中…' : '重設密碼'}
             </button>
 

@@ -23,10 +23,10 @@ export default function ProgressBar({ answered, total }) {
         aria-label="作答進度"
       >
         <div
-          className={`h-full rounded-full transition-all duration-500 ${
+          className={`h-full w-full rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none ${
             done ? 'bg-ink-700' : 'bg-brass-200'
           }`}
-          style={{ width: `${percent}%` }}
+          style={{ transform: `translateX(${percent - 100}%)` }}
         />
       </div>
     </div>

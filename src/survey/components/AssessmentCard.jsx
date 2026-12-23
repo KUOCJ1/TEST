@@ -38,7 +38,7 @@ export default function AssessmentCard({
   }
 
   return (
-    <div className={`card flex flex-col transition-shadow hover:shadow-card-hover ${inGroup ? 'ring-2 ring-brass-300' : ''}`}>
+    <div className={`card flex flex-col ${inGroup ? 'ring-2 ring-brass-300' : ''}`}>
       <div className="flex-1">
         <div className="mb-2 flex items-start justify-between gap-2">
           <h3 className="text-lg font-semibold leading-snug text-slate-900">{assessment.name}</h3>

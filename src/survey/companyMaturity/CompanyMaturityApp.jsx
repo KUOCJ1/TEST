@@ -355,7 +355,7 @@ export default function CompanyMaturityApp() {
           <div className="flex gap-3">
             <button type="button" onClick={page === 0 ? () => { setStage('funnel'); } : prev} className="btn-secondary min-h-[48px] rounded-full px-5 py-2.5 text-sm font-semibold">上一步</button>
             {cur.kind === 'needs'
-              ? <button type="button" disabled={busy} onClick={submit} className="btn-primary min-h-[48px] flex-1 rounded-full px-5 py-2.5 text-base font-semibold disabled:opacity-50">{busy ? '送出中…' : '送出，看我的報告'}</button>
+              ? <button type="button" aria-busy={busy} disabled={busy} onClick={submit} className="btn-primary min-h-[48px] flex-1 rounded-full px-5 py-2.5 text-base font-semibold disabled:opacity-50">{busy ? '送出中…' : '送出，看我的報告'}</button>
               : <button type="button" onClick={next} className="btn-primary min-h-[48px] flex-1 rounded-full px-5 py-2.5 text-base font-semibold">下一頁</button>}
           </div>
           <p className="text-center text-xs text-slate-500">

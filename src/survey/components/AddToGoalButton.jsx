@@ -100,7 +100,7 @@ function AddToGoalButtonInner({ assessmentId, dimension, article, goals, onGoals
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={saving || selectedGoalFull}
+          aria-busy={saving} disabled={saving || selectedGoalFull}
           className="btn-primary btn-sm"
         >
           {saving ? '加入中…' : '確認加入'}

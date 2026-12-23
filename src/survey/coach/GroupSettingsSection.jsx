@@ -88,7 +88,7 @@ function JoinSafeguards({ group, onGroupUpdated, showToast, guard }) {
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" onClick={save} disabled={saving || !dirty} className="btn-primary btn-sm">{saving ? '儲存中…' : '儲存報到限制'}</button>
+        <button type="button" onClick={save} aria-busy={saving} disabled={saving || !dirty} className="btn-primary btn-sm">{saving ? '儲存中…' : '儲存報到限制'}</button>
         {dirty && <span className="text-xs font-semibold text-amber-700">有尚未儲存的變更</span>}
       </div>
     </div>
@@ -199,7 +199,7 @@ function AssessmentSettings({ group, memberInvites, invites, onGroupUpdated, sho
       )}
 
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" onClick={save} disabled={saving || !dirty} className="btn-primary btn-sm">{saving ? '儲存中…' : '儲存評量設定'}</button>
+        <button type="button" onClick={save} aria-busy={saving} disabled={saving || !dirty} className="btn-primary btn-sm">{saving ? '儲存中…' : '儲存評量設定'}</button>
         {dirty && <span className="text-xs font-semibold text-amber-700">有尚未儲存的變更</span>}
       </div>
     </div>
@@ -428,7 +428,7 @@ export default function GroupSettingsSection({
             <MemberInvitesPanel group={group} invites={memberInvites} mailConfigured={mailConfigured} onChanged={refreshSubmissions} onGroupUpdated={onGroupUpdated} showToast={showToast} />
 
             <div className="mt-3 flex items-center gap-3">
-              <button type="button" onClick={handleSaveMembers} disabled={savingMembers || !membersDirty} className="btn-primary btn-sm">
+              <button type="button" onClick={handleSaveMembers} aria-busy={savingMembers} disabled={savingMembers || !membersDirty} className="btn-primary btn-sm">
                 {savingMembers ? '儲存中…' : '儲存成員名單'}
               </button>
               {membersDirty && <span className="text-xs font-semibold text-amber-700">有尚未儲存的變更</span>}

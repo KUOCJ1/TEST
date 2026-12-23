@@ -154,7 +154,7 @@ export default function AuditLogTab() {
         </div>
       )}
       {hasMore && (
-        <button type="button" disabled={loading} onClick={loadMore} className="btn-secondary btn-sm disabled:opacity-50">
+        <button type="button" aria-busy={loading} disabled={loading} onClick={loadMore} className="btn-secondary btn-sm disabled:opacity-50">
           {loading ? '載入中…' : '載入更多'}
         </button>
       )}

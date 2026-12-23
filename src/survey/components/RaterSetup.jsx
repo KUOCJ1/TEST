@@ -89,7 +89,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
                   type="button"
                   aria-pressed={rateeId === m.id}
                   onClick={() => handleRateeChange(m.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                  className={`card-tap flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left ${
                     rateeId === m.id
                       ? 'border-brass-500 bg-brass-50 ring-1 ring-brass-300'
                       : 'border-[color:var(--border-strong)] bg-white hover:border-slate-300 hover:bg-slate-50'

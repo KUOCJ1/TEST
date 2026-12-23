@@ -51,7 +51,7 @@ function ReflectionForm({ session, onSaved }) {
         <input id={id('note')} className="input mt-2" maxLength={300} value={v.ratingNote} onChange={set('ratingNote')} placeholder="一句話回饋（選填）" />
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button type="button" className="btn-primary" disabled={busy || !v.insight.trim() || !v.action.trim() || !v.rating} onClick={submit}>
+      <button type="button" className="btn-primary" aria-busy={busy} disabled={busy || !v.insight.trim() || !v.action.trim() || !v.rating} onClick={submit}>
         {busy ? '送出中…' : r ? '更新反思' : '送出反思'}
       </button>
     </div>

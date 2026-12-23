@@ -30,7 +30,7 @@ export default function MyDataCard() {
       <p className="mt-0.5 text-sm text-slate-500">下載你在平台上的資料副本，或刪除帳號。</p>
       <div className="mt-4 space-y-4">
         <div>
-          <button type="button" onClick={download} disabled={busy !== ''} className="btn-secondary">
+          <button type="button" onClick={download} aria-busy={busy === 'download'} disabled={busy !== ''} className="btn-secondary">
             <Download className="h-4 w-4" aria-hidden="true" /> {busy === 'download' ? '準備中…' : '下載我的資料'}
           </button>
           <p className="mt-1.5 text-sm text-slate-500">包含帳號資料、你的作答與結果、教練給你的評語、你的目標與微練習、學習清單。別人對你的 360° 評分依匿名規則只在報告裡以彙總呈現，不含個別評分。</p>
@@ -59,7 +59,7 @@ export default function MyDataCard() {
                 我了解 7 天後會永久刪除，無法復原。
               </label>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={submit} disabled={!password || !understood || busy !== ''} className="btn-danger">
+                <button type="button" onClick={submit} aria-busy={busy === 'delete'} disabled={!password || !understood || busy !== ''} className="btn-danger">
                   {busy === 'delete' ? '處理中…' : '確定刪除'}
                 </button>
                 <button type="button" onClick={() => { setDeleting(false); setPassword(''); setUnderstood(false); }} className="btn-ghost">取消</button>

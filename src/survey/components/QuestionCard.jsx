@@ -54,7 +54,7 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
           return (
             <label
               key={opt.value}
-              className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-1 py-2 text-center transition-all duration-150 active:scale-[0.96] ${
+              className={`relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] px-1 py-2 text-center transition-all duration-150 active:scale-[0.96] ${
                 selected
                   ? 'border-ink-700 bg-ink-700 text-white shadow-cta'
                   : 'border-[color:var(--border-strong)] bg-paper-100 text-slate-700 hover:border-ink-700/50 hover:bg-ink-700/5'
@@ -68,6 +68,11 @@ function QuestionCard({ number, question, text, scale, naLabel, naValue, value, 
                 onChange={() => choose(opt.value)}
                 className="sr-only"
               />
+              {selected && (
+                <svg className="likert-check absolute right-1 top-1 h-3 w-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 6.5 4.8 9 10 3.5" />
+                </svg>
+              )}
               <span className="text-lg font-bold leading-none">{opt.value}</span>
               <span className={`sr-only mt-1 text-xs leading-tight sm:not-sr-only sm:text-xs sm:whitespace-nowrap ${selected ? 'text-white/90' : 'text-slate-500'}`}>
                 {opt.label}

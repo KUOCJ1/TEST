@@ -81,7 +81,7 @@ export default function ProfileGate() {
         )}
         {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!ready || busy} className="btn-primary px-6 py-2.5 disabled:opacity-50">{busy ? '儲存中…' : '完成，開始使用'}</button>
+          <button type="submit" aria-busy={busy} disabled={!ready || busy} className="btn-primary px-6 py-2.5 disabled:opacity-50">{busy ? '儲存中…' : '完成，開始使用'}</button>
           <button type="button" onClick={logout} disabled={busy} className="btn-ghost px-4 py-2.5">登出</button>
         </div>
         <p className="mt-4 text-xs text-ink-50">這些資料只有你本人與平台管理者看得到，之後可以在「個人設定」修改。</p>

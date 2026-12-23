@@ -200,7 +200,7 @@ function GoalPanelInner({ assessmentId, weakestDimension, profileMode = false, d
             />
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={handleCreate} disabled={saving} className="btn-primary btn-sm">
+            <button type="button" onClick={handleCreate} aria-busy={saving} disabled={saving} className="btn-primary btn-sm">
               {saving ? '儲存中…' : '儲存目標'}
             </button>
             <button type="button" onClick={resetDraft} className="btn-ghost btn-sm">取消</button>

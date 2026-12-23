@@ -95,7 +95,7 @@ export default function CohortCompare({ groups, onClose }) {
 
         {error && <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
-        <button type="button" onClick={handleCompare} disabled={loading} className="btn-primary btn-sm mb-5">
+        <button type="button" onClick={handleCompare} aria-busy={loading} disabled={loading} className="btn-primary btn-sm mb-5">
           {loading ? '載入中…' : '開始比較'}
         </button>
 

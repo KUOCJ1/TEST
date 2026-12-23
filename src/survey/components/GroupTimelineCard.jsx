@@ -125,7 +125,7 @@ export default function GroupTimelineCard({ group, onUpdated, showHeader = false
 
       <div className="flex flex-wrap items-center gap-2">
         {!useStages && (
-          <button type="button" onClick={handleSaveDates} disabled={saving} className="btn-secondary btn-sm">
+          <button type="button" onClick={handleSaveDates} aria-busy={saving} disabled={saving} className="btn-secondary btn-sm">
             {saving ? '處理中…' : '儲存日期'}
           </button>
         )}

@@ -305,7 +305,7 @@ export default function UsersTab({ users, groups = [], onUserChanged }) {
                     )}
                     <button
                       type="button"
-                      disabled={resetGenerating === u.id}
+                      aria-busy={resetGenerating === u.id} disabled={resetGenerating === u.id}
                       onClick={() => handleGenerateReset(u)}
                       className="btn-secondary btn-sm whitespace-nowrap"
                       aria-label={`產生 ${u.name} 的重設連結`}

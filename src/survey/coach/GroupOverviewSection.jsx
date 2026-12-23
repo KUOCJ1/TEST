@@ -460,7 +460,7 @@ export default function GroupOverviewSection({
           )}
         </div>
 
-        <button type="button" onClick={handleSaveComment} disabled={savingComment}
+        <button type="button" onClick={handleSaveComment} aria-busy={savingComment} disabled={savingComment}
           className="btn-primary mt-4">
           {savingComment ? '儲存中…' : '儲存評語與建議'}
         </button>

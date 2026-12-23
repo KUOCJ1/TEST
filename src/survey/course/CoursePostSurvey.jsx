@@ -243,7 +243,7 @@ export default function CoursePostSurvey({ user = { id: 'guest', name: '訪客' 
       </Section>
 
       {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
-      <button type="button" onClick={submit} disabled={submitting} className="btn-primary w-full disabled:opacity-60">
+      <button type="button" onClick={submit} aria-busy={submitting} disabled={submitting} className="btn-primary w-full disabled:opacity-60">
         {submitting ? '送出中…' : '送出問卷'}
       </button>
     </div>

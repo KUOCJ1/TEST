@@ -49,7 +49,7 @@ export default function MemberProfileCard() {
           </select>
         </label>
         <div className="flex items-center gap-3 sm:col-span-2">
-          <button type="submit" disabled={busy} className="btn-primary">{busy ? '儲存中…' : '儲存會員資料'}</button>
+          <button type="submit" aria-busy={busy} disabled={busy} className="btn-primary">{busy ? '儲存中…' : '儲存會員資料'}</button>
           {msg.text && <p className={`text-sm ${msg.type === 'err' ? 'text-red-600' : 'text-brass-600'}`}>{msg.text}</p>}
         </div>
       </form>

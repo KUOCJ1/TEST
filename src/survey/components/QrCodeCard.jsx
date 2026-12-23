@@ -105,7 +105,7 @@ export default function QrCodeCard({ group, onUpdated }) {
       {!joinCode ? (
         <div className="py-4 text-center">
           <p className="mb-3 text-sm text-slate-400">尚未產生報到連結，學員無法掃碼加入本班。</p>
-          <button type="button" onClick={handleGenerate} disabled={busy} className="btn-primary btn-sm mx-auto">
+          <button type="button" onClick={handleGenerate} aria-busy={busy} disabled={busy} className="btn-primary btn-sm mx-auto">
             {busy ? '產生中…' : '產生報到 QR Code'}
           </button>
         </div>
@@ -126,7 +126,7 @@ export default function QrCodeCard({ group, onUpdated }) {
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? '已複製' : '複製連結'}
               </button>
-              <button type="button" onClick={handleGenerate} disabled={busy} className="btn-secondary btn-sm">
+              <button type="button" onClick={handleGenerate} aria-busy={busy} disabled={busy} className="btn-secondary btn-sm">
                 <RefreshCw className="h-3.5 w-3.5" /> {busy ? '重新產生中…' : '重新產生'}<span className="hidden sm:inline">（舊連結立即失效）</span>
               </button>
               <button type="button" onClick={handleRevoke} disabled={busy} className="btn-warning btn-sm col-span-2 sm:col-span-1">

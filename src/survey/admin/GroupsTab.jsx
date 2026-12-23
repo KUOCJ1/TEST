@@ -52,7 +52,7 @@ function CoachRow({ group, coaches, onUpdated }) {
             <option value="">{options.length === 0 ? '沒有其他可轉移的教練' : '轉給其他教練…'}</option>
             {options.map((c) => <option key={c.id} value={c.id}>{c.name}（{c.email}）</option>)}
           </select>
-          <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={!target || busy} onClick={transfer}>
+          <button type="button" className="btn-secondary btn-sm whitespace-nowrap" aria-busy={busy} disabled={!target || busy} onClick={transfer}>
             {busy ? '轉移中…' : '轉移班別'}
           </button>
         </div>

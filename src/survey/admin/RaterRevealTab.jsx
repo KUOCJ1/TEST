@@ -96,7 +96,7 @@ export default function RaterRevealTab() {
         </label>
       </div>
 
-      <button type="button" onClick={reveal} disabled={busy} className="btn-primary btn-sm disabled:opacity-50">
+      <button type="button" onClick={reveal} aria-busy={busy} disabled={busy} className="btn-primary btn-sm disabled:opacity-50">
         {busy ? '查詢中…' : '還原並查看（會留下稽核紀錄）'}
       </button>
 

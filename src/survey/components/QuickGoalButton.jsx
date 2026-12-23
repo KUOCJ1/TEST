@@ -63,7 +63,7 @@ function QuickGoalButtonInner({ assessmentId, dimension = null, text, actions = 
       )}
       {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
       <div className="mt-2 flex gap-2">
-        <button type="button" disabled={saving} onClick={create} className="btn-primary btn-sm">{saving ? '建立中…' : '建立目標'}</button>
+        <button type="button" aria-busy={saving} disabled={saving} onClick={create} className="btn-primary btn-sm">{saving ? '建立中…' : '建立目標'}</button>
         <button type="button" onClick={() => setOpen(false)} className="btn-ghost btn-sm">取消</button>
       </div>
     </div>

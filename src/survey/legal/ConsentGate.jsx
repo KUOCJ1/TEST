@@ -46,7 +46,7 @@ export default function ConsentGate() {
           <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={accept} disabled={busy} className="btn-primary px-6 py-2.5">
+          <button type="button" onClick={accept} aria-busy={busy} disabled={busy} className="btn-primary px-6 py-2.5">
             {busy ? '處理中…' : '我同意並繼續'}
           </button>
           <button type="button" onClick={logout} disabled={busy} className="btn-ghost px-4 py-2.5">不同意，登出</button>

@@ -1,0 +1,123 @@
+/* 榕蔭光斑第二階段：按鈕、卡片、作答、介紹頁的互動回饋。
+   刻意放在獨立檔案、並在 index.css 之後載入：index.css 的 .btn-primary 等是用 @apply btn 組出來的，
+   寫在那邊的 .btn 規則會被複製到每個變體，覆寫順序（例如「減少動態」）就會失效。
+   按鈕元素多半只掛變體 class，所以這裡把變體一一列出。只動 transform 與 opacity。 */
+
+/* 按下縮一點；停用（含送出中）完全沒有動態。 */
+:is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning):active:not(:disabled):not([aria-disabled='true']) { transform: scale(.97); }
+:is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning):disabled, :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning)[aria-disabled='true'] { transition: none; }
+/* 送出中：按鈕文字前面的轉圈。送出中的按鈕同時是 disabled，不會被連點。 */
+:is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning)[aria-busy='true']::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: btn-spin .7s linear infinite;
+}
+/* 主要按鈕的一道光：滑鼠移上去時掃過一次。 */
+/* :where 權重為 0：按鈕上的 absolute／fixed 等工具類仍然蓋得過去。 */
+:where(.btn-primary, .btn-sun) { position: relative; overflow: hidden; }
+.btn-primary::after, .btn-sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .38) 50%, transparent 65%);
+  transform: translateX(-101%);
+  opacity: 0;
+}
+
+/* 整張可以點的卡片才加這個；不可點的卡片保持靜止。 */
+.card-tap { transition: transform .12s ease, background-color .15s, border-color .15s; }
+.card-tap:active:not(:disabled) { transform: scale(.99); }
+
+/* ── 互動回饋（懸停只給有滑鼠的裝置，觸控不會黏住）────────────────────── */
+@media (hover: hover) and (pointer: fine) {
+  :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning):hover:not(:disabled):not([aria-disabled='true']):not(:active) { transform: translateY(-1px); }
+  .btn-primary:hover:not(:disabled), .btn-sun:hover:not(:disabled), .btn-secondary:hover:not(:disabled) {
+    box-shadow: 0 10px 18px -10px rgba(23, 72, 56, .75);
+  }
+  .btn-primary:hover:not(:disabled)::after, .btn-sun:hover:not(:disabled)::after { animation: btn-sweep .5s ease-out 1; }
+  .card-tap:hover:not(:disabled):not(:active) { transform: translateY(-1px); box-shadow: theme('boxShadow.card-hover'); }
+}
+@keyframes btn-sweep {
+  from { transform: translateX(-101%); opacity: 1; }
+  to   { transform: translateX(101%); opacity: 1; }
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
+/* 作答選項：選取時的勾選回饋。 */
+.likert-check { animation: likert-pick .15s ease-out; }
+@keyframes likert-pick {
+  from { transform: scale(.4); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* 介紹頁評測工具卡片（marketing/ToolCard.jsx）：懸停時上浮、柔光跟著游標。陰影與光各是一層，只淡入透明度。 */
+.tool-card { position: relative; isolation: isolate; }
+.tool-card-shadow, .tool-card-glow { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.tool-card-shadow { background: theme('colors.paper.50'); box-shadow: theme('boxShadow.card-hover'); }
+.tool-card-glow { overflow: hidden; }
+.tool-card-glow::before {
+  content: '';
+  position: absolute;
+  left: -180px;
+  top: -180px;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle closest-side, theme('colors.brass.100'), transparent);
+  transform: translate3d(var(--gx, 50%), var(--gy, 0px), 0);
+}
+.dark .tool-card-shadow { background: var(--d-surface-2); }
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .tool-card { transition: transform .2s ease; }
+  .tool-card:hover { transform: translateY(-2px); }
+  .tool-card:hover .tool-card-shadow { opacity: 1; }
+  .tool-card:hover .tool-card-glow { opacity: .45; }
+  .dark .tool-card:hover .tool-card-glow { opacity: .1; }
+}
+
+/* 介紹頁四步驟的連線：捲到畫面時畫一次，之後靜止（marketing/StepsFlow.jsx）。 */
+.step-link { position: absolute; pointer-events: none; background: theme('colors.ink.700'); opacity: .25; transition: transform .45s ease-out; transition-delay: calc(var(--i) * .3s); }
+.step-link { left: 1.5rem; top: calc(100% + .375rem); width: 1px; height: 1.75rem; transform-origin: top; transform: scaleY(0); }
+[data-drawn='true'] .step-link { transform: scaleY(1); }
+@media (min-width: 640px) {
+  .step-link { left: 3.5rem; right: -2rem; top: 1.5rem; width: auto; height: 1px; transform-origin: left; transform: scaleX(0); }
+  [data-drawn='true'] .step-link { transform: scaleX(1); }
+}
+@media (min-width: 640px) and (max-width: 1023px) { .step-row-end .step-link { display: none; } }
+.dark .step-link { background: var(--d-muted); }
+
+/* 送出評測成功：光斑散開一次（components/SubmitBurst.jsx）。 */
+.submit-burst { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.submit-burst span {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 9999px;
+  background: radial-gradient(circle closest-side, var(--c) 45%, transparent);
+  opacity: 0;
+  animation: burst 1s ease-out forwards;
+}
+@keyframes burst {
+  0%   { transform: translate3d(0, 0, 0) scale(.3); opacity: 0; }
+  20%  { opacity: .9; }
+  100% { transform: translate3d(var(--x), var(--y), 0) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning), .card-tap, .tool-card { transition: none; }
+  :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning):hover:not(:disabled), :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning):active:not(:disabled), .card-tap:hover:not(:disabled), .card-tap:active:not(:disabled), .tool-card:hover { transform: none !important; }
+  .btn-primary::after, .btn-sun::after, .tool-card-glow, .submit-burst { display: none !important; }
+  :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning)[aria-busy='true']::before, .likert-check { animation: none; }
+  .step-link { transition: none; }
+}
+@media print {
+  :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning)::before, :is(.btn, .btn-primary, .btn-sun, .btn-secondary, .btn-ghost, .btn-danger, .btn-warning)::after, .tool-card-shadow, .tool-card-glow, .submit-burst { display: none !important; }
+}

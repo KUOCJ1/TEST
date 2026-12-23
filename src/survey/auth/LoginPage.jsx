@@ -379,7 +379,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
               </div>
             )}
 
-            <button type="submit" disabled={busy} className="btn-primary w-full py-3 text-base">
+            <button type="submit" aria-busy={busy} disabled={busy} className="btn-primary w-full py-3 text-base">
               {busy ? '處理中…' : mode === 'register' ? (inviteOk ? '完成註冊並加入班級' : '建立帳號並開始') : (inviteOk ? '登入並加入班級' : '登入帳號')}
             </button>
           </form>
@@ -473,7 +473,7 @@ function ForgotPasswordForm({ initialEmail = '', onBack }) {
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="input" placeholder="you@example.com" />
         </Field>
         {state.status === 'error' && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{state.message}</p>}
-        <button type="submit" disabled={state.status === 'busy' || !email.trim()} className="btn-primary w-full py-3 text-base disabled:opacity-50">
+        <button type="submit" aria-busy={state.status === 'busy'} disabled={state.status === 'busy' || !email.trim()} className="btn-primary w-full py-3 text-base disabled:opacity-50">
           {state.status === 'busy' ? '寄送中…' : '寄送重設連結'}
         </button>
       </>)}
@@ -554,7 +554,7 @@ function GoogleSignupForm({ signup, busy, error, onCancel, onSubmit }) {
         </span>
       </label>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
-      <button type="submit" disabled={!ready || busy} className="btn-primary w-full py-3 text-base disabled:opacity-50">{busy ? '處理中…' : '同意並建立帳號'}</button>
+      <button type="submit" aria-busy={busy} disabled={!ready || busy} className="btn-primary w-full py-3 text-base disabled:opacity-50">{busy ? '處理中…' : '同意並建立帳號'}</button>
       <button type="button" onClick={onCancel} disabled={busy} className="btn-ghost w-full py-2 text-sm">取消，換別的方式登入</button>
     </form>
   );

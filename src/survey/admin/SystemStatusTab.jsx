@@ -96,7 +96,7 @@ function AiStatusRow({ ai, onTested }) {
       </p>
       {lastFailure && <p>原因分類：{AI_KIND[lastFailure.kind] ?? lastFailure.kind}{lastFailure.upstreamMessage ? `；上游訊息：${lastFailure.upstreamMessage}` : ''}</p>}
       {ai.consecutiveFailures > 0 && <p className="text-red-600">連續失敗 {ai.consecutiveFailures} 次。</p>}
-      <button type="button" onClick={test} disabled={testing} className="btn-secondary btn-sm mt-2">{testing ? '測試中…' : '測試連線（送一則最短的訊息）'}</button>
+      <button type="button" onClick={test} aria-busy={testing} disabled={testing} className="btn-secondary btn-sm mt-2">{testing ? '測試中…' : '測試連線（送一則最短的訊息）'}</button>
       {err && <p role="alert" className="mt-1 text-red-600">{err}</p>}
     </Row>
   );

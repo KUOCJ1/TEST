@@ -10,6 +10,7 @@ import { api } from './api/client';
 import ProgressBar from './components/ProgressBar';
 import QuestionCard from './components/QuestionCard';
 import ResultPanel from './components/ResultPanel';
+import SubmitBurst from './components/SubmitBurst';
 import RaterSubmittedNotice from './components/RaterSubmittedNotice.jsx';
 import { useConfirm } from './components/useConfirm';
 import { badgeBg } from './utils/color';
@@ -68,6 +69,9 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // 剛送出成功時放一次光斑。
+  const [celebrate, setCelebrate] = useState(false);
+  const endCelebration = useCallback(() => setCelebrate(false), []);
   // 長問卷（如 L9D 90 題）以構面分頁，避免一次攤開太多題目造成疲勞作答；
   // 題數較少的題庫（≤40 題）維持單頁，行為與過去完全相同。
   // 他評（一般 360°，非嚴格隱私題庫）才有開放題。
@@ -153,6 +157,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
       // 送出成功後清掉草稿：否則下次（複測、課後）會預填上一次的答案，學員可能不看就送出。
       removeKey(storageKey);
       setResult(r);
+      setCelebrate(true);
       onSubmitted?.(r);
       requestAnimationFrame(() => resultRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
     } catch (e) {
@@ -224,6 +229,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
   const resultBlock = result && (
           <>
+            {celebrate && <SubmitBurst onDone={endCelebration} />}
             {isRatingOthers ? (
               <RaterSubmittedNotice ref={resultRef} rateeName={rateeName} raterType={raterType} assessmentName={config.NAME} />
             ) : (
@@ -475,7 +481,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={submitting}
+                  aria-busy={submitting} disabled={submitting}
                   className="btn-primary flex-1 py-3.5 text-lg"
                 >
                   {submitting ? '送出中…' : submitLabel}
@@ -493,7 +499,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           ) : (
             <button
               type="submit"
-              disabled={submitting}
+              aria-busy={submitting} disabled={submitting}
               className="btn-primary mt-2 w-full py-3.5 text-lg"
             >
               {submitting ? '送出中…' : submitLabel}
@@ -579,7 +585,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={submitting}
+                  aria-busy={submitting} disabled={submitting}
                   className="btn-primary flex-1 py-3.5 text-lg"
                 >
                   {submitting ? '送出中…' : submitLabel}
@@ -597,7 +603,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           ) : (
             <button
               type="submit"
-              disabled={submitting}
+              aria-busy={submitting} disabled={submitting}
               className="btn-primary mt-2 w-full py-3.5 text-lg"
             >
               {submitting ? '送出中…' : submitLabel}

@@ -97,7 +97,7 @@ export default function FollowUpSurvey({ stage, onClose, onDone }) {
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" onClick={onClose} className="btn-secondary">稍後再填</button>
-        <button type="submit" disabled={busy} className="btn-primary">{busy ? '送出中…' : '送出'}</button>
+        <button type="submit" aria-busy={busy} disabled={busy} className="btn-primary">{busy ? '送出中…' : '送出'}</button>
       </div>
     </form>,
   );

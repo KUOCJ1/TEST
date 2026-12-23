@@ -29,7 +29,7 @@ export default function VerifyEmailBanner() {
       <span className="min-w-0 flex-1">
         {message || '請到信箱收信，點驗證連結確認你的 Email。'}
       </span>
-      <button type="button" className="btn-ghost btn-sm shrink-0" onClick={resend} disabled={state === 'sending' || state === 'sent'}>
+      <button type="button" className="btn-ghost btn-sm shrink-0" onClick={resend} aria-busy={state === 'sending'} disabled={state === 'sending' || state === 'sent'}>
         {state === 'sending' ? '寄送中…' : state === 'sent' ? '已寄出' : '重寄驗證信'}
       </button>
     </div>

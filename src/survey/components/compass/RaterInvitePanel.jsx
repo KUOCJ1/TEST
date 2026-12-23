@@ -88,7 +88,7 @@ export default function RaterInvitePanel({ assessmentId, members, rateeOptions =
               </select>
             </label>
           </div>
-          <button type="button" onClick={send} disabled={busy} className="btn-primary btn-sm mt-3 disabled:opacity-50">
+          <button type="button" onClick={send} aria-busy={busy} disabled={busy} className="btn-primary btn-sm mt-3 disabled:opacity-50">
             {busy ? '送出中…' : '送出邀請'}
           </button>
         </div>

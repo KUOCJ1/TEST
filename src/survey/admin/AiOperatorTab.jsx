@@ -62,7 +62,7 @@ function NewKeyForm({ info, onCreated }) {
         </label>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" disabled={busy || full} className="btn-primary min-h-[44px] disabled:opacity-50">{busy ? '產生中…' : '產生金鑰'}</button>
+      <button type="submit" aria-busy={busy} disabled={busy || full} className="btn-primary min-h-[44px] disabled:opacity-50">{busy ? '產生中…' : '產生金鑰'}</button>
       {full && <p className="text-xs text-slate-500">同時有效的金鑰最多 {info.limits.maxActive} 把，請先撤銷不用的。</p>}
     </form>
   );
