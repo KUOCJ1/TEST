@@ -173,3 +173,11 @@
 管理後台的各評量統計與班級分析（管理員看全站個人）。這些頁面不得出現「評分者身分」與「個別評分者的分數」，那由 `compassPrivacy`／`planVisibility` 管。
 另外：成績 CSV 與前後測明細 CSV 的檔名日期改用當地日期（`toDateInputValue`），不再用 `toISOString().slice(0, 10)`；兩種教練端 CSV 的檔名都加「教練內部」（含個別成員成績，不轉交客戶）。
 
+## 網站流量統計（GA4，2026-12-23 起）
+
+- 程式：`src/survey/utils/gaTracking.js`（資源 `G-E4PL80M0BL`，與官網共用；只在 `assess.rong-rise.com` 載入）。
+- **帶代碼的網址不回報**（白名單）：`?reset=`、`?link=`、`?join=`、`?invite=`、`?verify=`、`?compare=`、`?pulse=`、`/join/代碼` 等，一律設 `ga-disable` 旗標。新增頁面若要統計，加進 `PAGES`；**頁面路徑不可放個人代碼**。
+- 只送路徑與行銷參數；不送姓名、Email、作答、分數；廣告訊號關閉。
+- GA 後台請關閉「加強型評估」的「網頁依瀏覽器記錄事件變更」（否則換頁會重複計算），建議整個加強型評估關閉。
+- 不要在 `index.html` 貼內嵌追蹤碼：CSP 會擋，而且會把網址代碼送出去。
+

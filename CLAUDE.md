@@ -48,6 +48,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - 路徑：程式 `/opt/ai-assessment/app`｜後端 `/opt/ai-assessment/server`｜靜態檔 `/var/www/ai-assessment`｜資料 `/var/lib/ai-assessment/db.json.sqlite3`
 - 服務 `ai-assessment-api`；後端埠 3101、Nginx 8090（80／443 只給 Traefik）；`TRUST_PROXY=2` 部署後要從外網實測 `req.ip`
 - 日誌 `sudo journalctl -u ai-assessment-api -f`；備份 `bash deploy/backup.sh`（不要直接 `cp` 資料庫）；502 排查見 PLATFORM_MANUAL 第 14 節
+- **不要直接在主機改程式或提交**（主機與 GitHub 分岔後 `git pull` 會停住、部署不會執行；2026-12-21 GA4 案例）；一律改 GitHub 再部署
 - 絕不在程式、提交、文件或對話索取或重現密碼、JWT 密鑰、SSH 金鑰；`.env` 只在 VPS，不進版控
 
 ## 不可破壞的規則

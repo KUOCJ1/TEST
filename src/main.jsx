@@ -17,11 +17,14 @@ import './index.css'
 import './styles/dark-status.css'
 import './styles/dark.css'
 import './styles/interactions.css'
+import { initAnalytics } from './survey/utils/gaTracking'
 import './survey/pwa/installPrompt.js'
 import { initServiceWorker } from './survey/pwa/updatePrompt.js'
 import UpdateBanner from './survey/pwa/UpdateBanner.jsx'
 import App from './App.jsx'
 import ErrorBoundary from './survey/components/ErrorBoundary.jsx'
+
+initAnalytics()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
