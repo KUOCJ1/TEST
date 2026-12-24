@@ -80,11 +80,11 @@
 
 ## 啟用順序
 
-1. 律師看過 `docs/POLICY_CHANGES_2026-12.md` 的兩段草稿並定稿。
-2. CJ哥 下令後升 `POLICY_VERSION`（前後端各一份）、更新 `docs/PRIVACY_COMPLIANCE.md`，部署。學員下次登入重新同意一次。
+1. （已完成 2026-12-24）律師確認三段草稿，無修改。
+2. （程式已完成，等 CJ哥 部署）`POLICY_VERSION` 升為 `2026-12-24.1`。使用者下次登入重新同意一次。
 3. 在 VPS 的 `.env` 先開 `COACH_PREP_ENABLED=true`，教練實測草稿品質。
 4. 用測試班走完主管劇本後，再開 `MANAGER_ROLE_ENABLED=true`。
-5. 敬業度調查：律師看過政策草稿並升版 → 在主機套用 Nginx 的作答端點不留紀錄 → `ENGAGEMENT_ENABLED=true` → 管理員在「敬業度調查」看過並核可題庫 → 先用 5 位以上同事試填一場。
+5. 敬業度調查：在主機套用 Nginx 的作答端點不留紀錄 → `ENGAGEMENT_ENABLED=true` → 管理員在「敬業度調查」看過並核可題庫 → 先用 5 位以上同事試填一場。
 6. 要停用：改回 `false` 並重啟；資料保留，畫面與 API 消失。
 
 ## 最後一輪驗證
