@@ -14,6 +14,7 @@ import { CoachCommentPanel, GroupCommentPanel } from '../components/CoachComment
 import LoadingState from '../components/LoadingState';
 import { badgeBg } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
+import { isComparable, benchmarkFor } from '../utils/comparable.js';
 
 export default function QuickAnalysisTab({ users }) {
   const [groups, setGroups] = useState([]);
@@ -72,7 +73,7 @@ export default function QuickAnalysisTab({ users }) {
 
   const groupBenchmark = useMemo(() => {
     if (!groupStats) return null;
-    return { ...groupStats, totals: memberRows.map((r) => r.total), count: groupStats.respondents };
+    return { ...groupStats, totals: memberRows.filter((r) => isComparable(r.submission, groupStats)).map((r) => r.total), count: groupStats.respondents };
   }, [groupStats, memberRows]);
 
   const strongestWeakest = useMemo(() => {
@@ -82,7 +83,7 @@ export default function QuickAnalysisTab({ users }) {
   }, [groupStats]);
 
   const selectedMember = memberRows.find((r) => r.userId === selectedMemberId) ?? null;
-  const selectedMemberPercentile = selectedMember && groupBenchmark?.totals?.length >= 2
+  const selectedMemberPercentile = selectedMember && benchmarkFor(selectedMember.submission.result, groupBenchmark)?.totals?.length >= 2
     ? computePercentile(selectedMember.total, groupBenchmark.totals)
     : null;
 

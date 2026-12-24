@@ -10,6 +10,8 @@
 
 ---
 
+> **進行中：2026-12-24 總指令 S0–S6**，原文 `docs/ROADMAP_2026-12.md`，進度 `docs/ROADMAP_PROGRESS.md`。
+
 ## 總覽
 
 | # | Sprint 名稱 | 主軸 | 主要受益者 | 規模 | 狀態 |

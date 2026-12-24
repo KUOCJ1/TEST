@@ -24,6 +24,7 @@ import { dimLabel } from '../utils/dimensionLabel';
 import Collapsible from '../components/Collapsible';
 import ClassTimelineHeader from './ClassTimelineHeader';
 import StageMatrix from './StageMatrix';
+import { oldVersionNote } from '../utils/comparable.js';
 
 // 「總覽」分頁內容：KPI 卡、班級雷達圖、能力熱力圖、成員比較表、班級敘事報告、
 // 學習成效面板、班級整體評語表單。從 GroupWorkspace 拆出（Sprint 5.6）——
@@ -101,7 +102,7 @@ function MemberCards({ memberRows, groupStats, has360, sortBy, setSortBy, onOpen
 
 function MobileKpis({ group, members, groupStats, commentedCount = 0, memberTotal = 0 }) {
   const expected = members.length || learnerCountOf(group);
-  const done = groupStats.respondents;
+  const done = groupStats.completed ?? groupStats.respondents;
   const rate = expected > 0 ? Math.round((done / expected) * 100) : 0;
   const pending = Math.max(0, expected - done);
   const tiles = [
@@ -337,11 +338,11 @@ export default function GroupOverviewSection({
             <div className="surface-hero col-span-2 lg:col-span-1">
               <p className="text-xs font-medium" style={{ color: '#cfe5d6' }}>已填答</p>
               <p className="mt-1 text-4xl font-bold leading-none tabular-nums">
-                {groupStats.respondents}
+                {groupStats.completed ?? groupStats.respondents}
                 <span className="ml-1 text-base font-semibold" style={{ color: '#cfe5d6' }}>/{learnerCountOf(group)} 人</span>
               </p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'rgba(255,255,255,.2)' }} aria-hidden="true">
-                <div className="h-full rounded-full" style={{ width: `${learnerCountOf(group) ? Math.min(100, Math.round((groupStats.respondents / learnerCountOf(group)) * 100)) : 0}%`, background: '#d4a24c' }} />
+                <div className="h-full rounded-full" style={{ width: `${learnerCountOf(group) ? Math.min(100, Math.round(((groupStats.completed ?? groupStats.respondents) / learnerCountOf(group)) * 100)) : 0}%`, background: '#d4a24c' }} />
               </div>
             </div>
             <div className="surface">
@@ -373,7 +374,7 @@ export default function GroupOverviewSection({
           <div className="space-y-5">
           <div className="panel">
             <h4 className="mb-2 text-center font-semibold text-slate-700">班級整體能力雷達</h4>
-            <p className="mb-3 text-center text-xs text-slate-400">{groupStats.respondents} 人作答平均</p>
+            <p className="mb-3 text-center text-xs text-slate-400">{groupStats.respondents} 人作答平均。{oldVersionNote(groupStats.excludedOldVersion)}</p>
             <div className="flex justify-center">
               <RadarChart dimensions={groupStats.dimensionAverages} friendly />
             </div>

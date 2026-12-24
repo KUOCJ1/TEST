@@ -12,7 +12,7 @@ export const MIN_PAIRED = MIN_GROUP;
 export function buildExecutiveSummary({ stats, memberCount, prepost }) {
   // 優勢／優先發展的排序與群體敘事共用同一個函式（dimensionRanking.js），兩頁才不會講出不同的重點。
   const { strengths, priorities } = pickStrengthsAndPriorities(stats?.dimensionAverages);
-  const respondents = stats?.respondents ?? 0;
+  const respondents = stats?.completed ?? stats?.respondents ?? 0;
   const participation = memberCount > 0 ? Math.round((respondents / memberCount) * 100) : 0;
   const nextSteps = priorities.slice(0, 2)
     .map((d) => ({ dim: dimLabel(d), action: DIM_DEVELOPMENT[d.id]?.action }))

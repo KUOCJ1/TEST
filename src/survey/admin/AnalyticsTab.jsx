@@ -18,6 +18,7 @@ import { badgeBg } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
 import Collapsible from '../components/Collapsible';
+import { oldVersionNote } from '../utils/comparable.js';
 
 function Kpi({ label, value, suffix, tip }) {
   return (
@@ -164,7 +165,7 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi label="註冊人數" value={memberCount} suffix="人" />
-        <Kpi label="已填答人數" value={stats?.respondents ?? 0} suffix="人" tip="依每位用戶最新一筆作答計算，重複作答只計算最新一次，避免數據失真。" />
+        <Kpi label="已填答人數" value={stats?.completed ?? 0} suffix="人" tip="依每位用戶最新一筆作答計算，重複作答只計算最新一次，避免數據失真。" />
         <Kpi label="總作答次數" value={stats?.totalSubmissions ?? 0} suffix="次" />
         {profileMode ? (
           <Kpi label="最常見風格" value={topStyle ? topStyle.badge : '—'} tip="所有填答者最新一筆作答中，人數最多的風格組合。風格沒有高低之分。" />
@@ -172,6 +173,7 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
           <Kpi label="平均達成率" value={stats?.avgPercent ?? 0} suffix="%" tip="所有填答者最新一筆作答的達成率平均值（總分 / 滿分）。" />
         )}
       </section>
+      {stats?.excludedOldVersion > 0 && <p className="mt-2 text-xs text-slate-500">{oldVersionNote(stats.excludedOldVersion)}</p>}
 
       {!stats || stats.respondents === 0 ? (
         <div className="mt-6 rounded-2xl bg-white px-6 py-12 text-center text-slate-500 shadow-lg shadow-slate-200/60">

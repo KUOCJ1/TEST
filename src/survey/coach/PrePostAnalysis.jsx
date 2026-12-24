@@ -7,6 +7,7 @@ import { dimTextStyle } from '../utils/color';
 import InfoTip from '../components/InfoTip';
 import { dimLabel } from '../utils/dimensionLabel';
 import Collapsible from '../components/Collapsible';
+import { oldVersionNote } from '../utils/comparable.js';
 
 const RATING_COLOR = { strong: '#2f855a', good: '#68a37f', mid: '#d69e2e', low: '#dd6b20', weak: '#c53030' };
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -249,6 +250,7 @@ export default function PrePostAnalysis({ group, submissions, members }) {
         <BarChart3 className="h-4 w-4 text-brass-500" /> 前測分布與前後測比較
         <InfoTip text="每人各取最新一筆自評；前後測比較只計算「前測、後測都有作答」的成員（配對樣本）。人數少時只看描述數字與方向，不做顯著性檢定。" />
       </h4>
+      {data.excludedOldVersion > 0 && <p className="text-xs text-slate-500">{oldVersionNote(data.excludedOldVersion, '筆')}</p>}
       {data.pre ? <PreSection pre={data.pre} /> : <p className="text-sm text-slate-400">尚無前測資料。</p>}
       {data.paired
         ? <ComparisonSection data={data} config={config} />

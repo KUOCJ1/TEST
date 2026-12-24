@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatDate } from '../utils/format';
 import { badgeBg } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
+import { isComparable } from '../utils/comparable.js';
 
 /**
  * 「我的歷程」：敘事段落 + 垂直時間軸。取代原本純數字的「作答歷史記錄」表格——
@@ -46,7 +47,7 @@ export default function JourneyTimeline({ narrative, submissions, onSelect, prof
             }
             const { s, i } = n;
             const prev = submissions[i + 1]; // 陣列新到舊排序，i+1 是時間上更早的一筆
-            const delta = prev ? s.result.total - prev.result.total : null;
+            const delta = prev && isComparable(prev, s) ? s.result.total - prev.result.total : null;
             const isLatest = i === 0;
             return (
               <li key={s.id}>

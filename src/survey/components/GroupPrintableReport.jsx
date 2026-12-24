@@ -17,6 +17,7 @@ import { getAssessment } from '../data/assessments/index.js';
 import { aggregateStats, latestPerUser } from '../utils/analytics';
 import { buildGroupNarrative, buildOverallSummary } from '../utils/narrative';
 import { formatDate } from '../utils/format';
+import { isComparable } from '../utils/comparable.js';
 
 // ─── Design tokens (shared visual language with PrintableReport) ─
 const TONE_COLOR = {
@@ -127,7 +128,7 @@ function CoverPage({ group, stats, config, memberCount, belowMin = false }) {
 
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${belowMin ? 2 : 4}, 1fr)`, gap: 10, marginBottom: 22 }}>
           {[
-            { label: '已填答人數', value: stats.respondents, suffix: ` / ${memberCount} 人` },
+            { label: '已填答人數', value: stats.completed ?? stats.respondents, suffix: ` / ${memberCount} 人` },
             // 完成人數不足門檻：不印任何平均（人太少，平均很容易推回個人）。
             ...(belowMin ? [] : [{ label: '平均總分', value: stats.avgTotal }, { label: '平均達成率', value: `${stats.avgPercent}%` }]),
             { label: '發佈狀態', value: group.publishedAt ? '已發佈' : '未發佈', bg: group.publishedAt ? '#276b42' : undefined, white: !!group.publishedAt },
@@ -400,7 +401,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 }
 
 // ─── 給管理者的一頁摘要（Sprint 24）─────────────────────────────
-function ExecutiveSummaryPage({ group, summary, date }) {
+function ExecutiveSummaryPage({ group, summary, date, stats }) {
   const s = summary;
   const box = { border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px' };
   const list = (items, tone) => items.map((d) => (
@@ -413,7 +414,7 @@ function ExecutiveSummaryPage({ group, summary, date }) {
       <PageMeta groupName={group.name} section="管理者摘要" date={date} />
       <SectionTitle sub="一頁看完：參與、整體狀態、優勢、優先發展、建議下一步">給管理者的一頁摘要</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
-        <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>參與率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.participation}%</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.respondents} / {s.memberCount} 人完成</div></div>
+        <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>參與率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.participation}%</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.respondents} / {s.memberCount} 人完成{stats?.excludedOldVersion > 0 ? `（平均不含改版前作答 ${stats.excludedOldVersion} 人）` : ''}</div></div>
         <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>平均達成率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.avgPercent}%</div><div style={{ fontSize: 10, color: '#56635e' }}>最新一次作答</div></div>
         <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>課前課後變化</div>
           {s.change ? (<><div style={{ fontSize: 20, fontWeight: 800, color: s.change.meanDelta >= 0 ? '#276b42' : '#b91c1c' }}>{s.change.meanDelta > 0 ? '+' : ''}{s.change.meanDelta} 分</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.change.n} 人配對，{s.change.improved} 人進步</div></>) : <div style={{ fontSize: 11, color: '#5f6d67', marginTop: 6 }}>尚無足夠的前後測配對資料</div>}
@@ -557,7 +558,8 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
       };
     })
     .sort((a, b) => b.total - a.total);
-  const results = latest.map((s) => s.result);
+  // 群體敘事與平均同一批人：改版前的題庫作答不混進來。
+  const results = latest.filter((s) => isComparable(s, stats)).map((s) => s.result);
   const memberCount = learnerCountOf(group) || rows.length;
   const summary = { ...buildExecutiveSummary({ stats, memberCount, prepost }), goals: goalSummary && !goalSummary.hidden ? goalSummary : null, coaching: coachingSummary?.sessions ? coachingSummary : null };
   const prePostChapter = buildPrePostChapter(prepost);
@@ -572,7 +574,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
     <InternalContext.Provider value={!isClient}>
     <div style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif' }}>
       <CoverPage group={group} stats={stats} config={config} memberCount={memberCount} belowMin={belowMin} />
-      {!belowMin && <ExecutiveSummaryPage group={group} summary={summary} date={date} />}
+      {!belowMin && <ExecutiveSummaryPage group={group} summary={summary} date={date} stats={stats} />}
       {!belowMin && <OverviewPage group={group} stats={stats} date={date} />}
       {!belowMin && prePostChapter && <PrePostPage group={group} chapter={prePostChapter} date={date} />}
       {!belowMin && results.length >= 2 && <NarrativePage group={group} results={results} config={config} date={date} />}

@@ -9,6 +9,7 @@ import CoachPulseSummary from './CoachPulseSummary';
 import { computePercentile } from '../utils/analytics';
 import { buildJourneyNarrative } from '../utils/narrative';
 import { formatDateShort } from '../utils/format';
+import { isComparable, benchmarkFor } from '../utils/comparable.js';
 
 /**
  * 報告＋評語合一的側邊抽屜。教練點一位成員就在同一個畫面看報告、看其他教練的
@@ -57,7 +58,7 @@ export default function MemberDrawer({
   const comments = member.submission.comments ?? [];
   const myComment = comments.find((c) => c.coachId === currentUserId) ?? null;
   const otherComments = comments.filter((c) => c.coachId !== currentUserId);
-  const percentile = groupBenchmark?.totals?.length >= 2
+  const percentile = benchmarkFor(member.submission.result, groupBenchmark)?.totals?.length >= 2
     ? computePercentile(member.total, groupBenchmark.totals)
     : null;
 
@@ -67,7 +68,7 @@ export default function MemberDrawer({
   };
 
   // 個人歷程：這位學員在本班的所有作答（新到舊）。只有一筆時不顯示趨勢區塊。
-  const history = member.history ?? [member.submission];
+  const history = (member.history ?? [member.submission]).filter((s) => isComparable(member.submission, s));
   const hasJourney = history.length > 1;
   const journeyNarrative = hasJourney ? buildJourneyNarrative(history) : '';
   const trendPoints = [...history].reverse().map((s) => ({

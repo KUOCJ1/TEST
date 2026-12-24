@@ -82,7 +82,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
 
       <dl className="grid grid-cols-2 gap-2" aria-label="班級關鍵數字">
         {[
-          ['已填答', `${stats.respondents}／${learnerCountOf(group) || rows.length} 人`],
+          ['已填答', `${stats.completed ?? stats.respondents}／${learnerCountOf(group) || rows.length} 人`],
           // 完成人數不足門檻（與 A4 版同一個 belowMin）：只給參與人數，不給任何平均或強弱構面。
           ...(belowMin ? [] : [
             ['平均總分', stats.respondents > 0 ? String(stats.avgTotal) : '—'],

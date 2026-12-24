@@ -1,3 +1,4 @@
+import { mainVersion } from '../lib/comparable.js';
 import { Router } from 'express';
 import { isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { MIN_GROUP } from '../lib/privacyThreshold.js';
@@ -82,7 +83,8 @@ export function createAssessmentsRouter({ db, requireAuth }) {
       const cur = latestMap.get(s.userId);
       if (!cur || new Date(s.createdAt) >= new Date(cur.createdAt)) latestMap.set(s.userId, s);
     }
-    const latest = [...latestMap.values()];
+    // 題庫改版後滿分不同，新舊版不能混在同一份常模裡（lib/comparable.js）。
+    const latest = mainVersion([...latestMap.values()]);
     const totals = latest.map((s) => s.result?.total ?? 0).sort((a, b) => a - b);
 
     const dimMap = new Map();
@@ -105,7 +107,7 @@ export function createAssessmentsRouter({ db, requireAuth }) {
     // 樣本少於門檻：不給總分分布與構面平均（人太少時，常模幾乎就是某一兩個人的分數）。
     const data = count < MIN_GROUP
       ? { assessmentId, count: 0, avgTotal: 0, totals: [], dimensionAverages: [] }
-      : { assessmentId, count, avgTotal, totals, dimensionAverages };
+      : { assessmentId, count, avgTotal, totals, dimensionAverages, maxScore: latest[0]?.result?.maxScore ?? null, itemVersion: latest.find((s) => s.result?.itemVersion)?.result.itemVersion ?? null };
     benchmarkCache.set(assessmentId, { submissionCount, data });
     res.json(data);
   });

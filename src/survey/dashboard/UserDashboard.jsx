@@ -18,6 +18,7 @@ import InfoTip from '../components/InfoTip';
 import LoadingState from '../components/LoadingState';
 import { badgeBg, dimTextStyle } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
+import { isComparable, benchmarkFor, oldVersionNote } from '../utils/comparable.js';
 
 export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey, onResultLoad }) {
   const navigate = useNavigate();
@@ -134,7 +135,10 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
   const activeId = selectedId ?? assessmentIds[0];
   const filtered = subs.filter((s) => (s.assessmentId ?? 'ai-competency') === activeId);
   const latest = filtered[0];
-  const oldest = filtered[filtered.length - 1];
+  // 題庫改版前的舊作答仍列在歷史裡，但不和新版的分數相減或畫在同一條趨勢線上。
+  const sameVersion = filtered.filter((s) => isComparable(latest, s));
+  const oldVersionCount = filtered.length - sameVersion.length;
+  const oldest = sameVersion[sameVersion.length - 1];
   const myGroupForActive = myGroups.find((g) => g.assessmentId === activeId);
 
   const activeConfig = getAssessment(activeId);
@@ -146,7 +150,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
   const profileMode = !!activeConfig?.PROFILE_MODE;
 
   // 全站常模：伺服器在樣本不足 3 人時已回空的；這裡再擋一次，舊快取或舊伺服器也不會印出百分位。
-  const benchmarkForActive = benchmark?.assessmentId === activeId ? benchmarkIfEnough(benchmark) : null;
+  const benchmarkForActive = benchmark?.assessmentId === activeId ? benchmarkFor(latest.result, benchmarkIfEnough(benchmark)) : null;
   const percentile = benchmarkForActive
     ? computePercentile(latest.result.total, benchmarkForActive.totals)
     : null;
@@ -158,12 +162,12 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
     if (ok) setTimeout(() => setCopied(false), 2500);
   };
 
-  const trendPoints = [...filtered].reverse().map((s) => ({
+  const trendPoints = [...sameVersion].reverse().map((s) => ({
     label: formatDateShort(s.createdAt),
     value: s.result.total,
   }));
 
-  const hasTrend = filtered.length > 1;
+  const hasTrend = sameVersion.length > 1;
   const dimProgress = hasTrend
     ? latest.result.dimensions.map((d) => {
         const firstDim = oldest.result.dimensions.find((fd) => fd.id === d.id);
@@ -174,8 +178,8 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
 
   // 課前 / 課後追蹤：優先採用明確標記的期別，否則退回「最早 vs 最新」。
   // filtered 為新到舊排序，故由尾端往前找最早的課前作答。
-  const preSub = [...filtered].reverse().find((s) => s.phase === 'pre') ?? oldest;
-  const postSub = filtered.find((s) => s.phase === 'post') ?? (hasTrend ? latest : null);
+  const preSub = [...sameVersion].reverse().find((s) => s.phase === 'pre') ?? oldest;
+  const postSub = sameVersion.find((s) => s.phase === 'post') ?? (hasTrend ? latest : null);
   const hasGain = preSub && postSub && preSub.id !== postSub.id;
   const labelledPhase = filtered.some((s) => s.phase === 'pre' || s.phase === 'post');
   const gain = hasGain
@@ -191,7 +195,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
     : null;
   const topGain = gain?.dims?.[0] ?? null;
 
-  const journeyNarrative = buildJourneyNarrative(filtered, profileMode);
+  const journeyNarrative = buildJourneyNarrative(sameVersion, profileMode);
 
   // 歷史紀錄可點開：預設看最新一筆，但點時間軸上任一節點就改看那一筆（S-03）。
   const viewingSub = viewingSubId ? filtered.find((s) => s.id === viewingSubId) : null;
@@ -280,6 +284,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
           <CoachCommentPanel comments={latest.comments} assessmentId={activeId} />
           <GroupCommentPanel group={myGroupForActive} />
 
+          {oldVersionCount > 0 && <p className="mt-4 text-sm text-slate-500">{oldVersionNote(oldVersionCount, '次')}</p>}
           <JourneyTimeline
             narrative={journeyNarrative}
             submissions={filtered}

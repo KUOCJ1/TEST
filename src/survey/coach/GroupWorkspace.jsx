@@ -23,6 +23,7 @@ import CohortCompare from './CohortCompare';
 import { useToast } from '../components/useToast';
 import { useConfirm } from '../components/useConfirm';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
+import { isComparable } from '../utils/comparable.js';
 
 // 教練後台「班級管理」主頁。這支元件原本超過 900 行，把「班別列表 + 建立班別」
 // （GroupListPanel）、「總覽」分頁內容（GroupOverviewSection）、「成員與設定」
@@ -251,7 +252,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
 
   const groupBenchmark = useMemo(() => {
     if (!groupStats) return null;
-    return { ...groupStats, totals: memberRows.map((r) => r.total), count: groupStats.respondents };
+    return { ...groupStats, totals: memberRows.filter((r) => isComparable(r.submission, groupStats)).map((r) => r.total), count: groupStats.respondents };
   }, [groupStats, memberRows]);
   // 放進個人報告（單份與批次）的全班常模：完成不足 3 人就不放（百分位與班級平均會洩漏同班同學的分數）。
   const reportBenchmark = benchmarkIfEnough(groupBenchmark);

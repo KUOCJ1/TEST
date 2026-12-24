@@ -1,6 +1,7 @@
 import { DIMENSIONS } from '../data/questions';
 import { LEVELS } from '../data/levels';
 import { isSelf } from './ownSubmissions.js';
+import { isComparable, mainVersion } from './comparable.js';
 
 /** 每位使用者只保留最新一筆作答（代表其目前能力落點）。 */
 export function latestPerUser(submissions) {
@@ -35,7 +36,8 @@ export function computePercentile(value, population) {
 export function aggregateStats(submissions, config) {
   const dimensions = config?.DIMENSIONS ?? DIMENSIONS;
   const levels = config?.LEVELS ?? LEVELS;
-  const latest = latestPerUser(submissions);
+  // 題庫改版前後的分數不能平均：只算人數最多的那一版，其餘人數放在 excludedOldVersion 讓畫面說明。
+  const { main: latest, excluded: excludedOldVersion } = mainVersion(latestPerUser(submissions));
   const respondents = latest.length;
 
   const dimensionAverages = dimensions.map((d) => {
@@ -63,6 +65,10 @@ export function aggregateStats(submissions, config) {
     avgPercent: respondents ? Math.round(avg(latest.map((s) => s.result.percent))) : 0,
     dimensionAverages,
     levelDistribution,
+    excludedOldVersion,
+    completed: respondents + excludedOldVersion, // 完成人數（含舊版題庫）；進度與參與率用這個，平均用 respondents
+    maxScore: latest[0]?.result?.maxScore ?? null,
+    itemVersion: latest.find((s) => s.result?.itemVersion)?.result.itemVersion ?? null,
   };
 }
 
@@ -94,7 +100,8 @@ export function computeGroupGain(submissions, config) {
     if (!existing || new Date(s.createdAt) >= new Date(existing.createdAt)) entry[phase] = s;
     byUser.set(s.userId, entry);
   }
-  const paired = [...byUser.values()].filter((e) => e.pre && e.post);
+  // 課前、課後是不同版題庫的人不能相減。
+  const paired = [...byUser.values()].filter((e) => e.pre && e.post && isComparable(e.pre, e.post));
   if (paired.length === 0) return null;
 
   if (config.PROFILE_MODE) {

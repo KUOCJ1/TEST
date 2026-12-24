@@ -1,5 +1,6 @@
 // 班級的「前測分布」與「前後測比較」分析（教練後台總覽）。純函式，不打 API，方便單元測試。
 import { isSelf } from './ownSubmissions.js';
+import { isComparable, mainVersion } from './comparable.js';
 //
 // 名詞：
 // - 前測／後測：每人各取「最新一筆」自評（phase 為 null 的舊資料視為前測，與 ProgressPanel 一致）。
@@ -105,8 +106,14 @@ function phaseSummary(config, subs) {
  */
 export function buildPrePost(submissions, config, members = []) {
   if (!supportsPrePost(config)) return null;
-  const preMap = latestByPhase(submissions, 'pre');
-  const postMap = latestByPhase(submissions, 'post');
+  // 題庫改版前後的分數不能放在一起：全部以人數最多的那一版為準。
+  const allPre = latestByPhase(submissions, 'pre');
+  const allPost = latestByPhase(submissions, 'post');
+  const { main } = mainVersion([...allPre.values(), ...allPost.values()]);
+  const sameVersion = (map) => new Map([...map].filter(([, s]) => main.length > 0 && isComparable(main[0], s)));
+  const preMap = sameVersion(allPre);
+  const postMap = sameVersion(allPost);
+  const excludedOldVersion = allPre.size + allPost.size - preMap.size - postMap.size;
   if (preMap.size === 0 && postMap.size === 0) return null;
   const nameOf = (id) => members.find((m) => m.id === id)?.name ?? [...preMap.values(), ...postMap.values()].find((s) => s.userId === id)?.userName ?? '（已移除）';
   const emailOf = (id) => members.find((m) => m.id === id)?.email ?? '';
@@ -181,6 +188,7 @@ export function buildPrePost(submissions, config, members = []) {
     pre,
     post,
     paired,
+    excludedOldVersion,
     unpaired: {
       preOnly: [...preMap.keys()].filter((id) => !postMap.has(id)).length,
       postOnly: [...postMap.keys()].filter((id) => !preMap.has(id)).length,
