@@ -4,13 +4,13 @@ import { ChevronRight } from 'lucide-react';
 import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
 import { toDateInputValue } from '../utils/format';
-import { STATUS } from './engagementText';
+import { GROUP_BY, STATUS } from './engagementText';
 
 const inDays = (n) => toDateInputValue(new Date(Date.now() + n * 86400000));
 
 function CreateForm({ surveys, coaches, onCancel }) {
   const navigate = useNavigate();
-  const [f, setF] = useState({ previousId: '', orgName: '', title: '', startDate: inDays(0), endDate: inDays(14), coachId: '' });
+  const [f, setF] = useState({ previousId: '', orgName: '', title: '', startDate: inDays(0), endDate: inDays(14), coachId: '', groupBy: 'unit' });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const previous = surveys.filter((s) => s.status === 'closed');
@@ -21,11 +21,14 @@ function CreateForm({ surveys, coaches, onCancel }) {
   const label = 'block text-sm font-medium text-slate-700';
   return (
     <form onSubmit={submit} className="card mb-6 grid gap-4 sm:grid-cols-2" aria-label="建立調查">
-      {previous.length > 0 && <label className={`${label} sm:col-span-2`}>這是哪一場的複測？<select className="input mt-1" value={f.previousId} onChange={(e) => { const p = previous.find((s) => s.id === e.target.value); setF((x) => ({ ...x, previousId: e.target.value, orgName: p?.orgName ?? x.orgName, coachId: p?.coachId ?? x.coachId })); }}><option value="">不是複測</option>{previous.map((s) => <option key={s.id} value={s.id}>{s.orgName}．{s.title}</option>)}</select><span className="mt-1 block text-xs text-slate-500">複測會沿用上一場的題目，截止後自動比較。</span></label>}
+      {previous.length > 0 && <label className={`${label} sm:col-span-2`}>這是哪一場的複測？<select className="input mt-1" value={f.previousId} onChange={(e) => { const p = previous.find((s) => s.id === e.target.value); setF((x) => ({ ...x, previousId: e.target.value, orgName: p?.orgName ?? x.orgName, coachId: p?.coachId ?? x.coachId, groupBy: p?.groupBy ?? x.groupBy })); }}><option value="">不是複測</option>{previous.map((s) => <option key={s.id} value={s.id}>{s.orgName}．{s.title}</option>)}</select><span className="mt-1 block text-xs text-slate-500">複測會沿用上一場的題目與分法，截止後自動比較。</span></label>}
       <label className={label}>組織名稱<input className="input mt-1" required maxLength={60} value={f.orgName} onChange={set('orgName')} /></label>
       <label className={label}>場次名稱<input className="input mt-1" required maxLength={60} placeholder="例如：2027 上半年" value={f.title} onChange={set('title')} /></label>
       <label className={label}>開始日<input type="date" className="input mt-1" required value={f.startDate} onChange={set('startDate')} /></label>
       <label className={label}>截止日<input type="date" className="input mt-1" required value={f.endDate} onChange={set('endDate')} /></label>
+      <fieldset className="sm:col-span-2" disabled={Boolean(f.previousId)}><legend className={label}>結果怎麼分</legend>
+        <div className="mt-1 flex flex-wrap gap-x-6">{Object.entries(GROUP_BY).map(([k, name]) => <label key={k} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-800"><input type="radio" name="groupBy" value={k} checked={f.groupBy === k} onChange={set('groupBy')} />{name}</label>)}</div>
+        <p className="text-xs text-slate-500">只能選一種，發出後不能改。兩種都看，就可能用相減推出單一個人的答案。</p></fieldset>
       {coaches && <label className={label}>指派教練（選填）<select className="input mt-1" value={f.coachId} onChange={set('coachId')}><option value="">不指派，由管理員處理</option>{coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2">{error}</p>}
       <div className="flex gap-3 sm:col-span-2"><button type="submit" className="btn-primary" disabled={busy}>{busy ? '建立中…' : '建立'}</button><button type="button" className="btn-ghost" onClick={onCancel}>取消</button></div>
@@ -57,13 +60,14 @@ export default function EngagementPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div><h2 className="text-2xl font-bold text-slate-900">敬業度調查</h2><p className="mt-1 text-sm text-slate-600">員工匿名填答，依單位與層級看合計。少於 5 人一律不顯示。</p></div>
+        <div><h2 className="text-2xl font-bold text-slate-900">敬業度調查</h2><p className="mt-1 text-sm text-slate-600">員工匿名填答，依單位或層級看合計。少於 5 人一律不顯示。</p></div>
         {!creating && <button type="button" className="btn-primary" onClick={() => setCreating(true)}>建立調查</button>}
       </header>
+      {data.isAdmin && data.surveys.some((s) => s.status === 'pending') && <p role="status" className="mb-5 rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">有 {data.surveys.filter((s) => s.status === 'pending').length} 場的名單等您核准：{data.surveys.filter((s) => s.status === 'pending').map((s) => `${s.orgName}「${s.title}」`).join('、')}</p>}
       {creating && <CreateForm surveys={data.surveys} coaches={data.coaches} onCancel={() => setCreating(false)} />}
       {data.surveys.length === 0 ? <div className="card text-sm text-slate-600">{data.bank.approved ? '還沒有調查，請按「建立調查」。' : `還沒有調查。可以先建立場次與名單，${data.isAdmin ? '您' : '管理員'}核可題庫後才能發出。`}</div> : (
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="調查場次">{data.surveys.map((s) => (
-          <li key={s.id}><Link to={`/engagement/${s.id}`} className="card flex h-full items-center justify-between gap-3"><span className="min-w-0"><span className="block text-sm text-slate-600">{s.orgName}</span><span className="block font-semibold text-slate-900">{s.title}</span><span className="mt-1 block text-sm text-slate-600">{STATUS[s.status]}．{s.startDate} 至 {s.endDate}</span>{s.coachName && <span className="block text-sm text-slate-600">教練：{s.coachName}</span>}{s.previousTitle && <span className="block text-sm text-slate-600">複測，對照「{s.previousTitle}」</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul>)}
+          <li key={s.id}><Link to={`/engagement/${s.id}`} className="card flex h-full items-center justify-between gap-3"><span className="min-w-0"><span className="block text-sm text-slate-600">{s.orgName}</span><span className="block font-semibold text-slate-900">{s.title}</span><span className="mt-1 block text-sm text-slate-600">{STATUS[s.status]}．{GROUP_BY[s.groupBy]}．{s.startDate} 至 {s.endDate}</span>{s.coachName && <span className="block text-sm text-slate-600">教練：{s.coachName}</span>}{s.previousTitle && <span className="block text-sm text-slate-600">複測，對照「{s.previousTitle}」</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul>)}
       <BankCard bank={data.bank} isAdmin={data.isAdmin} onApproved={(bank) => setData((d) => ({ ...d, bank }))} />
     </main>);
 }

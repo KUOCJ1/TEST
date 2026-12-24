@@ -1,8 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { itemFromGoal } from '../survey/team/planText';
+import { resetFeatures } from '../survey/hooks/useFeatures';
+import AddToPlanButton from '../survey/team/AddToPlanButton';
+import MyPlanPage from '../survey/team/MyPlanPage';
+import { ConfirmProvider } from '../survey/components/ConfirmDialog';
+import { ToastProvider } from '../survey/components/Toast';
 import ManagerPlanSection from '../survey/team/ManagerPlanSection';
 import PlanPrintable from '../survey/team/PlanPrintable';
+
+const api = vi.hoisted(() => ({ features: vi.fn(), myPlans: vi.fn(), myGoals: vi.fn(), savePlanDraft: vi.fn() }));
+vi.mock('../survey/api/client', () => ({ api }));
+vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => ({ user: { name: '林學員' } }) }));
 
 const item = { id: 'i', goal: '目標一', metric: '指標一', support: '', dueDate: '2027-01-31', dimensionId: 'd', dimensionName: '構面一', baseline: 37, actions: [{ id: 'a', text: '行動一', doneAt: null }] };
 const plan = (o = {}) => ({ id: 'p', status: 'submitted', rev: 3, content: { startDate: '2026-12-24', endDate: '2027-06-24', items: [item] }, versions: [], notes: [{ id: 'n', text: '追蹤內容' }], ...o });
@@ -27,5 +37,25 @@ describe('個人發展計畫', () => {
     render(<PlanPrintable plan={plan({ status: 'confirmed', confirmedAt: '2026-12-25' })} name="林學員" groupName="一班" managerName="王主管" onClose={() => {}} />);
     expect(document.title).toMatch(/^一班_發展計畫_林學員_\d{8}$/);
     const t = document.getElementById('report-portal').textContent; expect(t).toContain('目標一'); expect(t).not.toMatch(/37|分數|追蹤內容/);
+  });
+});
+
+describe('結果頁「加入發展計畫」', () => {
+  const eligible = { groupId: 'g1', groupName: '一班', managerName: '王主管', assessmentId: 'ai-competency' };
+  const data = (o = {}) => ({ eligible: [eligible], plans: [], defaults: { startDate: '2026-12-24', endDate: '2027-06-24' }, ...o });
+  const mount = () => render(<ToastProvider><ConfirmProvider><MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<AddToPlanButton assessmentId="ai-competency" dimension={{ id: 'd9', name: '弱構面' }} />} /><Route path="/my-plan" element={<MyPlanPage />} /></Routes></MemoryRouter></ConfirmProvider></ToastProvider>);
+  beforeEach(() => { resetFeatures(); vi.clearAllMocks(); api.features.mockResolvedValue({ manager: true }); api.myGoals.mockResolvedValue([]); });
+  it('沒有主管、開關關閉都不出現', async () => {
+    api.myPlans.mockResolvedValue(data({ eligible: [] })); const { unmount } = mount(); await waitFor(() => expect(api.myPlans).toHaveBeenCalled()); expect(screen.queryByRole('link')).toBeNull(); unmount();
+    resetFeatures(); vi.clearAllMocks(); api.features.mockResolvedValue({ manager: false }); mount(); await waitFor(() => expect(api.features).toHaveBeenCalled()); expect(screen.queryByRole('link')).toBeNull(); expect(api.myPlans).not.toHaveBeenCalled();
+  });
+  it('有主管：打開計畫並帶入構面，還沒存檔、不會自動送出', async () => {
+    api.myPlans.mockResolvedValue(data()); mount(); fireEvent.click(await screen.findByRole('link', { name: '把「弱構面」加入發展計畫' }));
+    expect(await screen.findByLabelText('對應構面（選填）')).toHaveValue('d9'); expect(screen.getByText('有尚未儲存的變更')).toBeInTheDocument(); expect(api.savePlanDraft).not.toHaveBeenCalled();
+  });
+  it('已有內容：加在後面；滿 3 項會說明，不動原內容', async () => {
+    const c = (n) => ({ startDate: '2026-12-24', endDate: '2027-06-24', items: Array.from({ length: n }, (_, i) => ({ ...item, id: `i${i}` })) });
+    api.myPlans.mockResolvedValue(data({ plans: [{ ...plan({ status: 'confirmed', content: c(1), confirmedAt: '2026-12-25' }), groupId: 'g1' }] })); const { unmount } = mount(); fireEvent.click(await screen.findByRole('link', { name: /加入發展計畫/ })); expect(await screen.findAllByLabelText('對應構面（選填）')).toHaveLength(2); unmount();
+    api.myPlans.mockResolvedValue(data({ plans: [{ ...plan({ status: 'confirmed', content: c(3), confirmedAt: '2026-12-25' }), groupId: 'g1' }] })); mount(); fireEvent.click(await screen.findByRole('link', { name: /加入發展計畫/ })); expect(await screen.findByText(/計畫已經有 3 項/)).toBeInTheDocument(); expect(screen.queryByLabelText('對應構面（選填）')).toBeNull();
   });
 });

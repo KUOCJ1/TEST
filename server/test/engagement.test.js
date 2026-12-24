@@ -27,7 +27,7 @@ async function setup() {
   const approve = () => ad.post(`${U}/bank/approve`).send({ version: currentBank().version }).expect(200);
   /** 發出並取得每位受邀者的連結（攔截寄信）。 */
   const launch = async (id, rows) => {
-    await ad.put(`${U}/${id}/roster`).send({ rows }).expect(200); await ad.post(`${U}/${id}/launch`).expect(200);
+    await ad.put(`${U}/${id}/roster`).send({ rows }).expect(200); await ad.post(`${U}/${id}/launch`).send({ rosterRev: 1 }).expect(200);
     const links = new Map(); const s = db.data.engagementSurveys.find((x) => x.id === id);
     while ((await sendBatch(db, s, { send: async (m) => { links.set(m.to, m.text.match(/\/engage#(\S+)/)[1]); return { ok: true }; } })).remaining);
     return links;
@@ -100,13 +100,13 @@ describe('匿名施測', () => {
   });
 
   test('寄信失敗會留到下次重寄，不留下無主的連結', async () => {
-    const { db, ad, create, approve } = await setup(); await approve(); const s = await create(); await ad.put(`${U}/${s.id}/roster`).send({ rows: people(6, '營運') }); await ad.post(`${U}/${s.id}/launch`).expect(200);
+    const { db, ad, create, approve } = await setup(); await approve(); const s = await create(); await ad.put(`${U}/${s.id}/roster`).send({ rows: people(6, '營運') }); await ad.post(`${U}/${s.id}/launch`).send({ rosterRev: 1 }).expect(200);
     const sv = db.data.engagementSurveys[0]; let r = await sendBatch(db, sv, { send: async () => ({ ok: false }) }); assert.deepEqual([r.sent, r.failed, r.remaining, db.data.engagementTokens.length], [0, 6, 6, 0]);
     r = await sendBatch(db, sv, { send: async () => ({ ok: true }) }); assert.deepEqual([r.sent, r.remaining, db.data.engagementTokens.length], [6, 0, 6]);
   });
 
   test('沒有 Email 的人：匿名連結只給一次，不對應姓名', async () => {
-    const { ad, create, approve } = await setup(); await approve(); const s = await create(); await ad.put(`${U}/${s.id}/roster`).send({ rows: people(6, '廠務').map((p) => ({ ...p, email: '' })) }).expect(200); await ad.post(`${U}/${s.id}/launch`).expect(200);
+    const { ad, create, approve } = await setup(); await approve(); const s = await create(); await ad.put(`${U}/${s.id}/roster`).send({ rows: people(6, '廠務').map((p) => ({ ...p, email: '' })) }).expect(200); await ad.post(`${U}/${s.id}/launch`).send({ rosterRev: 1 }).expect(200);
     const r = await ad.post(`${U}/${s.id}/paper-links`).expect(200); assert.equal(r.body.links.length, 6); assert.ok(!JSON.stringify(r.body).includes('員工')); await ad.post(`${U}/${s.id}/paper-links`).expect(409);
   });
 });
@@ -134,7 +134,7 @@ describe('權限與開關', () => {
   test('別的教練、一般使用者 404；未登入 401；教練不能建立、刪除、改指派；開關關閉全部 404', async () => {
     const { app, ad, coach, coach2, user, login, create, launch, approve, answer } = await setup(); await approve(); const s = await create(); const [code] = [...(await launch(s.id, people(6, '營運'))).values()];
     const c = await login(coach); const others = [await login(coach2), await login(user)];
-    const calls = [['get', ''], ['patch', ''], ['put', '/roster'], ['post', '/launch'], ['post', '/send'], ['post', '/paper-links'], ['post', '/close'], ['get', '/report'], ['get', '/comments'], ['get', '/invitees/x/export'], ['delete', '/invitees/x'], ['post', '/notes'], ['post', '/actions'], ['delete', '']];
+    const calls = [['get', ''], ['patch', ''], ['put', '/roster'], ['post', '/launch'], ['post', '/return'], ['post', '/send'], ['post', '/paper-links'], ['post', '/close'], ['get', '/report'], ['get', '/comments'], ['get', '/invitees/x/export'], ['delete', '/invitees/x'], ['post', '/notes'], ['post', '/actions'], ['delete', '']];
     for (const o of others) { for (const [m, p] of calls) assert.ok([403, 404].includes((await o[m](`${U}/${s.id}${p}`).send({})).status), `${m} ${p}`); }
     assert.deepEqual((await others[0].get(U).expect(200)).body.surveys, []); await others[1].get(U).expect(403); await request(app).get(U).expect(401);
     assert.equal((await c.get(U).expect(200)).body.surveys.length, 1); await c.delete(`${U}/${s.id}`).expect(403);
@@ -144,7 +144,7 @@ describe('權限與開關', () => {
   test('教練可以自己建立：只能由自己負責，不能指派別人、不能接別人的場次；一般使用者不行', async () => {
     const { db, coach, coach2, user, login, create, approve, launch } = await setup(); await approve(); const other = await create({ coachId: coach2.id }); await launch(other.id, people(6, '營運'));
     const c = await login(coach); const body = { orgName: '示範公司', title: '教練場', startDate: day(0), endDate: day(7) };
-    const s = (await c.post(U).send({ ...body, coachId: coach2.id }).expect(201)).body.survey; assert.equal(s.coachId, coach.id); await c.put(`${U}/${s.id}/roster`).send({ rows: people(6, '業務') }).expect(200); await c.post(`${U}/${s.id}/launch`).expect(200);
+    const s = (await c.post(U).send({ ...body, coachId: coach2.id }).expect(201)).body.survey; assert.equal(s.coachId, coach.id); await c.put(`${U}/${s.id}/roster`).send({ rows: people(6, '業務') }).expect(200); assert.equal((await c.post(`${U}/${s.id}/launch`).expect(200)).body.survey.status, 'pending');
     await c.post(U).send({ ...body, previousId: other.id }).expect(400); await (await login(user)).post(U).send(body).expect(403); await (await login(coach2)).get(`${U}/${s.id}`).expect(404);
     await c.get(`${U}/${s.id}/comments`).expect(409); assert.ok(!('coaches' in (await c.get(U)).body)); assert.equal(db.data.engagementSurveys.length, 2);
   });
@@ -176,13 +176,14 @@ describe('資料期限與個資請求', () => {
 
 describe('截止收斂與自審', () => {
   test('截止後資料庫沒有少於 5 人的次數；名為「其他」的層級不會被混進遮蔽的人；總數不變', async () => {
-    const x = await setup(); await x.approve(); const s = await x.create();
-    const links = [...(await x.launch(s.id, [...people(8, '營運', '', '其他'), ...people(8, '業務', '', '主管'), ...people(12, '廠務', '', '同仁')]))]; const count = {};
-    for (const [mail, c] of links) { const d = x.db.data.engagementInvitees.find((i) => i.email === mail).dept; count[d] = (count[d] ?? 0) + 1; if (count[d] <= { 營運: 6, 業務: 3, 廠務: 12 }[d]) await x.answer(c, d === '業務' ? 1 : 4, { O2: d === '業務' ? 'few' : '' }).expect(200); }
-    const r = (await x.ad.post(`${U}/${s.id}/close`).expect(200)) && (await x.ad.get(`${U}/${s.id}/report`).expect(200)).body.report;
-    assert.ok(x.db.data.engagementTallies.every((t) => t.n >= 5)); assert.equal(x.db.data.engagementComments.length, 0); assert.equal(r.total.n, 21);
-    assert.deepEqual(r.levels.filter((l) => l.visible).map((l) => l.name), ['同仁']); assert.ok(!JSON.stringify(r).includes('__rest__'));
-    assert.deepEqual(r.units.filter((u) => u.visible && u.depth).map((u) => u.name), ['廠務']);
+    for (const [groupBy, want] of [['unit', '廠務'], ['level', '同仁']]) {
+      const x = await setup(); await x.approve(); const s = await x.create({ groupBy });
+      const links = [...(await x.launch(s.id, [...people(8, '營運', '', '其他'), ...people(8, '業務', '', '主管'), ...people(12, '廠務', '', '同仁')]))]; const count = {};
+      for (const [mail, c] of links) { const d = x.db.data.engagementInvitees.find((i) => i.email === mail).dept; count[d] = (count[d] ?? 0) + 1; if (count[d] <= { 營運: 6, 業務: 3, 廠務: 12 }[d]) await x.answer(c, d === '業務' ? 1 : 4, { O2: d === '業務' ? 'few' : '' }).expect(200); }
+      const r = (await x.ad.post(`${U}/${s.id}/close`).expect(200)) && (await x.ad.get(`${U}/${s.id}/report`).expect(200)).body.report;
+      assert.ok(x.db.data.engagementTallies.every((t) => t.n >= 5)); assert.equal(x.db.data.engagementComments.length, 0); assert.equal(r.total.n, 21);
+      assert.deepEqual(r.units.filter((u) => u.visible && u.depth).map((u) => u.name), [want]); assert.ok(!JSON.stringify(r).includes('__rest__'));
+    }
   });
   test('場次刪除後才搬回來的邀請，定期清理會清掉', async () => {
     const x = await setup(); const s = await x.create(); await x.ad.put(`${U}/${s.id}/roster`).send({ rows: [...people(5, '營運'), { name: '員', email: x.user.email }] }).expect(200);
@@ -213,4 +214,59 @@ describe('S6b 焦點團體、行動方案、複測', () => {
   test('報表函式不回傳被遮單位的任何數字', async () => {
     const x = await setup(); await x.approve(); const s = await run(x, [3, 5], {}, [6, 4]); const r = JSON.stringify(buildReport(x.db, x.db.data.engagementSurveys.find((q) => q.id === s.id)).units.filter((u) => !u.visible)); assert.ok(!/"n"|avg|positive/.test(r)); assert.equal(typeof submitAnswer, 'function');
   });
+});
+
+describe('F1 單位與層級只能擇一（相減反推）', () => {
+  // 營運部 5 位專員＋1 位主管；專員只在營運部，主管層級還有別部門的人。
+  const roster = [...people(5, '營運', '', '專員', 'spec'), ...people(1, '營運', '', '主管', 'boss'), ...people(6, '業務', '', '主管', 'sales')];
+  const run = async (o) => { const x = await setup(); await x.approve(); const s = await x.create(o); for (const [mail, c] of await x.launch(s.id, roster)) await x.answer(c, mail.startsWith('boss') ? 1 : 5).expect(200); await x.ad.post(`${U}/${s.id}/close`).expect(200); return { ...x, s, r: (await x.ad.get(`${U}/${s.id}/report`).expect(200)).body.report }; };
+  test('分單位：報表、資料庫都沒有層級', async () => {
+    const { db, s, r } = await run({ groupBy: 'unit' }); assert.equal(s.groupBy, 'unit'); assert.equal(r.groupBy, 'unit');
+    assert.deepEqual(r.units.map((u) => [u.name, u.n]), [['示範公司', 12], ['營運', 6], ['業務', 6]]); assert.ok(!('levels' in r)); assert.ok(!/專員|主管/.test(JSON.stringify(r.units)));
+    assert.ok(!/專員|主管/.test(JSON.stringify([db.data.engagementTallies, db.data.engagementSurveys.map((q) => q.groups)]))); assert.ok(db.data.engagementTallies.every((t) => t.kind === 'unit'));
+  });
+  test('分層級：報表、資料庫都沒有單位', async () => {
+    const { db, r } = await run({ groupBy: 'level' }); assert.deepEqual(r.units.map((u) => [u.name, u.n]).sort(), [['主管', 7], ['專員', 5], ['示範公司', 12]].sort());
+    assert.ok(!/營運|業務/.test(JSON.stringify([r.units, db.data.engagementTallies, db.data.engagementSurveys.map((q) => q.groups)])));
+  });
+  test('任何兩個看得到的組互減，不會剩 1–4 人', async () => {
+    for (const groupBy of ['unit', 'level']) { const { r } = await run({ groupBy }); const v = r.units.filter((u) => u.visible); for (const a of v) for (const b of v) { const nested = b.parentId === a.id; if (nested) assert.ok(a.n - b.n === 0 || a.n - b.n >= 5); } }
+  });
+  test('發出前可以改、發出後不行；不合法的值不收；複測沿用上一場', async () => {
+    const x = await setup(); await x.approve(); const s = await x.create(); assert.equal(s.groupBy, 'unit'); await x.ad.post(U).send({ orgName: 'x', title: 'y', startDate: day(0), endDate: day(3), groupBy: 'both' }).expect(400);
+    await x.ad.patch(`${U}/${s.id}`).send({ groupBy: 'zz' }).expect(400); assert.equal((await x.ad.patch(`${U}/${s.id}`).send({ groupBy: 'level' }).expect(200)).body.survey.groupBy, 'level');
+    for (const c of (await x.launch(s.id, roster)).values()) await x.answer(c, 3); await x.ad.patch(`${U}/${s.id}`).send({ groupBy: 'unit' }).expect(409); await x.ad.post(`${U}/${s.id}/close`).expect(200); await x.ad.patch(`${U}/${s.id}`).send({ groupBy: 'unit' }).expect(409);
+    const s2 = await x.create({ title: '複測', previousId: s.id, groupBy: 'unit' }); assert.equal(s2.groupBy, 'level'); await x.ad.patch(`${U}/${s2.id}`).send({ groupBy: 'unit' }).expect(409);
+    await x.ad.post(`${U}/${s.id}/actions`).send({ unitId: '專員', target: 'engage', action: 'x', ownerRole: '主管', dueDate: day(30) }).expect(201);
+    for (const c of (await x.launch(s2.id, roster)).values()) await x.answer(c, 5); await x.ad.post(`${U}/${s2.id}/close`).expect(200);
+    const cmp = (await x.ad.get(`${U}/${s2.id}/report`)).body.report.compare; assert.deepEqual(cmp.units.map((u) => u.id).sort(), ['root', '專員', '主管'].sort()); assert.equal((await x.ad.get(`${U}/${s.id}`)).body.actions[0].outcome.result, 'better');
+  });
+  test('既有場次兩種都存了：只顯示分單位', async () => {
+    const x = await run({ groupBy: 'unit' }); const sv = x.db.data.engagementSurveys[0]; delete sv.groupBy; sv.groups.levels = [{ id: '專員', name: '專員', invited: 5 }, { id: '主管', name: '主管', invited: 7 }];
+    const root = x.db.data.engagementTallies[0]; x.db.data.engagementTallies.push({ ...root, id: 'l1', kind: 'level', groupId: '專員', n: 5 }, { ...root, id: 'l2', kind: 'level', groupId: '主管', n: 7 });
+    const r = (await x.ad.get(`${U}/${x.s.id}/report`).expect(200)).body.report; assert.equal(r.total.n, 12); assert.ok(!/專員|主管/.test(JSON.stringify(r.units)) && !('levels' in r)); assert.ok(!(await x.ad.get(`${U}/${x.s.id}`)).body.units.some((u) => u.name === '專員'));
+  });
+});
+
+describe('F2 教練的名單要管理員核准', () => {
+  const rows = [...people(1, '營運'), ...['a', 'b', 'c', 'd'].map((n) => ({ name: n, email: `${n}@Free.example`, dept: '營運' })), { name: '無', dept: '營運' }];
+  const start = async () => { const x = await setup(); await x.approve(); const c = await x.login(x.coach); const s = (await c.post(U).send({ orgName: '示範公司', title: '教練場', startDate: day(0), endDate: day(7) }).expect(201)).body.survey; await c.put(`${U}/${s.id}/roster`).send({ rows }).expect(200); return { ...x, c, s, L: `${U}/${s.id}` }; };
+  test('核准前不能寄信、產生連結；教練不能自己核准；管理員看得到人數、網域、無 Email 人數', async () => {
+    const { db, ad, c, L } = await start(); await c.post(`${L}/launch`).send({ rosterRev: 1 }).expect(200); await c.post(`${L}/launch`).send({ rosterRev: 1 }).expect(409);
+    await c.post(`${L}/send`).expect(409); await c.post(`${L}/paper-links`).expect(409); assert.equal(db.data.engagementTokens?.length ?? 0, 0); assert.ok(!db.data.engagementSurveys[0].launchedAt);
+    const d = (await ad.get(L).expect(200)).body; assert.equal(d.survey.status, 'pending'); assert.deepEqual(d.roster, { rev: 1, total: 6, withoutEmail: 1, domains: [{ domain: 'free.example', n: 4 }, { domain: 'corp.example', n: 1 }] });
+    assert.equal((await ad.post(`${L}/launch`).send({ rosterRev: d.roster.rev }).expect(200)).body.survey.status, 'open'); assert.equal((await c.post(`${L}/paper-links`).expect(200)).body.links.length, 1);
+    assert.deepEqual(db.data.auditLog.map((l) => l.action).filter((a) => /submit_eng|launch_eng/.test(a)), ['submit_engagement_roster', 'launch_engagement_survey']);
+  });
+  test('改名單要重新核准；管理員看的是舊名單就不能核准', async () => {
+    const { db, ad, c, L } = await start(); await c.post(`${L}/launch`).expect(200); await c.put(`${L}/roster`).send({ rows: rows.slice(0, 5) }).expect(200); assert.equal((await c.get(L)).body.survey.status, 'draft');
+    await c.post(`${L}/launch`).expect(200); assert.equal((await ad.post(`${L}/launch`).send({ rosterRev: 1 }).expect(409)).body.code, 'ROSTER_CHANGED'); await ad.post(`${L}/launch`).expect(409);
+    await c.delete(`${L}/invitees/${db.data.engagementInvitees[0].id}`).expect(200); assert.equal((await c.get(L)).body.survey.status, 'draft', '刪一個人也算改名單');
+  });
+  test('管理員可以退回；核准後、寄出前，教練不能靠刪人改變名單', async () => {
+    const { db, ad, c, L } = await start(); await c.post(`${L}/launch`).expect(200); assert.equal((await ad.post(`${L}/return`).expect(200)).body.survey.status, 'draft'); await ad.post(`${L}/return`).expect(409);
+    await c.post(`${L}/launch`).expect(200); await ad.post(`${L}/launch`).send({ rosterRev: 1 }).expect(200); const id = db.data.engagementInvitees[0].id; assert.equal((await c.delete(`${L}/invitees/${id}`).expect(403)).body.code, 'NOT_SENT');
+    await ad.delete(`${L}/invitees/${id}`).expect(200); await c.post(`${L}/return`).expect(409); const sent = db.data.engagementInvitees[0]; sent.sent = true; await c.delete(`${L}/invitees/${sent.id}`).expect(200);
+  });
+  test('管理員建立、交給教練放名單的場次也要核准', async () => { const x = await setup(); await x.approve(); const s = await x.create(); const c = await x.login(x.coach); await c.put(`${U}/${s.id}/roster`).send({ rows }).expect(200); assert.equal((await c.post(`${U}/${s.id}/launch`).expect(200)).body.survey.status, 'pending'); });
 });

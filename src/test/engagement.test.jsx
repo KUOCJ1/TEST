@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { currentBank } from '../../server/src/lib/engagementBank.js';
 import { parseRosterText, reportSheets, HIDDEN } from '../survey/engagement/engagementText';
 import EngageAnswerPage from '../survey/engagement/EngageAnswerPage';
+import RosterPanel from '../survey/engagement/RosterPanel';
 import { reportableUrl } from '../survey/utils/gaTracking';
 
 const bank = currentBank();
@@ -16,12 +17,27 @@ describe('名單與匯出', () => {
   });
   it('彙總 Excel：被遮的單位只有受邀人數，公式字元加單引號', () => {
     const axes = { engage: { avg: 3.5, positive: 40 }, support: { avg: 2.1, positive: 10 } }; const items = bank.items.map((q) => ({ id: q.id, avg: 3, positive: 50 }));
-    const report = { bank, units: [{ id: 'root', name: '=示範', depth: 0, visible: true, invited: 20, n: 10, axes, items }, { id: 'A', name: '小組', depth: 1, visible: false, invited: 6 }], levels: [] };
-    const [units, , all] = reportSheets(report);
+    const report = { bank, groupBy: 'unit', units: [{ id: 'root', name: '=示範', depth: 0, visible: true, invited: 20, n: 10, axes, items }, { id: 'A', name: '小組', depth: 1, visible: false, invited: 6 }] };
+    expect(reportSheets(report).map((x) => x.sheet)).toEqual(['單位', '各題']); expect(reportSheets({ ...report, groupBy: 'level' })[0].sheet).toBe('層級'); const [units, all] = reportSheets(report);
     expect(units.data[1].slice(0, 5)).toEqual(["'=示範", 20, 10, 50, 3.5]); expect(units.data[2]).toEqual(['小組', 6, HIDDEN]);
     expect(all.data).toHaveLength(25); expect(JSON.stringify(all.data)).not.toContain('小組');
   });
   it('填答網址不會回報給 GA', () => { expect(reportableUrl('https://assess.rong-rise.com/engage#abc')).toBeNull(); expect(reportableUrl('https://assess.rong-rise.com/engage')).toBeNull(); expect(reportableUrl('https://assess.rong-rise.com/engagement/123')).toBeNull(); });
+});
+
+describe('名單核准', () => {
+  const data = (o = {}, isAdmin = false) => ({ survey: { id: 's', status: 'draft', groupBy: 'unit', endDate: '2027-01-10', bankApproved: true, ...o }, invitees: [], sending: null, isAdmin, roster: { rev: 3, total: 6, withoutEmail: 1, domains: [{ domain: 'free.example', n: 4 }, { domain: 'corp.example', n: 1 }] } });
+  it('教練送審；送審後只能收回，不能自己核准', async () => {
+    const call = vi.fn().mockResolvedValue({}); const confirm = vi.fn().mockResolvedValue(true);
+    const { rerender } = render(<RosterPanel data={data()} call={call} confirm={confirm} />); fireEvent.click(screen.getByRole('button', { name: '鎖定名單並送審' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/launch', 'POST', { rosterRev: 3 })); expect(confirm.mock.calls[0][0].message).toContain('管理員核准後');
+    rerender(<RosterPanel data={data({ status: 'pending' })} call={call} confirm={confirm} />); expect(screen.queryByRole('button', { name: /送審$/ })).toHaveTextContent('收回送審'); expect(screen.queryByRole('button', { name: /寄出邀請/ })).toBeNull();
+  });
+  it('管理員看得到人數、網域分布、沒有 Email 的人數，可以核准或退回', () => {
+    render(<RosterPanel data={data({ status: 'pending' }, true)} call={vi.fn()} confirm={vi.fn()} />);
+    for (const t of ['6 人', '1 人', 'free.example：4 人']) expect(screen.getByText(t)).toBeInTheDocument(); expect(screen.getByRole('button', { name: '核准名單並準備發送' })).toBeEnabled(); expect(screen.getByRole('button', { name: '退回修改' })).toBeEnabled();
+  });
+  it('複測不能換分法', () => { render(<RosterPanel data={data({ previousId: 'p' })} call={vi.fn()} confirm={vi.fn()} />); for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled(); });
 });
 
 describe('匿名填答頁', () => {
@@ -41,6 +57,6 @@ describe('匿名填答頁', () => {
     expect(calls.every((c) => c.opt.credentials === 'omit' && !c.url.includes('CODE'))).toBe(true); expect(window.location.hash).toBe('');
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('CODE');
   });
-  it('說明列出：不能修改、下載、刪除；保存 1 年', async () => { render(<EngageAnswerPage />); expect(await screen.findByText(/無法單獨查詢、下載或刪除/)).toBeInTheDocument(); expect(screen.getByText(/截止滿 1 年後刪除/)).toBeInTheDocument(); });
+  it('說明列出：不能修改、下載、刪除；保存 1 年', async () => { render(<EngageAnswerPage />); expect(await screen.findByText(/無法單獨查詢、下載或刪除/)).toBeInTheDocument(); expect(screen.getByText(/截止滿 1 年後刪除/)).toBeInTheDocument(); expect(document.body.textContent).not.toMatch(/查不出|IP|無法得知|完全匿名/); });
   it('網址沒有代碼：直接說明，不呼叫伺服器', async () => { window.history.replaceState(null, '', '/engage'); render(<EngageAnswerPage />); await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('連結不完整')); expect(calls).toHaveLength(0); });
 });

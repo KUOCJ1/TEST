@@ -105,6 +105,12 @@ describe('教練備課助手', () => {
     assert.equal((await c.post('/api/chat').send({ messages: [{ role: 'user', content: 'hi' }] })).status, 429);
   });
 
+  test('沒產生草稿就不扣每日額度', async () => {
+    process.env.CHAT_DAILY_LIMIT = '1'; const { coach, login } = await setup(); const c = await login(coach);
+    reply = () => ai('不是 JSON'); await prep(c).expect(503); reply = () => ({ ok: false, status: 500, json: async () => ({}) }); await prep(c).expect(503);
+    reply = () => ai(GOOD); await prep(c).expect(200); await prep(c).expect(429);
+  });
+
   test('風格類評量：不附等級、寫成能力高低就不採用', async () => {
     const p = prepPayload({ assessmentId: 'disc', assessmentName: 'DISC', result: { dimensions: dims }, topic: '' });
     assert.equal(p.dimensions[0].level, undefined);

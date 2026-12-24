@@ -22,6 +22,8 @@ import { pendingApprovalCount } from '../lib/operatorApprovals.js';
 import { operatorActivity } from './operatorAdmin.js';
 import { stripRaterDetails, isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { retentionForGroup } from '../lib/goalActivity.js';
+import { featureOn } from '../lib/features.js';
+import { statusOf } from '../lib/engagement.js';
 import { sanitizeTemplate, publicTemplate } from '../lib/projectTemplates.js';
 import {
   sanitizeOverrides, sanitizeNote, getContentRecord, publishOverrides, isEmptyOverrides, countOverrideFields,
@@ -74,6 +76,7 @@ export function createAdminRouter({ db, requireAuth, requireAdmin }) {
       ai: aiStatusView(db),
       // AI 營運員（docs/AI_OPERATOR_API.md）：待核准件數、14 天內到期的金鑰、今天的呼叫數。
       aiOperator: { enabled: operatorEnabled(), pendingApprovals: pendingApprovalCount(db, now), keysExpiringSoon: keysExpiringSoon(db, now), callsToday: operatorActivity(db, { now }).callsToday },
+      engagementPending: featureOn('engagement') ? (db.data.engagementSurveys ?? []).filter((s) => statusOf(s) === 'pending').length : 0,
       assessments: { total: assessments.length, enabled: assessments.filter((a) => a.enabled && !a.retired).length, retired: assessments.filter((a) => a.retired).length },
     });
   });

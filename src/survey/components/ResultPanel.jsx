@@ -19,6 +19,7 @@ import SuccessionResultPanel from './succession/SuccessionResultPanel.jsx';
 import Collapsible from './Collapsible';
 import StyleComparePanel from '../compare/StyleComparePanel';
 import DevelopmentActivities from './DevelopmentActivities';
+import AddToPlanButton from '../team/AddToPlanButton';
 
 const ResultPanel = forwardRef(function ResultPanel(
   { result, onRetake, onCopy, copied, percentile = null, benchmarkDims = null, readOnly = false, focusDimensionIds = [] },
@@ -220,6 +221,7 @@ const ResultPanel = forwardRef(function ResultPanel(
                 {cardLabel(secondary)}
                 <span className={`ml-2 text-sm font-normal ${profileMode ? 'text-brass-600' : 'text-brass-500'}`}>平均 {secondary.average.toFixed(1)} 分</span>
               </p>
+              {!profileMode && !readOnly && <AddToPlanButton assessmentId={result.assessmentId ?? 'ai-competency'} dimension={{ id: secondary.id, name: secondary.name }} />}
             </div>
           </div>
 

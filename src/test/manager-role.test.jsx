@@ -36,6 +36,13 @@ describe('主管角色', () => {
     expect(screen.getByText('學員1')).toBeInTheDocument(); expect(screen.queryByText('學員2')).toBeNull();
     expect(document.body.textContent).not.toMatch(/平均|排名/);
   });
+  it('我的團隊：逾期、30 天沒更新的待辦；完成率與下一個到期日；沒有計畫不顯示', async () => {
+    const m = (id, planProgress, plan = 'confirmed') => ({ learnerId: id, name: `學員${id}`, email: `${id}@b.co`, group: { id: 'A', name: 'A班' }, assessment: { name: 'AI 職能', completed: true }, plan, planProgress, sharedCount: 0 });
+    api.team.mockResolvedValue([m('1', { done: 1, total: 4, nextDue: '2026-12-01', overdue: true, stale: true }), m('2', { done: 3, total: 4, nextDue: '2027-02-01', overdue: false, stale: true }), m('3', null, 'none')]);
+    render(<MemoryRouter><TeamPage /></MemoryRouter>); const todo = await screen.findByRole('region', { name: '待辦' });
+    expect(todo).toHaveTextContent('有逾期行動：1 位'); expect(todo).toHaveTextContent('超過 30 天沒更新：2 位');
+    const [a, b, c] = screen.getAllByRole('listitem').filter((x) => /^學員/.test(x.textContent)); expect(a).toHaveTextContent('完成 1／4 個行動（25%）'); expect(a).toHaveTextContent('已逾期'); expect(b).toHaveTextContent('下一個到期日'); expect(b).not.toHaveTextContent('已逾期'); expect(c).not.toHaveTextContent(/到期日|個行動/);
+  });
   it('羅盤他評不足時不顯示數字也不顯示人數；風格附上不作為人事依據', () => {
     const { rerender } = render(<SummaryCard s={{ kind: 'compass', name: '羅盤', completed: true, completedAt: '2026-12-01', dimensions: [{ id: 'a', name: '構面A', percent: 40 }], others: null }} />);
     expect(screen.getByText(/還不到可以顯示的門檻/)).toBeInTheDocument(); expect(document.body.textContent).not.toMatch(/他評 \d|\d 位/);

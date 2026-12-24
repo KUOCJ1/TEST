@@ -14,6 +14,7 @@
 | S5 提醒與教練端 | 完成（開關關閉） | 同上 | 後端 `plan-reminders.test.js` 9 項；e2e 併入 `development-plan.spec.js` |
 | S6a 敬業度調查：匿名施測與彙總 | 完成（開關關閉） | 見 git log「S6a」 | 後端 `engagement.test.js` 24 項、前端 6 項、e2e 3 種寬度 |
 | S6b 焦點團體、行動方案、複測比較 | 完成（開關關閉） | 同上 | 同上 |
+| 驗收修正（F1–F8） | 完成 | 見 git log「驗收修正」 | 新增後端 15 項、前端 8 項；e2e 併入 `engagement.spec.js`、`development-plan.spec.js` |
 
 ## S0 盤點結果
 

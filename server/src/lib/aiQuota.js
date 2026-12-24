@@ -4,7 +4,7 @@
  */
 export function createAiQuota(dailyLimit = Number(process.env.CHAT_DAILY_LIMIT) || 100) {
   const daily = new Map();
-  return function takeQuota(user) {
+  const take = (user) => {
     const day = new Date().toISOString().slice(0, 10);
     const e = daily.get(user.id);
     const used = e && e.day === day ? e.count : 0;
@@ -13,4 +13,7 @@ export function createAiQuota(dailyLimit = Number(process.env.CHAT_DAILY_LIMIT) 
     if (daily.size > 5000) for (const [k, v] of daily) if (v.day !== day) daily.delete(k);
     return true;
   };
+  /** 沒有產生結果時退回這一次（先扣再退，避免同時送出好幾個請求繞過上限）。 */
+  take.refund = (user) => { const e = daily.get(user.id); if (e?.count > 0 && e.day === new Date().toISOString().slice(0, 10)) e.count -= 1; };
+  return take;
 }

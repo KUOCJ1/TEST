@@ -22,7 +22,7 @@ export default function TeamPage() {
   if (!members) return <LoadingState />;
   const groups = [...new Map(members.map((m) => [m.group.id, m.group])).values()];
   const shown = groupId ? members.filter((m) => m.group.id === groupId) : members;
-  const todos = [{ label: '發展計畫等您確認', n: shown.filter((m) => m.plan === 'submitted').length }, { label: '還沒完成評測', n: shown.filter((m) => !m.assessment.completed).length }];
+  const todos = [{ label: '發展計畫等您確認', n: shown.filter((m) => m.plan === 'submitted').length }, { label: '有逾期行動', n: shown.filter((m) => m.planProgress?.overdue).length }, { label: '發展計畫超過 30 天沒更新', n: shown.filter((m) => m.planProgress?.stale).length }, { label: '還沒完成評測', n: shown.filter((m) => !m.assessment.completed).length }];
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <header className="mb-5">
@@ -55,6 +55,8 @@ export default function TeamPage() {
                     <span className="mt-1 block text-xs text-slate-500">{m.group.name}．{period(m.group)}</span>
                     <span className="mt-2 block text-sm text-slate-700">{m.assessment.name}：{m.assessment.completed ? '已完成' : '尚未完成'}</span>
                     <span className="block text-sm text-slate-700">發展計畫：{PLAN_STATUS_MANAGER[m.plan] ?? PLAN_STATUS_MANAGER.none}</span>
+                    {m.planProgress && <span className="block text-sm text-slate-700">完成 {m.planProgress.done}／{m.planProgress.total} 個行動（{Math.round((m.planProgress.done / m.planProgress.total) * 100)}%）</span>}
+                    {m.planProgress?.nextDue && <span className={`block text-sm ${m.planProgress.overdue ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>{m.planProgress.overdue ? `已逾期，原訂 ${formatDay(m.planProgress.nextDue)} 完成` : `下一個到期日：${formatDay(m.planProgress.nextDue)}`}</span>}
                     <span className="block text-sm text-slate-700">評測摘要：{m.sharedCount ? `已分享 ${m.sharedCount} 份` : '尚未分享'}</span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />

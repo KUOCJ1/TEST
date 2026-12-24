@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../api/client';
 import { reportFilename, REPORT_KIND } from '../utils/reportFilename.js';
 import { useReportFilename } from '../hooks/useReportFilename.js';
-import { ACTION_STATUS, HIDDEN, OUTCOME, OUTCOME_REASON, answerRate, signed, targetName } from './engagementText';
+import { ACTION_STATUS, GROUP_NAME, HIDDEN, OUTCOME, OUTCOME_REASON, answerRate, signed, targetName } from './engagementText';
 
 const btn = { border: '1px solid rgba(255,255,255,0.25)', color: '#fff', padding: '8px 16px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' };
 const cell = { border: '1px solid #d3dad4', padding: '5px 7px', verticalAlign: 'top', textAlign: 'left' };
@@ -25,11 +25,11 @@ export default function UnitActionPrintable({ data, unitId, unitName, onClose })
   return createPortal(
     <>
       <div className="report-toolbar">
-        <div><span style={{ fontWeight: 700, fontSize: 14 }}>單位行動報告</span><span style={{ fontSize: 11, opacity: 0.5, marginLeft: 10 }}>存檔檔名：{filename}.pdf</span></div>
+        <div><span style={{ fontWeight: 700, fontSize: 14 }}>{GROUP_NAME[s.groupBy]}行動報告</span><span style={{ fontSize: 11, opacity: 0.5, marginLeft: 10 }}>存檔檔名：{filename}.pdf</span></div>
         <div style={{ display: 'flex', gap: 10 }}><button type="button" onClick={print} disabled={!report} style={{ ...btn, background: '#153f36' }}>列印 / 存為 PDF</button><button type="button" onClick={onClose} style={{ ...btn, background: 'transparent' }}>關閉</button></div>
       </div>
       <div style={{ background: '#fff', color: '#101f2d', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif', padding: '28px 40px', fontSize: 11, lineHeight: 1.55 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 800 }}>單位行動報告：{unitName}</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 800 }}>{GROUP_NAME[s.groupBy]}行動報告：{unitName}</h1>
         <p style={{ marginTop: 4 }}>{s.orgName}．{s.title}．{s.startDate} 至 {s.endDate}</p>
         {error && <p>{error}</p>}
         <h2 style={h2}>調查結果</h2>

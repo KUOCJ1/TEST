@@ -7,4 +7,5 @@ export const itemFromGoal = (goal) => ({
   dimensionId: goal.dimensionId ?? '', dimensionName: goal.dimensionName ?? '', goal: goal.text ?? '', metric: '', support: '', dueDate: '',
   actions: (goal.actions ?? []).slice(0, 5).map((a) => ({ text: a.text })),
 });
+export const MAX_PLAN_ITEMS = 3;
 export const blankItem = () => ({ dimensionId: '', dimensionName: '', goal: '', metric: '', support: '', dueDate: '', actions: [{ text: '' }] });

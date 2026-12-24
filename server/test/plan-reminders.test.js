@@ -111,3 +111,25 @@ describe('S5 教練與管理員', () => {
     delete process.env.MANAGER_ROLE_ENABLED; await ad.get(U).expect(404);
   });
 });
+
+describe('主管團隊頁：計畫進度', () => {
+  const D = (n) => new Date(Date.now() + 8 * 3600000 + n * DAY).toISOString().slice(0, 10); const ago = (n) => new Date(Date.now() - n * DAY).toISOString();
+  const items = (due1, due2) => ['1', '2'].map((k, i) => ({ id: `i${k}`, goal: `G${k}`, metric: 'M', support: '', dueDate: [due1, due2][i], actions: [{ id: `a${k}`, text: 'A' }, { id: `b${k}`, text: 'B' }] }));
+  const setPlan = (x, o) => { x.db.data.developmentPlans = []; const p = x.plan(); Object.assign(p, { confirmedAt: ago(5), lastProgressAt: null, progress: {}, ...o }); return p; };
+  const row = async (x, ag) => (await ag.get('/api/team').expect(200)).body.members[0].planProgress;
+  test('完成率、下一個到期日、逾期、30 天沒更新', async () => {
+    const x = await setup(); const b = await x.login(x.boss); assert.equal(await row(x, b), null, '沒有計畫');
+    const base = { content: { startDate: D(-90), endDate: D(90), items: items(D(-1), D(20)) } };
+    setPlan(x, { ...base, progress: { a1: ago(1) } }); assert.deepEqual(await row(x, b), { done: 1, total: 4, nextDue: D(-1), overdue: true, stale: false });
+    setPlan(x, { ...base, progress: { a1: ago(1), b1: ago(1) } }); assert.deepEqual(await row(x, b), { done: 2, total: 4, nextDue: D(20), overdue: false, stale: false }, '行動都做完就不算逾期');
+    setPlan(x, { ...base, progress: { i1: ago(1) } }); assert.equal((await row(x, b)).done, 2, '整項標完成，底下的行動都算');
+    setPlan(x, { content: { ...base.content, items: items(D(0), D(20)) } }); assert.equal((await row(x, b)).overdue, false, '當天到期不算逾期');
+    setPlan(x, { ...base, confirmedAt: ago(40) }); assert.equal((await row(x, b)).stale, true); setPlan(x, { ...base, confirmedAt: ago(40), lastProgressAt: ago(29) }); assert.equal((await row(x, b)).stale, false);
+    setPlan(x, { ...base, progress: { i1: ago(1), i2: ago(1) }, confirmedAt: ago(40) }); assert.deepEqual(await row(x, b), { done: 4, total: 4, nextDue: null, overdue: false, stale: false }, '全部做完就不催');
+  });
+  test('草稿與還沒確認過的計畫不透露任何數字；已完成的不列', async () => {
+    const x = await setup(); const b = await x.login(x.boss); const content = { startDate: D(-9), endDate: D(90), items: items(D(-1), D(20)) };
+    setPlan(x, { status: 'draft', content: null, draft: content, confirmedAt: null }); assert.equal(await row(x, b), null); setPlan(x, { status: 'submitted', content, confirmedAt: null }); assert.equal(await row(x, b), null); setPlan(x, { status: 'done', content, completedAt: ago(1) }); assert.equal(await row(x, b), null);
+    setPlan(x, { status: 'confirmed', content, draft: { ...content, items: items(D(-50), D(-40)) } }); const r = await row(x, b); assert.equal(r.nextDue, D(-1), '修改中的草稿不影響'); assert.ok(!/G1|goal|actions/.test(JSON.stringify((await b.get('/api/team')).body)));
+  });
+});

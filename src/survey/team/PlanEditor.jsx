@@ -7,8 +7,8 @@ import { blankItem, itemFromGoal } from './planText';
 const normalize = (c) => ({ startDate: c.startDate, endDate: c.endDate, items: c.items.map((i) => ({ ...i, dimensionId: i.dimensionId ?? '', dimensionName: i.dimensionName ?? '', dueDate: i.dueDate ?? '', actions: i.actions.length ? i.actions : [{ text: '' }] })) });
 
 /** 草稿編輯。只有本人看得到；按「送出」才會給主管。 */
-export default function PlanEditor({ initial, assessmentId, confirmed, onSave, onSubmit, onDiscard, onDirty }) {
-  const [form, setFormState] = useState(() => normalize(initial));
+export default function PlanEditor({ initial, extra = null, assessmentId, confirmed, onSave, onSubmit, onDiscard, onDirty }) {
+  const [form, setFormState] = useState(() => normalize(extra ? { ...initial, items: [...initial.items.filter((i) => i.goal || i.metric || i.dimensionId || i.actions.some((a) => a.text)), extra] } : initial));
   const [saved, setSaved] = useState(() => JSON.stringify(normalize(initial)));
   const [goals, setGoals] = useState([]);
   const [busy, setBusy] = useState('');

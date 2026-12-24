@@ -38,6 +38,9 @@ describe('AdminWorkbench', () => {
     expect(card('題庫啟用狀態')).toHaveTextContent('2 份已下架');
   });
 
+  it('敬業度名單待核准：有才出現', async () => {
+    await mount({ ...base(), engagementPending: 2 }); expect(card('敬業度調查')).toHaveTextContent('待核准 2 場'); expect(within(card('敬業度調查')).getByRole('link')).toHaveAttribute('href', '/engagement');
+  });
   it('每張卡片的「前往」按鈕帶到對應的分頁', async () => {
     const onGoto = await mount();
     const go = (card_, label, tab) => { fireEvent.click(within(card(card_)).getByRole('button', { name: label })); expect(onGoto).toHaveBeenLastCalledWith(tab); };

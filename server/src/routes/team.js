@@ -7,7 +7,7 @@ import { appBaseUrl, isMailConfigured, sendMail } from '../lib/mailer.js';
 import { inviteState, maskEmail, normalizeEmail } from '../lib/memberInvites.js';
 import { acceptManagerInvite, activeRelation, assign, checkRows, endAssignment, findManagerInvite, learnerSide, openAssignments, PLEDGE_VERSION, relationsOf, revokeUnusedInvites } from '../lib/managers.js';
 import { buildManagerInviteMail, managerInviteLink } from '../lib/managerMail.js';
-import { coachPlanView, planForManager, planStatus, planSummary } from '../lib/plans.js';
+import { coachPlanView, planForManager, planProgress, planStatus, planSummary } from '../lib/plans.js';
 import { lastManualAt, MANUAL_COOLDOWN_DAYS, prepareManual, sendManualReminder } from '../lib/planReminders.js';
 import { buildSummary, classAssessmentDone, shareableFor } from '../lib/managerSummary.js';
 
@@ -25,7 +25,7 @@ export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }
   const row = ({ a, group, learner }) => ({
     learnerId: learner.id, name: learner.name, email: learner.email, group: groupInfo(group),
     assessment: { name: nameOf(group.assessmentId), completed: classAssessmentDone(db, learner.id, group) },
-    plan: planStatus(db, learner.id, group.id),
+    plan: planStatus(db, learner.id, group.id), planProgress: planProgress(planForManager(db, learner.id, group.id)),
     sharedCount: Object.keys(a.shares ?? {}).filter((id) => shareableFor(db).includes(id)).length,
   });
 

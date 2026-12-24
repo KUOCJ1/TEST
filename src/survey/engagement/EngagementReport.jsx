@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
 import { reportFilename } from '../utils/reportFilename';
-import { HIDDEN, OUTCOME_REASON, answerRate, downloadReport, signed } from './engagementText';
+import { GROUP_NAME, HIDDEN, OUTCOME_REASON, answerRate, downloadReport, signed } from './engagementText';
 
 function GroupTable({ title, rows, axes, deltas }) {
   const th = 'whitespace-nowrap px-2 py-2 sm:px-3 text-left font-semibold';
@@ -26,11 +26,12 @@ export default function EngagementReport({ survey }) {
   if (!report) return <LoadingState />;
   if (!report.total) return <div className="card text-sm text-slate-700">回覆不到 {report.minGroup} 人，為保護匿名不顯示結果。</div>;
   const { bank } = report;
-  const groups = [...report.units.map((u) => ({ ...u, key: `unit:${u.id}` })), ...report.levels.map((l) => ({ ...l, key: `level:${l.id}` }))].filter((g) => g.visible);
-  const group = groups.find((g) => g.key === who) ?? groups[0];
+  const word = GROUP_NAME[report.groupBy];
+  const groups = report.units.filter((g) => g.visible);
+  const group = groups.find((g) => g.id === who) ?? groups[0];
   const items = bank.items.map((q, i) => ({ ...q, ...group.items[i] })).sort((a, b) => b.avg - a.avg || b.positive - a.positive);
   const deltas = report.compare?.units ? Object.fromEntries(report.compare.units.map((u) => [u.id, u])) : null;
-  const itemDelta = group.key.startsWith('unit:') ? deltas?.[group.id]?.items : null;
+  const itemDelta = deltas?.[group.id]?.items;
   const pick = (title, rows) => <div><h4 className="text-sm font-bold text-slate-800">{title}</h4><ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-slate-700">{rows.map((q) => <li key={q.id}>{q.text}（{q.avg.toFixed(1)}）</li>)}</ol></div>;
   return (
     <div className="space-y-5">
@@ -38,16 +39,15 @@ export default function EngagementReport({ survey }) {
         <h3 className="text-lg font-bold text-slate-900">整體</h3>
         <p className="mt-1 text-sm text-slate-600">回收 {report.total.n}／{report.total.invited} 人（{answerRate(report.total)}%）。平均 1 到 5 分；正向是回答 4 或 5 分的比例。</p>
         <dl className="mt-3 grid gap-4 sm:grid-cols-2">{bank.axes.map((a) => { const v = report.total.axes[a.id]; return <div key={a.id}><dt className="text-sm font-semibold text-slate-800">{a.name}<span className="font-normal text-slate-600">：{a.description}</span></dt><dd className="mt-1"><span className="text-2xl font-bold text-slate-900">{v.avg.toFixed(1)}</span><span className="ml-2 text-sm text-slate-700">正向 {v.positive}%</span><span className="mt-2 block h-2 rounded-full bg-slate-200" aria-hidden="true"><span className="block h-2 rounded-full bg-ink-700" style={{ width: `${v.positive}%` }} /></span></dd></div>; })}</dl>
-        {report.compare && <p className="mt-3 text-sm text-slate-700">{deltas ? `與「${report.compare.previousTitle}」比較。兩次都滿 ${report.minGroup} 人的單位才比較，差異不代表是某個行動造成的。` : OUTCOME_REASON[report.compare.reason]}</p>}
+        {report.compare && <p className="mt-3 text-sm text-slate-700">{deltas ? `與「${report.compare.previousTitle}」比較。兩次都滿 ${report.minGroup} 人的${word}才比較，差異不代表是某個行動造成的。` : OUTCOME_REASON[report.compare.reason]}</p>}
         <button type="button" className="btn-secondary mt-4" onClick={() => { setExportError(''); downloadReport(report, reportFilename({ kind: '敬業度調查彙總', groupName: survey.orgName, detail: survey.title })).catch(() => setExportError('匯出失敗，請再試一次。')); }}>匯出彙總 Excel</button>
         {exportError && <p role="alert" className="mt-2 text-sm text-red-600">{exportError}</p>}
       </section>
-      <GroupTable title="各單位" rows={report.units} axes={bank.axes} deltas={deltas} />
-      <GroupTable title="各層級" rows={report.levels} axes={bank.axes} />
-      <p className="text-sm text-slate-600">有些單位雖然滿 5 人也不顯示，因為從其他數字相減就能推出更小的單位。</p>
+      <GroupTable title={`各${word}`} rows={report.units} axes={bank.axes} deltas={deltas} />
+      <p className="text-sm text-slate-600">有些{word}雖然滿 5 人也不顯示，因為從其他數字相減就能推出更小的一組。同一場只看{word}，也是為了避免相減推出個人。</p>
       <section aria-label="各題結果" className="card">
         <h3 className="text-lg font-bold text-slate-900">各題</h3>
-        <label className="mt-3 block text-sm font-medium text-slate-700">看哪個單位或層級<select className="input mt-1 block sm:max-w-sm" value={group.key} onChange={(e) => setWho(e.target.value)}>{groups.map((g) => <option key={g.key} value={g.key}>{g.key.startsWith('level:') ? `層級：${g.name}` : g.id === 'root' ? `${g.name}（整體）` : g.id.replaceAll('/', '．')}</option>)}</select></label>
+        <label className="mt-3 block text-sm font-medium text-slate-700">看哪個{word}<select className="input mt-1 block sm:max-w-sm" value={group.id} onChange={(e) => setWho(e.target.value)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.id === 'root' ? `${g.name}（整體）` : g.id.replaceAll('/', '．')}</option>)}</select></label>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">{pick('最高的 3 題', items.slice(0, 3))}{pick('最低的 3 題', items.slice(-3).reverse())}</div>
         <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">{items.map((q) => <li key={q.id} className="flex items-start justify-between gap-4 py-2 text-sm"><span className="text-slate-800">{q.text}<span className="block text-slate-600">{bank.axes.find((a) => a.id === q.axis).name}</span></span><span className="shrink-0 text-right text-slate-900"><strong>{q.avg.toFixed(1)}</strong><span className="block text-slate-600">正向 {q.positive}%</span>{itemDelta && <span className="block text-slate-600">較上次 {signed(itemDelta[q.id])}</span>}</span></li>)}</ul>
       </section>

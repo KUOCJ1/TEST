@@ -112,3 +112,20 @@ describe('學習發展方式', () => {
     assert.equal(group.learningOptions, undefined, 'PUT 以新物件取代');
   });
 });
+
+describe('沒有班級的作答：沿用進行中班級', () => {
+  const at = (n) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10); const on = { startDate: at(-5), endDate: at(5) };
+  test('班級關掉延伸閱讀，班外自做的結果也不顯示；伺服器也不查第二大腦', async () => {
+    const { db, bob, login } = await setup(); Object.assign(db.data.groups[0], on, { learningOptions: { reading: false, materials: true }, materials: [{ id: 'm', title: 'T', url: 'https://a.b/', note: '', dimensionId: null }] }); const b = await login(bob);
+    const r = await opts(b, '&submissionId=b1'); assert.equal(r.options.reading, false); assert.equal(r.materials.length, 1);
+    await b.get(`/api/learning-resources?assessmentId=ai-competency&dimensionId=${DIM}`).expect(200); assert.equal(hits, 0);
+  });
+  test('多班任一班開放就顯示；已截止、封存、還沒開始、已離開的班不算；都沒有就維持現狀', async () => {
+    const { db, group, amy, bob, login } = await setup(); const off = { learningOptions: { reading: false, goals: false } }; const [g1, g2] = db.data.groups; Object.assign(g1, on, off); Object.assign(g2, on, { learningOptions: { reading: true, goals: false }, memberIds: [amy.id, bob.id] });
+    const b = await login(bob); let o = (await opts(b)).options; assert.deepEqual([o.reading, o.goals, o.practice], [true, false, true]);
+    g2.endDate = at(-2); assert.equal((await opts(b)).options.reading, false, '只剩 g1');
+    for (const change of [{ endDate: at(-2) }, { startDate: at(2) }, { archivedAt: new Date().toISOString() }, { memberIds: [amy.id] }]) { Object.assign(g1, on, { archivedAt: undefined, memberIds: [amy.id, bob.id] }, change); assert.equal((await opts(b)).options.reading, true, JSON.stringify(Object.keys(change))); }
+    assert.equal(group.id, 'g1');
+  });
+  test('有班級的作答仍只看那一班', async () => { const { db, amy, login } = await setup(); Object.assign(db.data.groups[0], on, { learningOptions: { reading: false } }); Object.assign(db.data.groups[1], on, { learningOptions: { reading: true } }); assert.equal((await opts(await login(amy), '&submissionId=s1')).options.reading, false); });
+});

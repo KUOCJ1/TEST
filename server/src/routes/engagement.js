@@ -6,8 +6,8 @@ import { requireFeature } from '../lib/features.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { currentBank } from '../lib/engagementBank.js';
 import {
-  MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, issuePaperLinks, launchSurvey,
-  list, openForm, parseRoster, sendBatch, shuffle, statusOf, submitAnswer,
+  GROUP_BY, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchSurvey,
+  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, shuffle, statusOf, submitAnswer,
 } from '../lib/engagement.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,9 +35,10 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   const bad = (res, error, extra = {}) => res.status(400).json({ error, ...extra });
   const coachName = (id) => db.data.users.find((u) => u.id === id)?.name ?? null;
   const surveys = () => list(db, 'engagementSurveys');
-  const summary = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate, status: statusOf(s), coachId: s.coachId, coachName: coachName(s.coachId), previousId: s.previousId ?? null, previousTitle: surveys().find((x) => x.id === s.previousId)?.title ?? null, bankVersion: s.bank.version, resultsPurged: Boolean(s.resultsPurged) });
+  const summary = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate, status: statusOf(s), groupBy: groupByOf(s), coachId: s.coachId, coachName: coachName(s.coachId), previousId: s.previousId ?? null, previousTitle: surveys().find((x) => x.id === s.previousId)?.title ?? null, bankVersion: s.bank.version, resultsPurged: Boolean(s.resultsPurged) });
   const bankInfo = () => { const bank = currentBank(); return { ...bank, approved: bankApproved(db, bank.version) }; };
   const units = (s) => {
+    if (s.groups && groupByOf(s) === 'level') return [{ id: 'root', name: s.orgName }, ...s.groups.levels.map(({ id, name }) => ({ id, name }))];
     if (s.groups) return Object.entries(s.groups.names).map(([id, n]) => ({ id, name: id === 'root' ? s.orgName : id.replaceAll('/', '．') }));
     return [{ id: 'root', name: s.orgName }];
   };
@@ -48,7 +49,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const waiting = invitees.filter((i) => !i.sent);
     return {
       survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankApproved(db, s.previousId ? s.bank.version : currentBank().version) },
-      bank: s.bank, units: units(s), invitees,
+      bank: s.bank, units: units(s), invitees, roster: rosterSummary(db, s),
       sending: s.launchedAt ? { withEmail: waiting.filter((i) => i.email).length, withoutEmail: waiting.filter((i) => !i.email).length, mailConfigured: isMailConfigured() } : null,
       notes: of('engagementNotes', s).map(({ surveyId, ...n }) => n), actions: actionOutcomes(db, s, of('engagementActions', s).map(({ surveyId, ...a }) => a)), isAdmin: isAdmin(req),
     };
@@ -80,9 +81,10 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (!orgName || !title) return bad(res, '請填組織名稱與場次名稱（各 60 字內）。');
     if (!isDate(b.startDate) || !isDate(b.endDate) || b.endDate < b.startDate) return bad(res, '請填正確的起訖日。');
     if (!coachOk(b.coachId || null)) return bad(res, '找不到這位教練。');
+    if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
     if (b.previousId && !prev?.launchedAt) return bad(res, '找不到要比較的上一場。');
     const now = new Date().toISOString();
-    const s = { id: randomUUID(), orgName, title, startDate: b.startDate, endDate: b.endDate, coachId: b.coachId || null, previousId: prev?.id ?? null, bank: structuredClone(prev?.bank ?? currentBank()), createdAt: now, updatedAt: now };
+    const s = { id: randomUUID(), orgName, title, startDate: b.startDate, endDate: b.endDate, coachId: b.coachId || null, previousId: prev?.id ?? null, groupBy: prev ? groupByOf(prev) : b.groupBy ?? 'unit', bank: structuredClone(prev?.bank ?? currentBank()), createdAt: now, updatedAt: now };
     surveys().push(s);
     auditLog(req, 'create_engagement_survey', { surveyId: s.id }); db.persist();
     return res.status(201).json({ survey: summary(s) });
@@ -101,15 +103,18 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (b.coachId !== undefined && !isAdmin(req)) return res.status(403).json({ error: '只有管理員可以指派教練' });
     if (b.coachId !== undefined && !coachOk(b.coachId || null)) return bad(res, '找不到這位教練。');
     const status = statusOf(s);
+    if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
+    if (b.groupBy !== undefined && b.groupBy !== groupByOf(s) && (s.launchedAt || s.previousId)) return conflict(res, 'GROUP_BY_LOCKED', s.previousId ? '複測要和上一場用同一種分法。' : '發出後不能改成另一種分法。');
     const next = { orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate };
     for (const k of Object.keys(next)) if (b[k] !== undefined) next[k] = b[k];
     const datesChanged = next.startDate !== s.startDate || next.endDate !== s.endDate;
     if (datesChanged && status === 'closed') return conflict(res, 'CLOSED', '已經截止的調查不能改日期。');
-    if (next.startDate !== s.startDate && status !== 'draft') return conflict(res, 'LAUNCHED', '發出後不能改開始日。');
+    if (next.startDate !== s.startDate && s.launchedAt) return conflict(res, 'LAUNCHED', '發出後不能改開始日。');
     if (!text(next.orgName, 60) || !text(next.title, 60) || !isDate(next.startDate) || !isDate(next.endDate) || next.endDate < next.startDate) return bad(res, '名稱或日期不正確。');
     const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-    if (datesChanged && status !== 'draft' && next.endDate < today) return bad(res, '截止日不能早於今天。要提前結束，請按「提前截止」。');
+    if (datesChanged && s.launchedAt && next.endDate < today) return bad(res, '截止日不能早於今天。要提前結束，請按「提前截止」。');
     Object.assign(s, { ...next, orgName: next.orgName.trim(), title: next.title.trim(), updatedAt: new Date().toISOString() });
+    if (b.groupBy !== undefined) s.groupBy = b.groupBy;
     if (b.coachId !== undefined) s.coachId = b.coachId || null;
     auditLog(req, 'update_engagement_survey', { surveyId: s.id }); db.persist();
     return res.json(detail(req, s));
@@ -125,7 +130,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const parsed = parseRoster(rows);
     if (parsed.errors.length) return bad(res, `有 ${parsed.errors.length} 列需要修正。`, { errors: parsed.errors.slice(0, 50) });
     db.data.engagementInvitees = list(db, 'engagementInvitees').filter((i) => i.surveyId !== s.id).concat(parsed.rows.map((r) => ({ id: randomUUID(), surveyId: s.id, ...r })));
-    s.updatedAt = new Date().toISOString();
+    rosterChanged(s);
     auditLog(req, 'update_engagement_roster', { surveyId: s.id, count: parsed.rows.length }); db.persist();
     return res.json(detail(req, s));
   });
@@ -133,23 +138,43 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   router.get('/:id/invitees/:inviteeId/export', withInvitee, (req, res) => {
     const { name, email, dept, team, level, sent } = req.invitee;
     auditLog(req, 'export_engagement_invitee', { surveyId: req.survey.id });
-    res.json({ invitee: { survey: req.survey.title, organization: req.survey.orgName, name, email, dept, team, level, invited: Boolean(sent) }, notice: '作答是匿名的，系統無法查出這個人是否填答或填了什麼。' });
+    res.json({ invitee: { survey: req.survey.title, organization: req.survey.orgName, name, email, dept, team, level, invited: Boolean(sent) }, notice: '作答不記名，系統沒有記錄這個人是否填答或填了什麼。' });
   });
   router.delete('/:id/invitees/:inviteeId', withInvitee, (req, res) => {
-    db.data.engagementInvitees = db.data.engagementInvitees.filter((i) => i !== req.invitee);
+    const s = req.survey;
+    // 核准後、寄出前刪人等於改名單（可以把真人刪到只剩一位）：只有管理員能做。
+    if (s.launchedAt && statusOf(s) !== 'closed' && !req.invitee.sent && !isAdmin(req)) return res.status(403).json({ code: 'NOT_SENT', error: '名單核准後，還沒寄出的人只能由管理員刪除。' });
+    db.data.engagementInvitees = db.data.engagementInvitees.filter((i) => i !== req.invitee); rosterChanged(s);
     auditLog(req, 'delete_engagement_invitee', { surveyId: req.survey.id }); db.persist();
     res.json(detail(req, req.survey));
   });
 
   // ── 發出與截止 ──
+  // 教練按「鎖定」只是送審；管理員看過人數與網域分布、帶著看到的名單版次才算核准並開放發送。
   router.post('/:id/launch', (req, res) => {
     const s = req.survey;
     if (s.launchedAt) return conflict(res, 'LAUNCHED', '邀請已經發出過。');
+    if (s.submittedAt && !isAdmin(req)) return conflict(res, 'PENDING', '名單已經送出，等管理員核准。');
     if (!bankApproved(db, s.previousId ? s.bank.version : currentBank().version)) return conflict(res, 'BANK_NOT_APPROVED', '題庫還是草稿，管理員核可後才能發出。');
     if (of('engagementInvitees', s).length < MIN_ENGAGEMENT) return conflict(res, 'TOO_FEW', `受邀人數要滿 ${MIN_ENGAGEMENT} 人，才能保護匿名。`);
     if (Date.parse(`${s.endDate}T23:59:59+08:00`) <= Date.now()) return conflict(res, 'ENDED', '截止日已經過了，請先改日期。');
+    const roster = rosterSummary(db, s);
+    if (!isAdmin(req)) {
+      s.submittedAt = new Date().toISOString(); s.updatedAt = s.submittedAt;
+      auditLog(req, 'submit_engagement_roster', { surveyId: s.id, count: roster.total }); db.persist();
+      return res.json(detail(req, s));
+    }
+    if (req.body?.rosterRev !== roster.rev) return conflict(res, 'ROSTER_CHANGED', '名單已經變動，請重新整理，看過最新名單再核准。');
     launchSurvey(db, s);
-    auditLog(req, 'launch_engagement_survey', { surveyId: s.id, count: s.invited }); db.persist();
+    auditLog(req, 'launch_engagement_survey', { surveyId: s.id, count: s.invited, withoutEmail: roster.withoutEmail, domains: roster.domains.length }); db.persist();
+    return res.json(detail(req, s));
+  });
+  // 退回修改（管理員），或教練自己收回。
+  router.post('/:id/return', (req, res) => {
+    const s = req.survey;
+    if (statusOf(s) !== 'pending') return conflict(res, 'NOT_PENDING', '這份名單目前不在等待核准。');
+    delete s.submittedAt; s.updatedAt = new Date().toISOString();
+    auditLog(req, 'return_engagement_roster', { surveyId: s.id }); db.persist();
     return res.json(detail(req, s));
   });
   const running = (req, res, next) => (['open', 'scheduled'].includes(statusOf(req.survey)) ? next() : conflict(res, 'NOT_RUNNING', '調查還沒發出或已經截止。'));

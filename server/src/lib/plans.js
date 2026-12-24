@@ -71,6 +71,20 @@ export const planForManager = latestSent;
 /** 主管清單上的 IDP 狀態。草稿不透露，一律是「尚未送出」。 */
 export const planStatus = (db, learnerId, groupId) => latestSent(db, learnerId, groupId)?.status ?? 'none';
 
+/**
+ * 主管清單上的進度：只有數字與日期，不含內容。確認過、還沒完成的計畫才有；一律看送出的版本，不看草稿。
+ * 逾期＝完成日已過，而且那一項還有行動沒做。
+ */
+export function planProgress(p, now = Date.now()) {
+  if (!p?.content || !p.confirmedAt || p.status === 'done') return null;
+  const items = p.content.items.map((i) => ({ dueDate: i.dueDate, total: i.actions.length, done: p.progress[i.id] ? i.actions.length : i.actions.filter((a) => p.progress[a.id]).length }));
+  const total = items.reduce((a, i) => a + i.total, 0);
+  if (!total) return null;
+  const nextDue = items.filter((i) => i.done < i.total).map((i) => i.dueDate).sort()[0] ?? null;
+  const last = Math.max(Date.parse(p.confirmedAt), Date.parse(p.lastProgressAt ?? 0) || 0);
+  return { done: items.reduce((a, i) => a + i.done, 0), total, nextDue, overdue: Boolean(nextDue) && nextDue < taipeiToday(now), stale: Boolean(nextDue) && now - last >= 30 * 86400000 };
+}
+
 /** 學員能不能寫：有生效中的主管、班級沒封存、還在班上。 */
 export function writeGate(db, learnerId, groupId) {
   const group = (db.data.groups ?? []).find((g) => g.id === groupId);

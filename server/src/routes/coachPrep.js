@@ -35,7 +35,6 @@ export function createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota
     if (db.data.users.find((u) => u.id === sub.userId)?.preferences?.aiAssistant === false) {
       return res.status(403).json({ code: 'LEARNER_AI_OFF', error: '這位學員的評測摘要不提供給 AI 使用，請改用上方的帶人指南。' });
     }
-    if (!takeQuota(req.user)) return res.status(429).json({ code: 'CHAT_DAILY_LIMIT', error: '今天的 AI 使用次數已達上限，請明天再試。' });
 
     const payload = prepPayload({ assessmentId, assessmentName: db.data.assessments.find((a) => a.id === assessmentId)?.name, result: sub.result, topic });
     if (!payload.dimensions.length) return res.status(400).json({ code: 'PREP_NOT_SUPPORTED', error: '這筆結果沒有構面分數，無法備課。' });
@@ -48,6 +47,8 @@ export function createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return fail('not_configured', { hint: '伺服器沒有 OPENROUTER_API_KEY（檢查 server/.env 並重啟服務）' });
 
+    if (!takeQuota(req.user)) return res.status(429).json({ code: 'CHAT_DAILY_LIMIT', error: '今天的 AI 使用次數已達上限，請明天再試。' });
+    let made = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     res.on('close', () => { if (!res.writableEnded) controller.abort(); });
@@ -65,6 +66,7 @@ export function createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota
         }
         const draft = parsePrep((await r.json().catch(() => null))?.choices?.[0]?.message?.content, payload);
         if (draft) {
+          made = true;
           recordAiSuccess(db, { status: r.status, model, source: 'coach-prep' });
           auditLog(req, 'coach_prep_generated', { groupId: group.id, assessmentId }); // 不記主題與內容
           return res.json({ draft });
@@ -74,7 +76,7 @@ export function createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota
     } catch (err) {
       if (controller.signal.aborted) return res.destroyed ? undefined : fail('timeout', { hint: `${TIMEOUT_MS / 1000} 秒內沒有回應` });
       return fail('network', { upstream: { code: err?.name ?? null, message: String(err?.message ?? '').slice(0, 200) }, hint: '連不到 OpenRouter（檢查伺服器對外網路）' });
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); if (!made) takeQuota.refund?.(req.user); } // 沒產生草稿就不扣
   }));
 
   return router;

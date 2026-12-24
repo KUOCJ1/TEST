@@ -4,9 +4,9 @@ import LoadingState from '../components/LoadingState';
 import { answerCall } from './answerClient';
 
 const NOTES = [
-  '不用登入。你的答案不會和姓名、Email、IP 或填答時間存在一起，系統也查不出是誰填的。',
+  '不用登入。系統不記錄哪一份答案是誰填的。',
   '結果只看合計，少於 5 人的單位或層級不會顯示。',
-  '因為查不到是誰填的，送出後就不能修改，也無法單獨查詢、下載或刪除你的答案。',
+  '因為沒有記錄是誰填的，送出後就不能修改，也無法單獨查詢、下載或刪除你的答案。',
   '每個連結只能送出一次。中途關掉頁面，已選的答案不會保留。',
   '要不要填由你自己決定。整份調查的答案在截止滿 1 年後刪除。',
 ];
@@ -33,7 +33,7 @@ export default function EngageAnswerPage() {
 
   const box = (children) => <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">{children}</main>;
   if (error) return box(<div role="alert" className="card"><h1 className="text-xl font-bold text-slate-900">無法開啟調查</h1><p className="mt-2 text-sm text-slate-700">{error}</p></div>);
-  if (step === 'done') return box(<div role="status" className="card"><h1 className="text-xl font-bold text-slate-900">已經送出，謝謝你</h1><p className="mt-2 text-sm text-slate-700">你的答案已併入合計，沒有留下可以對回你的資料。現在可以關閉這個頁面。</p></div>);
+  if (step === 'done') return box(<div role="status" className="card"><h1 className="text-xl font-bold text-slate-900">已經送出，謝謝你</h1><p className="mt-2 text-sm text-slate-700">你的答案已併入合計，系統沒有記錄是誰填的。現在可以關閉這個頁面。</p></div>);
   if (!form) return <LoadingState fullScreen />;
   if (step === 'intro') {
     return box(

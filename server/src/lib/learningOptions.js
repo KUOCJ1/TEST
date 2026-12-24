@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isGroupArchived } from './groupArchive.js';
+import { getGroupPhase } from './helpers.js';
 
 // 班級的「學習發展方式」（2026-12-24 S1）：教練勾選學員看得到哪些——
 //   reading 延伸閱讀（第二大腦）、practice 四週微練習、goals 發展目標（含發展活動建議與「選一件事」）、materials 教練自備教材。
@@ -49,6 +50,17 @@ export function sanitizeMaterials(raw) {
   return { materials };
 }
 
+/** 沒有班級的作答：沿用目前進行中的班級；多班時任一班開放就開放。沒有進行中的班級＝預設。 */
+function learningFromActiveGroups(db, userId) {
+  const groups = (db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(userId) && !isGroupArchived(db, g.id) && getGroupPhase(g) === 'in_progress');
+  if (!groups.length) return { options: { ...DEFAULT_LEARNING }, materials: [] };
+  const all = groups.map(learningOptionsOf);
+  return {
+    options: Object.fromEntries(LEARNING_KEYS.map((k) => [k, all.some((o) => o[k])])),
+    materials: groups.flatMap((g, i) => (all[i].materials ? g.materials ?? [] : [])),
+  };
+}
+
 /** 這筆結果適用的設定：指定 submissionId（只認本人的自評），否則取該評量（或全部）最新一筆自評。 */
 export function learningForUser(db, userId, { assessmentId = null, submissionId = null } = {}) {
   const own = (db.data.submissions ?? []).filter((s) => s.userId === userId && (s.raterType ?? 'self') === 'self' && !s.surveyGroupId);
@@ -56,6 +68,7 @@ export function learningForUser(db, userId, { assessmentId = null, submissionId 
     ? own.find((s) => s.id === submissionId)
     : own.filter((s) => !assessmentId || (s.assessmentId ?? 'ai-competency') === assessmentId)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+  if (sub ? !sub.groupId : !submissionId) return learningFromActiveGroups(db, userId);
   const group = sub?.groupId ? (db.data.groups ?? []).find((g) => g.id === sub.groupId) : null;
   const options = learningOptionsOf(group);
   // 教材是班級內容：封存班與已離開班級的人不再提供。

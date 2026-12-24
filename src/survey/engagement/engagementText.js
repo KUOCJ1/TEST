@@ -1,10 +1,12 @@
 import { parseCsvText } from '../admin/batchFileParsing';
 
-export const STATUS = { draft: '草稿', scheduled: '已發出，尚未開始', open: '填答中', closed: '已截止' };
+export const STATUS = { draft: '草稿', pending: '等管理員核准', scheduled: '已發出，尚未開始', open: '填答中', closed: '已截止' };
 export const ACTION_STATUS = { todo: '未開始', doing: '進行中', done: '已完成' };
 export const OUTCOME = { better: '有改善', same: '差不多', worse: '變差' };
 export const OUTCOME_REASON = { NO_RETEST: '尚無複測', VERSION: '題庫版本不同，不比較', HIDDEN: '人數不足，不比較', NO_PREVIOUS: '沒有可比較的上一場' };
 export const HIDDEN = '人數不足，不顯示';
+export const GROUP_BY = { unit: '分單位', level: '分層級' };
+export const GROUP_NAME = { unit: '單位', level: '層級' };
 export const signed = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
 export const answerRate = (u) => (u.invited ? Math.min(100, Math.round((u.n / u.invited) * 100)) : 0);
 
@@ -24,10 +26,9 @@ export function reportSheets(report) {
   const { bank } = report;
   const groupRow = (u) => (u.visible ? [u.name, u.invited, u.n, answerRate(u), ...bank.axes.flatMap((a) => [u.axes[a.id].avg, u.axes[a.id].positive])] : [u.name, u.invited, HIDDEN]);
   const head = ['名稱', '受邀人數', '回覆人數', '回收率 %', ...bank.axes.flatMap((a) => [`${a.name}平均`, `${a.name}正向 %`])];
-  const visible = [...report.units, ...report.levels].filter((u) => u.visible);
+  const visible = report.units.filter((u) => u.visible);
   return [
-    { sheet: '單位', data: [head, ...report.units.map(groupRow)] },
-    { sheet: '層級', data: [head, ...report.levels.map(groupRow)] },
+    { sheet: GROUP_NAME[report.groupBy], data: [head, ...report.units.map(groupRow)] },
     { sheet: '各題', data: [['面向', '題目', ...visible.flatMap((u) => [`${u.name}平均`, `${u.name}正向 %`])], ...bank.items.map((q, i) => [bank.axes.find((a) => a.id === q.axis).name, q.text, ...visible.flatMap((u) => [u.items[i].avg, u.items[i].positive])])] },
   ].map((s) => ({ ...s, data: s.data.map((r) => r.map(safe)) }));
 }

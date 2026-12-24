@@ -2,6 +2,7 @@
 //  ・名單（engagementInvitees）、連結（engagementTokens）、答案（engagementTallies／engagementComments）之間沒有共同欄位；
 //    單位與層級只寫在連結代碼裡，資料庫只留代碼的雜湊，而且插在隨機位置，排列順序也對不回名單。
 //  ・答案只存「每題每個分數幾人」；截止時再把看不到的小組併掉（finalize），資料庫裡就不再有少於 5 人的次數。
+//  ・一場只分單位或只分層級（groupBy，發出後不能改）：兩種都給，相減就推得出單一個人。沒選的那一種連存都不存。
 //  ・任何要回給前端的結果，都要經過 buildReport 的互補遮蔽，不要直接讀 engagementTallies。
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { currentBank } from './engagementBank.js';
@@ -30,10 +31,14 @@ const endMs = (s) => Date.parse(`${s.endDate}T23:59:59.999+08:00`);
 const startMs = (s) => Date.parse(`${s.startDate}T00:00:00+08:00`);
 export const closedAtMs = (s) => (s.launchedAt ? Math.min(endMs(s), s.closedAt ? Date.parse(s.closedAt) : Infinity) : null);
 export function statusOf(s, now = Date.now()) {
-  if (!s.launchedAt) return 'draft';
+  if (!s.launchedAt) return s.submittedAt ? 'pending' : 'draft';
   if (now >= closedAtMs(s)) return 'closed';
   return now < startMs(s) ? 'scheduled' : 'open';
 }
+
+/** 這場看單位還是層級。沒有這個欄位的舊場次一律只給單位。 */
+export const GROUP_BY = ['unit', 'level'];
+export const groupByOf = (s) => (s.groupBy === 'level' ? 'level' : 'unit');
 
 // ── 門檻與互補遮蔽 ──
 /** 從 parts（{id,n}）挑出可以顯示的：少於 5 人不顯示，而且「全部減去看得到的」要是 0 或 5 人以上。 */
@@ -106,27 +111,39 @@ const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, m
 export function parseRoster(rows) {
   const errors = []; const out = []; const seen = new Set();
   rows.forEach((raw, i) => {
-    const r = { name: clean(raw?.name, 60), email: normEmail(raw?.email), dept: clean(raw?.dept, 40).replaceAll('/', '／'), team: clean(raw?.team, 40).replaceAll('/', '／'), level: clean(raw?.level, 30) };
+    const r = { name: clean(raw?.name, 60), email: normEmail(raw?.email), dept: clean(raw?.dept, 40).replaceAll('/', '／'), team: clean(raw?.team, 40).replaceAll('/', '／'), level: clean(raw?.level, 30).replaceAll('/', '／') };
     const bad = !r.name ? '缺少姓名'
       : r.email && (r.email.length > 200 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(r.email)) ? 'Email 格式不正確'
         : r.email && seen.has(r.email) ? 'Email 重複'
           : r.team && !r.dept ? '有填課別就要填部門'
-            : r.dept === ROOT ? '部門名稱不能是 root' : null;
+            : r.dept === ROOT || r.level === ROOT ? '部門與層級名稱不能是 root' : null;
     if (r.email) seen.add(r.email);
     if (bad) errors.push({ line: i + 1, error: bad }); else out.push(r);
   });
   return { rows: out, errors };
 }
 
+/** 核准名單時給管理員看的：人數、Email 網域分布、沒有 Email 的人數。rev 用來確認看的是最新名單。 */
+export function rosterSummary(db, s) {
+  const rows = list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id);
+  const domains = new Map();
+  for (const { email } of rows) if (email) { const d = email.split('@').pop(); domains.set(d, (domains.get(d) ?? 0) + 1); }
+  return { rev: s.rosterRev ?? 0, total: rows.length, withoutEmail: rows.filter((r) => !r.email).length, domains: [...domains].map(([domain, n]) => ({ domain, n })).sort((a, b) => b.n - a.n || a.domain.localeCompare(b.domain)) };
+}
+/** 名單有任何變動：版次加一，送審中的要重新送審。 */
+export function rosterChanged(s) { s.rosterRev = (s.rosterRev ?? 0) + 1; if (!s.launchedAt) delete s.submittedAt; s.updatedAt = new Date().toISOString(); }
+
 // ── 發出 ──
 export const bankApproved = (db, version) => list(db, 'engagementBankApprovals').some((a) => a.version === version);
 export function launchSurvey(db, s, now = Date.now()) {
   if (!s.previousId) s.bank = currentBank();
   const invitees = list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id);
-  const g = storageGroups(invitees);
+  // 只留這場要看的那一種，另一種不進分組、不進連結、不進累計。
+  s.groupBy = groupByOf(s);
+  const g = storageGroups(invitees.map((r) => (s.groupBy === 'level' ? { level: r.level } : { dept: r.dept, team: r.team })));
   s.groups = { units: g.units, levels: g.levels, names: g.names };
   invitees.forEach((inv, i) => { inv.unitIndex = g.unitOf[i]; inv.levelIndex = g.levelOf[i]; inv.sent = false; });
-  s.launchedAt = new Date(now).toISOString();
+  s.launchedAt = new Date(now).toISOString(); delete s.submittedAt;
   s.invited = invitees.length;
 }
 
@@ -148,7 +165,7 @@ ${linkOf(code)}
 
 填答截止日：${s.endDate}
 
-你的答案不會和姓名、Email、IP 或填答時間存在一起，系統也查不出是誰填的。結果只看 5 人以上的合計。
+系統不記錄哪一份答案是誰填的，結果只看 5 人以上的合計。
 要不要填由你自己決定。這封信只寄一次，連結遺失無法補發。
 `;
 
@@ -172,10 +189,10 @@ export async function sendBatch(db, s, { send = sendMail } = {}) {
   } finally { sending.delete(s.id); }
 }
 
-/** 沒有 Email 的人：一次產生匿名連結，只標單位與層級，不標姓名。 */
+/** 沒有 Email 的人：一次產生匿名連結，只標單位（或層級），不標姓名。 */
 export function issuePaperLinks(db, s) {
   const rows = pending(db, s).filter((i) => !i.email);
-  const links = rows.map((inv) => { inv.sent = true; return { url: linkOf(issueToken(db, s, inv).code), unit: s.groups.units[inv.unitIndex].name, level: s.groups.levels[inv.levelIndex].name }; });
+  const links = rows.map((inv) => { inv.sent = true; return { url: linkOf(issueToken(db, s, inv).code), group: groupByOf(s) === 'level' ? s.groups.levels[inv.levelIndex].name : s.groups.units[inv.unitIndex].name }; });
   return shuffle(links);
 }
 
@@ -209,7 +226,7 @@ export function submitAnswer(db, body, now = Date.now()) {
   if (texts.some((t) => t.text.length > COMMENT_MAX)) return fail(400, 'TOO_LONG', `文字題每題最多 ${COMMENT_MAX} 字。`);
 
   r.token.used = true;
-  for (const [kind, group] of [['unit', r.unit], ['level', r.level]]) addTally(db, r.survey, kind, group.id, 1, Object.fromEntries(bank.items.map((q) => [q.id, [1, 2, 3, 4, 5].map((v) => Number(answers[q.id] === v))])));
+  for (const [kind, group] of [['unit', r.unit], ...(groupByOf(r.survey) === 'level' ? [['level', r.level]] : [])]) addTally(db, r.survey, kind, group.id, 1, Object.fromEntries(bank.items.map((q) => [q.id, [1, 2, 3, 4, 5].map((v) => Number(answers[q.id] === v))])));
   for (const { q, text } of texts) if (text) insertRandomly(list(db, 'engagementComments'), { id: randomUUID(), surveyId: r.survey.id, questionId: q.id, text });
   db.persist();
   return { status: 200, body: { ok: true } };
@@ -264,7 +281,7 @@ function stats(bank, rows) {
   };
 }
 
-/** 對外唯一的結果出口。看不到的單位只有名稱與受邀人數，沒有回覆人數或任何分數。 */
+/** 對外唯一的結果出口。units＝整體加上這場選的那一種分組（單位樹，或整體底下的各層級）。看不到的單位只有名稱與受邀人數，沒有回覆人數或任何分數。 */
 export function buildReport(db, s, { compare = true } = {}) {
   const { bank } = s;
   const units = [];
@@ -273,11 +290,14 @@ export function buildReport(db, s, { compare = true } = {}) {
     Object.values(node.children).forEach(walk);
   };
   walk(unitTree(db, s));
-  const rows = talliesOf(db, s, 'level');
-  const shown = maskParts(Object.fromEntries(rows.map((t) => [t.groupId, t.n])));
-  const levels = s.groups.levels.map((l) => { const row = rows.find((t) => t.groupId === l.id); return { ...l, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: row.n, ...stats(bank, [row]) } : {}) }; });
+  const groupBy = groupByOf(s);
+  if (groupBy === 'level') {
+    const rows = talliesOf(db, s, 'level');
+    const shown = units[0].visible ? maskParts(Object.fromEntries(rows.map((t) => [t.groupId, t.n]))) : new Set();
+    for (const l of s.groups.levels) { const row = rows.find((t) => t.groupId === l.id); units.push({ ...l, parentId: ROOT, depth: 1, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: row.n, ...stats(bank, [row]) } : {}) }); }
+  }
   const [total] = units;
-  return { bank, minGroup: MIN_ENGAGEMENT, invited: s.invited, total: total.visible ? total : null, units, levels, ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
+  return { bank, minGroup: MIN_ENGAGEMENT, groupBy, invited: s.invited, total: total.visible ? total : null, units, ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
 }
 
 const diff = (a, b) => round1(b - a);

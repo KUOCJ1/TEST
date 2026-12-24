@@ -1,6 +1,7 @@
 import { GAP_TEXT } from '../../utils/compassText.js';
 import { dimTextStyle } from '../../utils/color';
 import QuickGoalButton from '../QuickGoalButton.jsx';
+import AddToPlanButton from '../../team/AddToPlanButton.jsx';
 import { startersFor } from '../../data/goal-starters';
 
 /**
@@ -47,6 +48,7 @@ export default function CompassGapSection({ gaps, colors = {} }) {
                   actions={startersFor('leadership-compass', d.id).slice(0, 2)}
                   label="針對這個構面訂目標"
                 />
+                <span className="block"><AddToPlanButton assessmentId="leadership-compass" dimension={{ id: d.id, name: d.name }} /></span>
               </div>
             )}
           </li>

@@ -15,6 +15,7 @@ for (const size of SIZES) {
     await ok(await boss.ctx.post(`/api/team/invite/${new URL(r.invites[0].link).searchParams.get('manager')}/accept`, { data: { acceptPledge: true } }));
 
     const lp = await openAs(browser, amy, size);
+    await lp.goto('/analysis'); const addLink = lp.getByRole('link', { name: /加入發展計畫/ }).first(); await expect(addLink).toBeVisible(); await noOverflow(lp, '結果頁'); await addLink.click(); await expect(lp.getByText('有尚未儲存的變更')).toBeVisible(); await noOverflow(lp, '帶入構面'); await full(lp, `s4-add-${size.w}`);
     await lp.goto('/learning'); await lp.getByRole('region', { name: '個人發展計畫' }).getByRole('link', { name: '開始擬計畫' }).click();
     await lp.getByRole('button', { name: '開始擬計畫' }).click();
     const editor = lp.getByRole('region', { name: '編輯發展計畫' });
@@ -57,6 +58,7 @@ for (const size of SIZES) {
 
     await lp.reload(); await expect(lp.getByText('第一週看到成果了')).toBeVisible();
     await lp.getByRole('checkbox', { name: '選一場例會試做' }).click(); await expect(lp.getByRole('checkbox', { name: '選一場例會試做' })).toBeChecked();
+    await mp.goto('/team'); await expect(mp.getByRole('listitem').filter({ hasText: '林學員' })).toContainText('完成 1／1 個行動（100%）'); await noOverflow(mp, '團隊頁'); await full(mp, `s5-team-${size.w}`);
     await noOverflow(lp, '執行中'); await full(lp, `s4-run-${size.w}`);
     await lp.getByRole('button', { name: '列印' }).click(); await expect(lp.locator('#report-portal')).toContainText('成功指標'); if (process.env.SHOTS_DIR) await lp.screenshot({ path: `${process.env.SHOTS_DIR}/s4-print-${size.w}.png` });
     if (process.env.SHOTS_DIR && size.w === 1280) { const pdf = await lp.pdf({ preferCSSPageSize: true }); (await import('node:fs')).writeFileSync(`${process.env.SHOTS_DIR}/s4-plan.pdf`, pdf); }
