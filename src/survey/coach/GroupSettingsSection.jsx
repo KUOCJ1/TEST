@@ -210,9 +210,10 @@ function AssessmentSettings({ group, memberInvites, invites, onGroupUpdated, sho
 
 export default function GroupSettingsSection({
   group, members, invites = [], memberInvites = [], mailConfigured = false, users, patchedSubmissions, onGroupUpdated, refreshSubmissions, showToast,
-  confirm = async () => true, guard = noGuard,
+  confirm = async () => true, guard = noGuard, tab: fixedTab = null,
 }) {
-  const [tab, setTab] = useState('join');
+  const [innerTab, setTab] = useState('join');
+  const tab = fixedTab ?? innerTab; // 教練後台的子頁面指定看哪一塊時，不顯示子分頁列
   const [selectedMembers, setSelectedMembers] = useState(group.memberIds ?? []);
   // 姓名／Email 的對照：目前班上的人，加上這次搜尋加入的人（搜尋結果點「加入」時補進來）。
   const [known, setKnown] = useState(() => Object.fromEntries((members ?? []).map((m) => [m.id, m])));
@@ -293,14 +294,14 @@ export default function GroupSettingsSection({
 
   return (
     <div className="flex flex-col gap-5 sm:block sm:space-y-5">
-      <div role="group" aria-label="成員與設定的子分頁" className="flex w-full gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold sm:w-fit">
+      {!fixedTab && <div role="group" aria-label="成員與設定的子分頁" className="flex w-full gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold sm:w-fit">
         {TABS.map(({ id, label }) => (
           <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => goTab(id)}
             className={`min-h-[44px] flex-1 whitespace-nowrap rounded-md px-3 py-1.5 transition-colors sm:flex-none sm:px-4 ${tab === id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
             {label}
           </button>
         ))}
-      </div>
+      </div>}
 
       {tab === 'join' && (
         <>

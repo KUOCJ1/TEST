@@ -64,7 +64,7 @@ test('平板寬度（800px）頂部導覽不把「教練後台」截成「教練
 });
 
 for (const [label, size] of [['375', { width: 375, height: 800 }], ['800', { width: 800, height: 1000 }]]) {
-  test(`成員與設定 ${label}px：三個子分頁、客戶名單三欄對照、搜尋加入都在，沒有橫向捲動`, async ({ browser }) => {
+  test(`報到／施測／評量設定 ${label}px：三個子頁面、客戶名單三欄對照、搜尋加入都在，沒有橫向捲動`, async ({ browser }) => {
     const suffix = Date.now();
     const coach = await makeUser('名單教練', `e2e-roster-coach-${suffix}-${label}@example.com`, 'coach');
     const groupName = `E2E 名單班 ${suffix}-${label}`;
@@ -75,7 +75,7 @@ for (const [label, size] of [['375', { width: 375, height: 800 }], ['800', { wid
     const page = await ctx.newPage();
     await page.goto('/coach');
     await expect(page.getByRole('heading', { name: groupName })).toBeVisible({ timeout: 20000 });
-    await page.getByRole('button', { name: '成員與設定' }).click();
+    await page.getByRole('button', { name: '報到與名單' }).click();
     await expect(page.getByRole('button', { name: '報到與名單' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: '客戶名單' })).toBeVisible();
     await expect(page.getByTestId('headcount')).toContainText('已加入 0 人');

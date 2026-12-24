@@ -54,7 +54,7 @@ test('教練建立班級、產生報到連結，學員可透過連結直接加�
   const coachCritical = coachScan.violations.filter((v) => v.impact === 'critical');
   expect(coachCritical, JSON.stringify(coachCritical, null, 2)).toHaveLength(0);
 
-  await page.getByRole('button', { name: '成員與設定' }).click();
+  await page.getByRole('button', { name: '報到與名單' }).click();
   await page.getByRole('button', { name: '產生報到 QR Code' }).click();
   const joinLinkParagraph = page.locator('p.break-all');
   await expect(joinLinkParagraph).toBeVisible({ timeout: 10000 });

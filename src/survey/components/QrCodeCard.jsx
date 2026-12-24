@@ -7,7 +7,8 @@ import { useConfirm } from './useConfirm';
 // 用相對路徑組連結，正式站 base 為 '/'、GitHub Pages 預覽為 '/TEST/' 都能正確解析
 // （沿用 UsersTab.jsx 重設密碼連結的寫法）。
 function buildJoinUrl(joinCode) {
-  return `${window.location.origin}${window.location.pathname}?join=${joinCode}`;
+  // 固定用網站根目錄：教練在子頁面（/coach/members…）時，連結不能跟著帶到教練頁面。
+  return `${window.location.origin}${import.meta.env.BASE_URL}?join=${joinCode}`;
 }
 
 // 全螢幕投影時給學員看的操作步驟，字級刻意放大方便從座位上閱讀。

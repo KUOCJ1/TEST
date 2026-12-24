@@ -52,9 +52,8 @@ for (const vp of [{ w: 375, h: 812, mobile: true }, { w: 768, h: 1024, mobile: t
     await page.getByRole('button', { name: '建立', exact: true }).click();
     await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15000 });
 
-    // 「成員與設定」→「施測與提醒」：八個階段、日期照範本推算
-    await page.getByRole('button', { name: '成員與設定' }).click();
-    await page.getByRole('button', { name: '施測與提醒' }).click();
+    // 「施測與提醒」子頁面：八個階段、日期照範本推算
+        await page.getByRole('button', { name: '施測與提醒' }).click();
     const list = page.getByRole('list', { name: '班級階段' });
     await expect(list.getByRole('listitem')).toHaveCount(8, { timeout: 10000 });
     await expect(list.getByLabel('開始日').first()).toHaveValue('2027-06-01'); // 名單 D-14
@@ -87,8 +86,7 @@ test('舊班（沒有階段）：還是兩個日期，可以改用階段管理�
   const page = await context.newPage();
   await page.goto('/coach');
   await expect(async () => {
-    await page.getByRole('button', { name: '成員與設定' }).click({ timeout: 3000 });
-    await page.getByRole('button', { name: '施測與提醒' }).click({ timeout: 3000 });
+        await page.getByRole('button', { name: '施測與提醒' }).click({ timeout: 3000 });
     await expect(page.getByLabel('開始日期')).toHaveValue('2027-03-01', { timeout: 3000 });
   }).toPass({ timeout: 45000 });
   await expect(page.getByLabel('截止日期')).toHaveValue('2027-03-31');

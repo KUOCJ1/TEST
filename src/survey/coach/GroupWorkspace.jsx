@@ -67,11 +67,17 @@ function GroupHeader({ group, memberCount, onClose }) {
 }
 
 // initialGroupId：工作台（Sprint 29）點「進入班級」時，父層用 key 重新掛載並指定要選的班。
-export default function GroupWorkspace({ users, currentUserId, initialGroupId = null, initialOpenReport = false }) {
+export default function GroupWorkspace({ users, currentUserId, initialGroupId = null, initialOpenReport = false, page = null, onGoPage = null }) {
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [groupDetail, setGroupDetail] = useState(null);
-  const [section, setSection] = useState('overview');
+  // 從教練後台進來時，看哪一塊由網址（page）決定；單獨使用時（測試）自己記。總覽裡的「組織診斷」仍是頁內分頁。
+  const [innerSection, setSection] = useState('overview');
+  const section = !page ? innerSection : (page.section === 'overview' ? (innerSection === 'diagnosis' ? 'diagnosis' : 'overview') : page.section);
+  const showSection = (id) => {
+    setSection(id);
+    if (page && !(page.section === 'overview' && (id === 'overview' || id === 'diagnosis'))) onGoPage?.(id === 'sessions' ? 'sessions' : '');
+  };
   const [error, setError] = useState('');
   const [commentPatch, setCommentPatch] = useState({});
   const [drawerIndex, setDrawerIndex] = useState(null);
@@ -143,7 +149,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const handleOpenReport = async (id) => {
     if (id !== selectedGroupId && !(await guard.confirmLeave())) return;
     await loadGroup(id);
-    setSection('overview');
+    showSection('overview');
     const target = groups.find((g) => g.id === id);
     if (getAssessment(target?.assessmentId)?.REPORT === 'compass') {
       showToast('請在「總覽」按「列印報告」產出班級組織診斷，產出後再回來結案');
@@ -268,6 +274,11 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const learning = useMemo(() => learningFromGroup(groupDetail?.group), [groupDetail?.group]);
   const pdfMember = pdfMemberIndex != null ? memberRows[pdfMemberIndex] : null;
 
+  const compass = getAssessment(groupDetail?.group.assessmentId)?.REPORT === 'compass';
+  const allSections = compass ? [SECTIONS[0], DIAGNOSIS_SECTION, ...SECTIONS.slice(1)] : SECTIONS;
+  // 有子頁面時，頁內只留「總覽／組織診斷」這一組（其他走左側選單）。
+  const sectionTabs = !page ? allSections : (page.section === 'overview' && compass ? [SECTIONS[0], DIAGNOSIS_SECTION] : []);
+
   return (
     <LearningContext.Provider value={learning}>
     <div className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -305,8 +316,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
             <GroupHeader group={groupDetail.group} memberCount={groupDetail.members.length} onClose={() => handleCloseGroup(groupDetail.group.id)} />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               {/* 分頁標籤不換行（手機上「成員與設定」以前被切成三行）；放不下時整列可左右滑動。 */}
-              <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold">
-                {(getAssessment(groupDetail.group.assessmentId)?.REPORT === 'compass' ? [SECTIONS[0], DIAGNOSIS_SECTION, ...SECTIONS.slice(1)] : SECTIONS).map((s) => (
+              {sectionTabs.length > 0 && <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold">
+                {sectionTabs.map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -319,7 +330,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                     {s.label}
                   </button>
                 ))}
-              </div>
+              </div>}
               {section === 'overview' && groupStats && groupStats.respondents > 0 && getAssessment(groupDetail.group.assessmentId)?.REPORT !== 'compass' && (
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <button type="button" onClick={() => setShowClassroom(true)} className="btn-secondary btn-sm">
@@ -357,7 +368,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                 showToast={showToast}
                 confirm={confirm}
                 onOpenMember={setDrawerIndex}
-                onPlanSession={(m) => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}` }); setSection('sessions'); }}
+                onPlanSession={(m) => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}` }); showSection('sessions'); }}
                 pendingInviteCount={(groupDetail.memberInvites ?? []).filter((i) => i.state === 'invited').length}
                 sharedGoals={groupDetail.sharedGoals ?? []}
                 goalSummary={groupDetail.goalSummary ?? null}
@@ -390,8 +401,9 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
 
             {section === 'settings' && (
               <GroupSettingsSection
-                key={`settings-${groupDetail.group.id}`}
+                key={`settings-${groupDetail.group.id}-${page?.tab ?? ''}`}
                 group={groupDetail.group}
+                tab={page?.tab}
                 members={groupDetail.members}
                 invites={groupDetail.invites ?? []}
                 memberInvites={groupDetail.memberInvites ?? []}
@@ -421,7 +433,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           onCommentSaved={handleCommentSaved}
           onExportPdf={() => setPdfMemberIndex(drawerIndex)}
           groupId={groupDetail?.group.id}
-          onPlanSession={(m, coachNotes = '') => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}`, coachNotes }); setSection('sessions'); setDrawerIndex(null); }}
+          onPlanSession={(m, coachNotes = '') => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}`, coachNotes }); showSection('sessions'); setDrawerIndex(null); }}
         />
       )}
 

@@ -48,7 +48,7 @@ for (const size of SIZES) {
 
     // 教練：彙總與唯讀計畫；管理員：全部關係
     const cp = await openAs(browser, coach, size);
-    await cp.goto('/coach'); await cp.getByRole('tab', { name: /成員與設定|設定/ }).or(cp.getByRole('button', { name: /成員與設定/ })).first().click();
+    await cp.goto('/coach'); await cp.getByRole('button', { name: '報到與名單', exact: true }).click();
     const panel = cp.getByRole('region', { name: '直屬主管' }); await expect(panel).toContainText('發展計畫已確認 1 位', { timeout: 15000 });
     await panel.getByRole('button', { name: '查看 林學員 的發展計畫' }).click(); await expect(panel).toContainText('連續 8 週'); await expect(panel).not.toContainText('第一週看到成果了');
     await noOverflow(cp, '教練主管面板'); if (process.env.SHOTS_DIR) await panel.screenshot({ path: `${process.env.SHOTS_DIR}/s5-coach-${size.w}.png` });

@@ -88,7 +88,8 @@ function SendReminderButton({ group, targetCount, phaseLabel, onGroupUpdated, sh
 }
 
 function buildJoinUrl(joinCode) {
-  return `${window.location.origin}${window.location.pathname}?join=${joinCode}`;
+  // 固定用網站根目錄：教練在子頁面（/coach/members…）時，連結不能跟著帶到教練頁面。
+  return `${window.location.origin}${import.meta.env.BASE_URL}?join=${joinCode}`;
 }
 
 /**

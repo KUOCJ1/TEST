@@ -13,7 +13,7 @@ const GROUPS = [
   { label: '管理', ids: ['admin'] },
 ];
 
-export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, logoSrc }) {
+export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, logoSrc, currentPath = '' }) {
   return (
     <aside
       className="brand-block fixed inset-y-0 left-0 z-20 hidden w-60 flex-col px-3 py-5 lg:flex print:hidden"
@@ -31,10 +31,11 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
             <div key={g.label} className="mb-3">
               <p className="px-3 pb-1 pt-2 text-xs font-semibold tracking-wide" style={{ color: '#c5cec9' }}>{g.label}</p>
               {items.map((t) => {
-                const active = isTabActive(t.path);
+                // 有子頁面的項目（教練後台）：停在子頁面時，只標示子項目。
+                const active = t.children ? currentPath === t.path : isTabActive(t.path);
                 return (
+                  <div key={t.id}>
                   <button
-                    key={t.id}
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     title={t.hint}
@@ -51,6 +52,17 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
                       </span>
                     )}
                   </button>
+                  {t.children?.map((c) => {
+                    const on = currentPath === c.path;
+                    return (
+                      <button key={c.path} type="button" aria-current={on ? 'page' : undefined} onClick={() => onNavigate(c.path)}
+                        className="flex w-full items-center rounded-lg py-2 pl-11 pr-3 text-left text-sm font-medium transition-colors"
+                        style={on ? { background: 'rgba(212,162,76,.22)', color: '#ffffff' } : { color: '#d9dfdb' }}>
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                  </div>
                 );
               })}
             </div>

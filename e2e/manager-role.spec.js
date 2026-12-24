@@ -13,8 +13,7 @@ for (const size of SIZES) {
     // 教練：貼名單、檢查、匯入
     const cp = await openAs(browser, coach, size);
     await cp.goto('/coach');
-    const settings = cp.getByRole('tab', { name: /成員與設定|設定/ }).or(cp.getByRole('button', { name: /成員與設定/ })).first();
-    await settings.click();
+    await cp.getByRole('button', { name: '報到與名單', exact: true }).click();
     const panel = cp.getByRole('region', { name: '直屬主管' });
     await panel.getByLabel('匯入名單').fill(`林學員, ${amy.email}, 王主管, ${email}\n不存在, no@example.com, 王主管, ${email}`);
     await panel.getByRole('button', { name: '檢查名單' }).click();

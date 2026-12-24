@@ -31,6 +31,8 @@ import ChatBot from './components/ChatBot';
 import UserMenu from './components/UserMenu';
 import OfflineBanner from './components/OfflineBanner';
 import SideNav from './components/SideNav';
+import { COACH_PAGES } from './coach/coachPages';
+import { confirmLeaveCurrent } from './hooks/useUnsavedGuard';
 import ErrorBoundary from './components/ErrorBoundary';
 import LoadingState from './components/LoadingState';
 import FollowUpBanner from './course/FollowUpBanner.jsx';
@@ -348,15 +350,16 @@ function AppShellInner() {
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
+  const coachTab = { id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap, children: COACH_PAGES.slice(1) };
   const tabs = [
     { id: 'home', label: '我的評量', shortLabel: '評量', path: '/home', Icon: ClipboardList, hint: '選擇評量並作答' },
     { id: 'analysis', label: '我的分析', shortLabel: '分析', path: '/analysis', Icon: ChartColumn, hint: '查看結果與歷次趨勢' },
     ...(hide360 ? [] : [{ id: '360', label: '360° 評測', shortLabel: '360°', path: '/360', Icon: UsersRound, hint: '請同班的人評分，並看自評與他評的落差' }]),
     { id: 'learning', label: '我的學習', shortLabel: '學習', path: '/learning', Icon: BookOpen, hint: '延伸閱讀、發展目標與學習清單' },
     ...(hasTeam ? [{ id: 'team', label: '我的團隊', shortLabel: '團隊', path: '/team', Icon: Users, hint: '您負責的成員與進度' }] : []),
-    ...(isCoach && !isAdmin ? [{ id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap }] : []),
+    ...(isCoach && !isAdmin ? [coachTab] : []),
     ...(isAdmin ? [
-      { id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap },
+      coachTab,
       { id: 'admin', label: '管理後台', shortLabel: '管理', path: '/admin', Icon: Shield },
     ] : []),
     ...(engagementOn ? [{ id: 'engagement', label: '敬業度調查', shortLabel: '敬業度', path: '/engagement', Icon: Gauge }] : []),
@@ -405,6 +408,8 @@ function AppShellInner() {
   const isSurveyOrRaterSetup = location.pathname.startsWith('/survey') || location.pathname.startsWith('/rater-setup');
   const isRaterSetup = location.pathname.startsWith('/rater-setup');
   const backTarget = isRaterSetup ? '/360' : returnPathFor(location.state?.raterType);
+  // 換頁前先問目前畫面有沒有未儲存的變更（教練後台的表單）。
+  const goTo = async (path) => { if (path === location.pathname || await confirmLeaveCurrent()) navigate(path); };
   const isTabActive = (path) => location.pathname === path || location.pathname.startsWith(`${path}/`);
   const showBottomNav = !isSurveyOrRaterSetup;
 
@@ -452,7 +457,7 @@ function AppShellInner() {
     // 內容才不會被它們蓋住（Sprint 8 驗收條件 8.6）。
     <div className={`min-h-screen ${showBottomNav ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-20' : ''} ${showBottomNav ? 'lg:pl-60' : ''}`}>
       {/* 桌機左側導覽（lg 以上）；作答／選擇受評者時不顯示，讓使用者專心填答。 */}
-      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={navigate} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
+      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={goTo} currentPath={location.pathname} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-1 sm:px-6 sm:py-2.5">
           {/* 點名稱回到「我的評量」。作答進度會自動儲存在瀏覽器，離開不會遺失。 */}
@@ -482,7 +487,7 @@ function AppShellInner() {
                   aria-current={isTabActive(t.path) ? 'page' : undefined}
                   aria-label={t.label}
                   title={t.hint ?? t.label}
-                  onClick={() => navigate(t.path)}
+                  onClick={() => goTo(t.path)}
                   className={`relative min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
                     isTabActive(t.path)
                       ? 'bg-ink-700 text-paper-50'
@@ -576,7 +581,7 @@ function AppShellInner() {
 
         {isCoach && (
           <Route
-            path="/coach"
+            path="/coach/*"
             element={(
               <Suspense fallback={<DashboardFallback />}>
                 <CoachDashboard key={refreshKey} />
@@ -597,7 +602,7 @@ function AppShellInner() {
         )}
 
         {/* 沒有權限的人直接打開網址：說明原因與目前帳號，不要默默導回首頁（B4-1） */}
-        {!isCoach && <Route path="/coach" element={<NeedRoleNotice area="coach" />} />}
+        {!isCoach && <Route path="/coach/*" element={<NeedRoleNotice area="coach" />} />}
         {!isAdmin && <Route path="/admin" element={<NeedRoleNotice area="admin" />} />}
 
         <Route path="/company-maturity" element={<Suspense fallback={<DashboardFallback />}><CompanyMaturityApp /></Suspense>} />
@@ -653,7 +658,7 @@ function AppShellInner() {
                             key={item.path}
                             type="button"
                             role="menuitem"
-                            onClick={() => { setBackMenuOpen(false); navigate(item.path); }}
+                            onClick={() => { setBackMenuOpen(false); goTo(item.path); }}
                             className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold ${isTabActive(item.path) ? 'text-ink-700' : 'text-slate-600'}`}
                           >
                             <item.Icon className="h-4 w-4" /> {item.label}
@@ -672,7 +677,7 @@ function AppShellInner() {
                   aria-current={active ? 'page' : undefined}
                   aria-label={navLabel(t.label, navBadges[t.id])}
                   title={t.hint}
-                  onClick={() => navigate(t.path)}
+                  onClick={() => goTo(t.path)}
                   className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-semibold transition-colors ${
                     active ? 'text-ink-700' : 'text-slate-400 hover:text-slate-600'
                   }`}

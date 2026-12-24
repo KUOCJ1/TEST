@@ -30,6 +30,8 @@ export function useUnsavedGuard(confirm) {
     return ok;
   }, [confirm]);
 
+  useEffect(() => registerLeaveCheck(confirmLeave), [confirmLeave]);
+
   useEffect(() => {
     const onBeforeUnload = (e) => {
       if (dirty.current.size === 0) return undefined;
@@ -46,3 +48,8 @@ export function useUnsavedGuard(confirm) {
 
 /** 沒有守門時的預設（單獨渲染區塊的測試、其他頁面共用元件時用）。 */
 export const noGuard = { setDirty: () => {}, isDirty: () => false, clear: () => {}, confirmLeave: async () => true };
+
+// 左側選單、底部導覽在元件外面，換頁前要能問到目前畫面有沒有未儲存的變更。
+let current = null;
+export const confirmLeaveCurrent = async () => (current ? current() : true);
+export const registerLeaveCheck = (fn) => { current = fn; return () => { if (current === fn) current = null; }; };

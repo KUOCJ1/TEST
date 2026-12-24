@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { COACH_PAGES } from './coachPages';
+import { confirmLeaveCurrent } from '../hooks/useUnsavedGuard';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import GroupWorkspace from './GroupWorkspace';
@@ -13,7 +16,10 @@ import { closeGroupFlow } from './closeGroupFlow';
 
 export default function CoachDashboard() {
   const { user } = useAuth();
-  const [tab, setTab] = useState('group');
+  const navigate = useNavigate();
+  const sub = useParams()['*'] ?? '';
+  const page = COACH_PAGES.find((p) => p.id === sub);
+  const goPage = async (path) => { if (await confirmLeaveCurrent()) navigate(path); };
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
   const [openRequest, setOpenRequest] = useState(null); // 工作台點「進入班級」：{ id, n, report? }
@@ -54,47 +60,39 @@ export default function CoachDashboard() {
   if (!overview && !error) return <LoadingState />;
   if (error) return <p className="py-20 text-center text-red-500">{error}</p>;
 
-  const TABS = [
-    { id: 'group', label: '班級' },
-    { id: 'multirater', label: '360° 進度' },
-  ];
+  if (!page) return <Navigate to="/coach" replace />;
 
   return (
     <main className="mx-auto max-w-5xl xl:max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
       <OnboardingBanner role="coach" show={showCoachOnboarding(overview)} />
-      <header className="mb-5">
-        <h2 className="text-2xl font-bold text-slate-900">教練後台</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          為學員撰寫評語與精進建議，並管理班別整體評量。
-        </p>
+      {/* 手機的子頁面：切換列已經標出目前位置，標題只留給螢幕閱讀器，讓內容（例如報到 QR Code）留在第一屏。 */}
+      <header className={page.id ? 'sr-only sm:not-sr-only sm:mb-5' : 'mb-5'}>
+        <h2 className="text-2xl font-bold text-slate-900">{page.title}</h2>
+        <p className="mt-1 text-sm text-slate-500">{page.desc}</p>
       </header>
 
-      <div className="mb-5 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-semibold w-fit">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={tab === id ? 'page' : undefined}
-            onClick={() => setTab(id)}
-            className={`rounded-md px-4 py-1.5 transition-colors ${
-              tab === id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            {label}
+      {/* 桌機（lg 以上）用左側選單切換；手機與平板沒有左側選單，改在這裡切。 */}
+      <nav aria-label="教練功能" className="no-scrollbar mb-5 flex gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold lg:hidden">
+        {COACH_PAGES.map((p) => (
+          <button key={p.path} type="button" aria-current={p === page ? 'page' : undefined} onClick={() => goPage(p.path)}
+            className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-4 py-1.5 transition-colors ${p === page ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            {p.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* 手機：不再是「白色大卡片裡面又一堆卡片」，內容寬度用滿；桌機維持原樣。 */}
       <div className="sm:rounded-2xl sm:bg-white sm:px-7 sm:py-6 sm:shadow-lg sm:shadow-slate-200/60">
-        {tab === 'group' && (
+        {page.section ? (
           <>
-            <CoachWorkbench key={workbenchKey} onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} onCloseGroup={closeFromWorkbench} onOpenReport={(id) => setOpenRequest({ id, n: Date.now(), report: true })} />
+            {page.section === 'overview' && (
+              <CoachWorkbench key={workbenchKey} onOpenGroup={(id) => setOpenRequest({ id, n: Date.now() })} onCloseGroup={closeFromWorkbench} onOpenReport={(id) => setOpenRequest({ id, n: Date.now(), report: true })} />
+            )}
             <div id="group-workspace" className="scroll-mt-4" />
-            <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} initialOpenReport={Boolean(openRequest?.report)} />
+            <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} initialOpenReport={Boolean(openRequest?.report)}
+              page={page} onGoPage={(id) => goPage(id ? `/coach/${id}` : '/coach')} />
           </>
-        )}
-        {tab === 'multirater' && (
+        ) : (
           <MultiRaterTab users={overview.users} submissions={overview.submissions} />
         )}
       </div>

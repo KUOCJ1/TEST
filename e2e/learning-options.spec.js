@@ -9,8 +9,7 @@ for (const size of SIZES) {
 
     const cp = await openAs(browser, coach, size);
     await cp.goto('/coach');
-    await cp.getByRole('button', { name: '成員與設定', exact: true }).click({ timeout: 20000 });
-    await cp.getByRole('button', { name: '評量設定', exact: true }).or(cp.getByRole('tab', { name: '評量設定', exact: true })).first().click();
+        await cp.getByRole('button', { name: '評量設定', exact: true }).click({ timeout: 20000 });
     const card = cp.getByRole('region', { name: '學習發展方式' });
     for (const n of [/延伸閱讀/, /四週微練習/, /發展目標/]) { await card.getByRole('checkbox', { name: n }).click(); await expect(card.getByRole('checkbox', { name: n })).not.toBeChecked(); await expect(card.getByRole('checkbox', { name: n })).toBeEnabled(); }
     await card.getByRole('checkbox', { name: /教練自備教材/ }).click();

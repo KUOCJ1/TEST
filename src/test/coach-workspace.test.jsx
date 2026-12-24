@@ -81,7 +81,7 @@ describe('GroupWorkspace：自動選班與標題列', () => {
 });
 
 describe('新手引導與卡片文字', () => {
-  it('教練新手引導的文字對應現行的分頁（班級／成員與設定／總覽／360° 進度），不再提已不存在的「個人評語」「班別管理」', () => {
+  it('教練新手引導的文字對應現行的分頁（班級總覽／報到與名單／360° 進度），不再提已不存在的「個人評語」「班別管理」', () => {
     localStorage.clear();
     render(<OnboardingBanner role="coach" />);
     expect(screen.getByText(/建立班別並邀請學員/)).toBeInTheDocument();

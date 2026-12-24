@@ -94,7 +94,7 @@ test('教練只能搜尋才找得到人：1 個字不搜尋、不會列出全站
   await page.goto('/coach');
   // 進頁面自動選到這個班（只有一個班），標題列出現。
   await expect(page.getByRole('heading', { name: groupName })).toBeVisible({ timeout: 20000 });
-  await page.getByRole('button', { name: '成員與設定' }).click();
+  await page.getByRole('button', { name: '報到與名單' }).click();
 
   // 沒搜尋時看不到任何其他用戶（也沒有全站名單）。
   await expect(page.getByText(bystander)).toHaveCount(0);
@@ -123,7 +123,7 @@ test('教練只能搜尋才找得到人：1 個字不搜尋、不會列出全站
 
   // 對方接受、重新整理後成員在班上。
   await page.reload();
-  await page.getByRole('button', { name: '成員與設定' }).click();
+  await page.getByRole('button', { name: '報到與名單' }).click();
   await expect(page.getByText('目前成員（1）')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(target).first()).toBeVisible();
   await ctx.close();

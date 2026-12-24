@@ -246,7 +246,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   await page.getByRole('button', { name: /目前班級/ }).click();
   await page.getByRole('dialog', { name: '切換班級' }).getByRole('button', { name: new RegExp(groupName) }).first().click();
   await expect(page.getByRole('heading', { name: groupName })).toBeVisible();
-  await page.getByRole('button', { name: '成員與設定' }).click();
+  await page.getByRole('navigation', { name: '教練功能' }).getByRole('button', { name: '報到與名單' }).click();
   const qr = page.getByRole('heading', { name: '報到 QR Code' });
   await expect(qr).toBeVisible();
   const tl = await page.getByRole('heading', { name: '報到 QR Code' }).boundingBox();
@@ -266,7 +266,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   await page.getByRole('button', { name: '關閉全螢幕' }).click();
 
   // 班級報告：手機閱讀版（關鍵數字、成員排名），不水平溢出。
-  await page.getByRole('button', { name: '總覽' }).click();
+  await page.getByRole('button', { name: '班級總覽' }).click();
   await page.getByRole('button', { name: /產出班級專業分析報告/ }).click();
   const gread = page.locator('#report-portal .report-read');
   await expect(gread).toBeVisible();
