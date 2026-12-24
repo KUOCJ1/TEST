@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-Dw2cE7zH.js";import{h as t}from"./vendor-CyvUn3kS.js";import{n}from"./client-CNGYeD-Q.js";var r=e(t(),1),i=null,a=()=>i??=Promise.resolve().then(()=>n.features()).catch(()=>(i=null,{}));function o(){let[e,t]=(0,r.useState)({});return(0,r.useEffect)(()=>{let e=!0;return a().then(n=>{e&&t(n??{})}),()=>{e=!1}},[]),e}export{o as t};
