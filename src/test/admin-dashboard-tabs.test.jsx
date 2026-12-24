@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import AdminDashboard from '../survey/admin/AdminDashboard.jsx';
 
@@ -32,27 +32,23 @@ vi.mock('../survey/analysis/QuickAnalysisTab', () => ({ default: () => <div data
 const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname}{l.search}</p>; };
 const mount = async (url = '/admin') => {
   render(<MemoryRouter initialEntries={[url]}><AdminDashboard /><Where /></MemoryRouter>);
-  await screen.findByRole('heading', { name: '管理後台' });
+  await screen.findByRole('heading', { level: 2 });
 };
 beforeEach(() => { mobileFlag.value = false; });
 
-const GROUPS = { 營運: ['工作台', '班級分析', '班別與發佈', '專案範本'], 名單: ['名單', '企業成熟度'], 題庫與資料: ['各評量統計', '題庫內容', '批次上傳'], 帳號與安全: ['用戶管理', 'AI 營運員', '身分還原', '稽核紀錄', '系統狀態'] };
+const GROUPS = { groups: ['班別與發佈', '班級分析', '專案範本'], leads: ['名單', '企業成熟度'], analytics: ['各評量統計', '題庫內容', '批次上傳'], users: ['用戶管理', 'AI 營運員', '身分還原', '稽核紀錄', '系統狀態'] };
+const names = () => within(screen.getByRole('navigation', { name: '管理功能' })).getAllByRole('button').map((b) => b.textContent);
 
 describe('管理後台：分組與網址', () => {
-  it('桌機：左側分組選單，四組、十四個分頁，名稱照規格分組', async () => {
-    await mount();
-    const nav = screen.getByRole('navigation', { name: '管理功能' });
-    for (const [group, tabs] of Object.entries(GROUPS)) {
-      expect(within(nav).getAllByText(group, { exact: true }).length).toBeGreaterThan(0); // 「名單」同時是群組名稱與分頁名稱
-      for (const t of tabs) expect(within(nav).getByRole('button', { name: t, exact: true })).toBeInTheDocument();
-    }
-    expect(within(nav).getAllByRole('button')).toHaveLength(14);
+  it.each(Object.entries(GROUPS))('?tab=%s：頁面內只列同一組的分頁', async (tab, tabs) => {
+    await mount(`/admin?tab=${tab}`);
+    expect(names()).toEqual(tabs);
   });
 
-  it('沒帶 ?tab= 或不認得的值：預設「工作台」', async () => {
+  it('沒帶 ?tab= 或不認得的值：預設「工作台」（單獨一組，沒有分頁列）', async () => {
     await mount('/admin');
     expect(screen.getByTestId('tab-body')).toHaveTextContent('工作台內容');
-    expect(within(screen.getByRole('navigation', { name: '管理功能' })).getByRole('button', { name: '工作台' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: '管理功能' })).toBeNull();
   });
   it('不認得的 tab 值也回到工作台', async () => {
     await mount('/admin?tab=nope');
@@ -60,7 +56,7 @@ describe('管理後台：分組與網址', () => {
   });
 
   it('點分頁：網址帶上 ?tab=，內容切換；重新載入同一個網址仍在那一頁', async () => {
-    await mount();
+    await mount('/admin?tab=audit');
     fireEvent.click(within(screen.getByRole('navigation', { name: '管理功能' })).getByRole('button', { name: '用戶管理' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/admin?tab=users');
     expect(screen.getByTestId('tab-body')).toHaveTextContent('用戶管理內容');
@@ -83,17 +79,9 @@ describe('管理後台：分組與網址', () => {
     expect(screen.getByText(/一家公司一列/)).toBeInTheDocument();
   });
 
-  it('手機：下拉選單依四組分段（optgroup），選項名稱與桌機一致，選了就切換並更新網址', async () => {
+  it('手機和桌機用同一種分頁列', async () => {
     mobileFlag.value = true;
-    await mount();
-    const select = screen.getByRole('combobox', { name: '管理分頁' });
-    const groups = [...select.querySelectorAll('optgroup')];
-    expect(groups.map((g) => g.label)).toEqual(Object.keys(GROUPS));
-    expect(groups.map((g) => [...g.querySelectorAll('option')].map((o) => o.textContent))).toEqual(Object.values(GROUPS));
-    expect(select.querySelectorAll('option')).toHaveLength(14);
-    expect(select).toHaveValue('home');
-    fireEvent.change(select, { target: { value: 'system' } });
-    await waitFor(() => expect(screen.getByTestId('tab-body')).toHaveTextContent('系統狀態內容'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/admin?tab=system');
+    await mount('/admin?tab=audit');
+    expect(names()).toEqual(GROUPS.users);
   });
 });

@@ -1,7 +1,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
-import { register } from '../e2e/helpers.js';
+import { register, openAdminTab } from '../e2e/helpers.js';
 
 // 使用手冊截圖產生器（Sprint 9.5）。用種子資料把學員／教練／管理者的關鍵畫面截下來，
 // 存到 docs/images/，由 docs/user-manual.md 引用、並嵌進手冊 PDF。介面改版後重跑
@@ -122,7 +122,7 @@ test('產生使用手冊截圖', async ({ browser }) => {
   await cp.keyboard.press('Escape');
   await cp.getByRole('heading', { name: '成員比較' }).scrollIntoViewIfNeeded();
   await shot(cp, 'coach-members');
-  await cp.getByRole('button', { name: '成員與設定' }).click();
+  await cp.getByRole('navigation', { name: '側邊導覽' }).getByRole('button', { name: '報到與名單' }).click();
   const qr = cp.getByRole('heading', { name: '報到 QR Code' });
   await qr.waitFor({ timeout: 15000 });
   await cp.locator('canvas, img[alt*="QR"], svg').first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -142,16 +142,16 @@ test('產生使用手冊截圖', async ({ browser }) => {
   const adp = await ac.newPage();
   await adp.goto('/');
   await adp.getByRole('button', { name: '管理後台', exact: true }).click();
-  await expect(adp.getByRole('button', { name: '系統狀態' })).toBeVisible({ timeout: 20000 });
+  await expect(adp.getByRole('region', { name: '新名單' })).toBeVisible({ timeout: 20000 });
   await shot(adp, 'admin-overview');
   // 用戶與權限（Sprint 11）：角色篩選與每人的角色／停用操作。
-  await adp.getByRole('button', { name: '用戶管理', exact: true }).click();
+  await openAdminTab(adp, '用戶管理');
   await expect(adp.getByText('用戶與權限')).toBeVisible({ timeout: 20000 });
   await adp.waitForTimeout(500);
   await shot(adp, 'admin-users');
 
   // 題庫內容編輯器：改一題文字讓「已修改」標記與內建原文都出現（不儲存，只截圖）。
-  await adp.getByRole('button', { name: '題庫內容', exact: true }).click();
+  await openAdminTab(adp, '題庫內容');
   await expect(adp.getByText('不能在這裡修改')).toBeVisible({ timeout: 20000 });
   await adp.getByText('題目文字', { exact: true }).click();
   await adp.getByLabel('第 1 題', { exact: true }).fill('我能清楚說明 ChatGPT、Gemini、Claude 等主流 AI 模型各自適合的使用情境。');
@@ -171,7 +171,7 @@ test('產生使用手冊截圖', async ({ browser }) => {
       connection: { ip: '203.0.113.7', ipLooksInternal: false, forwardedFor: '203.0.113.7', remoteAddress: '127.0.0.1', trustProxy: 2 },
     },
   }));
-  await adp.getByRole('button', { name: '系統狀態' }).click();
+  await openAdminTab(adp, '系統狀態');
   await expect(adp.getByText('伺服器看到的你的 IP')).toBeVisible({ timeout: 20000 });
   await adp.waitForTimeout(500); // 等分頁標籤的底色轉場結束，避免截到一半的狀態
   await shot(adp, 'admin-system-status');

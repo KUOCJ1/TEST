@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { SIZES, noOverflow, ok, openAs, seedClass, shot, submitSelf } from './seed.js';
+import { openCoachPage } from './helpers.js';
 
 // S1：教練在班級設定勾選學習發展方式、放自備教材 → 學員結果頁跟著變；沒勾延伸閱讀就不查第二大腦。
 for (const size of SIZES) {
@@ -9,7 +10,8 @@ for (const size of SIZES) {
 
     const cp = await openAs(browser, coach, size);
     await cp.goto('/coach');
-        await cp.getByRole('button', { name: '評量設定', exact: true }).click({ timeout: 20000 });
+    await expect(cp.getByRole('heading', { level: 3, name: group.name })).toBeVisible({ timeout: 20000 });
+    await openCoachPage(cp, '評量設定');
     const card = cp.getByRole('region', { name: '學習發展方式' });
     for (const n of [/延伸閱讀/, /四週微練習/, /發展目標/]) { await card.getByRole('checkbox', { name: n }).click(); await expect(card.getByRole('checkbox', { name: n })).not.toBeChecked(); await expect(card.getByRole('checkbox', { name: n })).toBeEnabled(); }
     await card.getByRole('checkbox', { name: /教練自備教材/ }).click();

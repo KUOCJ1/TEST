@@ -552,8 +552,8 @@ return config.PROFILES[key] ?? config.PROFILES.default;
   **品牌色塊**（結果頁主視覺、首頁下一步卡、`.surface-hero`、左側導覽、手機 KPI 主卡）用行內顏色，不吃反轉規則。
   改完要跑 axe 的深色掃描（可參考 `e2e/` 內各 spec 的 AxeBuilder 用法，加上 `document.documentElement.classList.add('dark')`）。
 - **表面與導覽**：卡片／面板只有兩種——`.surface`（預設）與 `.surface-hero`（品牌色塊）；舊 `.card`／`.panel*` 是別名。
-  桌機（lg）左側導覽是 `components/SideNav.jsx`（作答時不顯示），平板是頁首分頁列，手機是底部導覽；三者的項目都來自
-  `AppShell` 的 `tabs`，名稱一致（e2e 用 `getByRole('button', { name: '教練後台', exact: true })`）。
+  導覽分三層：工作區（學習／教練／管理，`components/WorkspaceSwitch.jsx`）→ 選單 → 頁面內分頁。左側導覽是 `components/SideNav.jsx`（桌機完整側欄、平板窄欄；作答時不顯示），手機是 `components/BottomNav.jsx`（最多 5 項，其餘在「更多」）。架構定義在 `src/survey/navModel.js`，三種寬度讀同一份，名稱一致。
+  e2e 用 `helpers.js` 的 `openAdminTab`、`openCoachPage` 換頁；工作區切換鈕的名稱是「教練後台」「管理後台」。
 - **不斷字**：按鈕、`.chip`、表格欄位都 `whitespace-nowrap`；手機上要隱藏的按鈕
   文字用 `sr-only sm:not-sr-only`（**不要**用 `hidden sm:inline`，那會讓按鈕在
   手機上沒有無障礙名稱）。會水平捲動的表格容器要 `tabIndex={0}`＋`role="region"`＋
@@ -605,7 +605,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
   `npm run audit:mobile` 走查 29 個畫面並量測（過小觸控目標、需左右滑的區塊、小字），輸出到 `mobile-audit-out/`，
   只是量測工具、不擋部署。
 - **管理後台**在手機上只保證「看得到、切得到、不壞版」：13 個分頁（分「營運／名單／題庫與資料／帳號與安全」四組）改下拉；批次上傳、題庫內容、身分還原顯示
-  「建議用電腦操作」提示；管理員底部導覽把「教練」「管理」合併成「後台」。
+  「建議用電腦操作」提示；教練與管理用頁首的工作區切換，不占底部導覽。
 
 ---
 

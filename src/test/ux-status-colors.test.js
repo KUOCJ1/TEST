@@ -17,8 +17,8 @@ describe('UX-3 狀態色與寫死色碼', () => {
     const bad = files.filter((f) => COOL.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
   });
-  it('待辦數字（NavBadge、SideNav）用新芽綠與午夜藍，不用紅色', () => {
-    for (const f of ['components/NavBadge.jsx', 'components/SideNav.jsx']) {
+  it('待辦數字（NavBadge、WorkspaceSwitch）用新芽綠與午夜藍，不用紅色', () => {
+    for (const f of ['components/NavBadge.jsx', 'components/WorkspaceSwitch.jsx']) {
       const t = readFileSync(join(process.cwd(), 'src/survey', f), 'utf8');
       expect(t).not.toMatch(/#dc2626|#b3261e|bg-red-/i);
       expect(t).toMatch(/#c3da61/i);

@@ -66,21 +66,11 @@ export default function CoachDashboard() {
   return (
     <main className="mx-auto max-w-5xl xl:max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
       <OnboardingBanner role="coach" show={showCoachOnboarding(overview)} />
-      {/* 手機的子頁面：切換列已經標出目前位置，標題只留給螢幕閱讀器，讓內容（例如報到 QR Code）留在第一屏。 */}
-      <header className={page.id ? 'sr-only sm:not-sr-only sm:mb-5' : 'mb-5'}>
+      {/* 手機的子頁面只留標題（說明省略），讓內容（例如報到 QR Code）留在第一屏。 */}
+      <header className={page.id ? 'mb-3 sm:mb-5' : 'mb-5'}>
         <h2 className="text-2xl font-bold text-slate-900">{page.title}</h2>
-        <p className="mt-1 text-sm text-slate-500">{page.desc}</p>
+        <p className={`mt-1 text-sm text-slate-500 ${page.id ? 'hidden sm:block' : ''}`}>{page.desc}</p>
       </header>
-
-      {/* 桌機（lg 以上）用左側選單切換；手機與平板沒有左側選單，改在這裡切。 */}
-      <nav aria-label="教練功能" className="no-scrollbar mb-5 flex gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-sm font-semibold lg:hidden">
-        {COACH_PAGES.map((p) => (
-          <button key={p.path} type="button" aria-current={p === page ? 'page' : undefined} onClick={() => goPage(p.path)}
-            className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-4 py-1.5 transition-colors ${p === page ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-            {p.label}
-          </button>
-        ))}
-      </nav>
 
       {/* 手機：不再是「白色大卡片裡面又一堆卡片」，內容寬度用滿；桌機維持原樣。 */}
       <div className="sm:rounded-2xl sm:bg-white sm:px-7 sm:py-6 sm:shadow-lg sm:shadow-slate-200/60">

@@ -22,7 +22,7 @@ for (const size of SIZES) {
     const cp = await openAs(browser, coach, size); await cp.goto(`/engagement/${id}`);
     await cp.getByRole('textbox', { name: '名單' }).fill(['姓名\tEmail\t部門\t課別\t層級', ...Array.from({ length: 14 }, (_, i) => `員工${i}\t\t${i < 7 ? '營運' : '業務'}\t\t${i % 7 ? '同仁' : '主管'}`)].join('\n'));
     await cp.getByRole('button', { name: '儲存名單' }).click(); await expect(cp.getByText('受邀名單（14 人）')).toBeVisible();
-    if (size.w === 375) { const nav = cp.getByRole('navigation', { name: '主要導覽' }); await expect(nav.getByRole('button', { name: '教練後台' })).toBeVisible(); await expect(nav.getByRole('button', { name: '敬業度調查' })).toBeVisible(); }
+    if (size.w === 375) { const nav = cp.getByRole('navigation', { name: '主要導覽' }); await expect(nav.getByRole('button', { name: '更多，目前在敬業度調查' })).toBeVisible(); }
     await noOverflow(cp, '名單'); await full(cp, `s6-roster-${size.w}`);
     await cp.getByRole('button', { name: '鎖定名單並送審' }).click(); await cp.getByRole('button', { name: '送審', exact: true }).click(); await expect(cp.getByText(/已經送審，等管理員核准/)).toBeVisible(); await expect(cp.getByRole('button', { name: /產生匿名連結/ })).toHaveCount(0); await noOverflow(cp, '送審'); await full(cp, `s6-pending-${size.w}`);
     await ap.goto('/engagement'); await expect(ap.getByRole('status')).toContainText('等您核准'); await ap.goto(`/engagement/${id}`); await expect(ap.getByLabel('名單摘要')).toContainText('14 人'); await noOverflow(ap, '核准'); await full(ap, `s6-approve-${size.w}`);

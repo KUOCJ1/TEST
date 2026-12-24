@@ -1,5 +1,6 @@
 /* global process */
 import { test, expect, request as pwRequest } from '@playwright/test';
+import { openCoachPage } from './helpers.js';
 
 // Sprint B 驗收：沒有權限的說明頁、平板寬度導覽不截字、成員與設定的子分頁與客戶名單、新手引導。
 // 截圖存到 SHOTS_DIR（有設才存），供人工逐屏檢查。
@@ -44,13 +45,13 @@ test('學員直接打開 /coach 與 /admin：看到說明與目前帳號，可�
   await ctx.close();
 });
 
-test('平板寬度（800px）頂部導覽不把「教練後台」截成「教練後」，每一顆都完整在畫面內', async ({ browser }) => {
+test('平板寬度（800px）工作區切換，每一顆都完整在畫面內', async ({ browser }) => {
   const suffix = Date.now();
   const coach = await makeUser('導覽教練', `e2e-nav-coach-${suffix}@example.com`, 'coach');
   const ctx = await browser.newContext({ storageState: await coach.storageState(), viewport: { width: 800, height: 900 } });
   const page = await ctx.newPage();
   await page.goto('/home');
-  const nav = page.getByRole('navigation', { name: '功能分頁' });
+  const nav = page.getByRole('navigation', { name: '切換工作區' });
   await expect(nav).toBeVisible({ timeout: 20000 });
   const btn = nav.getByRole('button', { name: '教練後台' });
   await expect(btn).toHaveText('教練');
@@ -96,7 +97,7 @@ for (const [label, size] of [['375', { width: 375, height: 800 }], ['800', { wid
     await page.getByRole('button', { name: '施測與提醒' }).click();
     await expect(page.getByRole('heading', { name: '施測時間軸' })).toBeVisible();
     await shot(page, `b2-settings-schedule-${label}`);
-    await page.getByRole('button', { name: '評量設定' }).click();
+    await openCoachPage(page, '評量設定');
     await expect(page.getByLabel('目標人數', { exact: true })).toBeVisible();
     await shot(page, `b2-settings-assessment-${label}`);
 

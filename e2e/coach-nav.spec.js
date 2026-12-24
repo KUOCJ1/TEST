@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { seedClass, openAs, noOverflow, SIZES } from './seed.js';
 
-// 教練功能拆成子頁面：電腦在左側選單切換，手機與平板在頁面上方切換；換頁保留班別、未儲存要先問。
+// 教練功能拆成子頁面：電腦在左側選單切換，手機在底部導覽（放不下的收在「更多」）切換；換頁保留班別、未儲存要先問。
 const shot = async (page, name) => { if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` }); };
 for (const size of SIZES) {
   test(`教練子頁面 ${size.w}px`, async ({ browser }) => {
@@ -13,8 +13,13 @@ for (const size of SIZES) {
     await page.goto('/coach');
     const title = page.getByRole('heading', { level: 3, name: group.name });
     await expect(title).toBeVisible({ timeout: 20000 });
-    const nav = page.getByRole('navigation', { name: size.w >= 1024 ? '側邊導覽' : '教練功能' });
-    const go = (name) => nav.getByRole('button', { name, exact: true }).click();
+    const nav = page.getByRole('navigation', { name: size.w >= 640 ? '側邊導覽' : '主要導覽' });
+    // 手機放不下的功能收在「更多」
+    const go = async (name) => {
+      const item = nav.getByRole('button', { name, exact: true });
+      if (!(await item.isVisible())) { await nav.getByRole('button', { name: /^更多/ }).click(); await shot(page, `nav-more-${size.w}`); }
+      await item.click();
+    };
     for (const [name, path, probe] of [['會談', '/coach/sessions', null], ['報到與名單', '/coach/members', '報到 QR Code'], ['施測與提醒', '/coach/schedule', '施測時間軸'], ['評量設定', '/coach/assessment', null], ['360° 進度', '/coach/360', null]]) {
       await go(name);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -25,7 +30,9 @@ for (const size of SIZES) {
         const link = new URL((await page.locator('p.break-all').first().textContent()).trim());
         expect(link.pathname).toBe('/');
       }
-      await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+      const here = nav.getByRole('button', { name, exact: true });
+      if (await here.isVisible()) await expect(here).toHaveAttribute('aria-current', 'page');
+      else await expect(nav.getByRole('button', { name: `更多，目前在${name}` })).toBeVisible();
       await noOverflow(page, name); await shot(page, `nav-${path.split('/')[2]}-${size.w}`);
     }
     // 直接開網址、重新整理都停在同一頁

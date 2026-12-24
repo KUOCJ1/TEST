@@ -3,6 +3,7 @@ import fs from 'fs';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
 import { register } from '../e2e/helpers.js';
+import { openAdminTab } from '../e2e/helpers.js';
 
 // 手機介面走查（docs/MOBILE_APP_PLAN.md）：用手機尺寸（390×844）走過訪客、學員、教練、管理者的主要畫面，
 // 每個畫面截兩張圖（整頁、第一屏），並量測：整頁水平溢出、需要左右滑的區塊、過小的觸控目標（短邊 < 40px）、
@@ -198,8 +199,8 @@ test('手機介面走查', async ({ browser }) => {
   // ── 管理者 ──
   const ac = await browser.newContext({ viewport: MOBILE, ...TOUCH, storageState: await admin.storageState() });
   const adp = await ac.newPage();
-  const adminTab = async (label) => (DESKTOP ? adp.getByRole('button', { name: label, exact: true }).click() : adp.getByRole('combobox', { name: '管理分頁' }).selectOption({ label }));
-  await step('admin-home', async () => { await adp.goto('/admin'); await expect(DESKTOP ? adp.getByRole('button', { name: '班級分析', exact: true }) : adp.getByRole('combobox', { name: '管理分頁' })).toBeVisible({ timeout: 25000 }); await audit(adp, '40-admin-overview', '管理者'); });
+  const adminTab = (label) => openAdminTab(adp, label);
+  await step('admin-home', async () => { await adp.goto('/admin'); await expect(adp.getByRole('region', { name: '新名單' })).toBeVisible({ timeout: 25000 }); await audit(adp, '40-admin-overview', '管理者'); });
   for (const [i, tab] of ['班級分析', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '稽核紀錄', '系統狀態'].entries()) {
     await step(`admin-${tab}`, async () => { await adminTab(tab); await adp.waitForTimeout(1200); await audit(adp, `4${i + 1}-admin-${tab}`, '管理者'); });
   }

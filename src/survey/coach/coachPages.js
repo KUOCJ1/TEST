@@ -1,4 +1,4 @@
-// 教練後台的子頁面（桌機列在左側選單「教練後台」之下，手機與平板列在頁面上方）。
+// 教練工作區的頁面（桌機與平板在左側選單、手機在底部導覽；圖示與短標籤在 navModel.js）。
 // section／tab 對應班級工作區要顯示的內容；沒有的是整頁獨立內容。
 export const COACH_PAGES = [
   { id: '', path: '/coach', label: '班級總覽', title: '教練後台', desc: '今天要處理的事，以及各班的進度與成績。', section: 'overview' },

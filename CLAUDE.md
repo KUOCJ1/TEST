@@ -78,6 +78,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`
 - **教練與管理員可見範圍（2026-12-21 決策）**：非羅盤題庫，教練（本班）與管理員看得到評分者姓名與個別分數；**領導力羅盤例外**，教練一律匿名、只有管理員可填理由還原。學員本人與客戶版少於 3 人不顯示（`MIN_GROUP`）：學員讀自己的 360°，伺服器端就不回人數不足的個別他評（`lib/rateePrivacy.js`），每位匿名評分者只拿不可還原的代號；個人報告在班級完成不足 3 人時不印百分位與班級平均（`benchmarkIfEnough`）；教練版班級報告封面與頁尾標「教練內部版，請勿轉交客戶」。
 - **教練端不得看到**：「誰沒設定目標」名單、別班或別份評量的結果。教練讀作答一律用 `server/src/lib/coachScope.js`（本班名義送出的、或無班級歸屬但同本班主要評量的；2026-12-24 決策），不要只用成員名單放行。**附加問卷（一班多份問卷）** 用 `surveyGroupId` 歸屬、不寫 `groupId`；任何「`groupId` 為空就用評量 id 反查」的地方都要排除有 `surveyGroupId` 的作答（`lib/extraAssessments.js`、`docs/PROJECT_LAYER.md`）
+- **導覽**：工作區（學習／教練／管理）→ 選單 → 頁面內分頁，三種寬度都讀 `src/survey/navModel.js`；每個工作區最多 8 項、手機底部最多 5 項（`nav-model.test.jsx` 會檢查），新功能先放進既有頁面的分頁，不要直接加選單項目
 - **手機**：樣式只加在 `sm` 以下；手機桌機不同元件用 `useIsMobile()`；頁首下方元素用 `--app-header-h`；A4 與手機閱讀版（`MobileReportViews.jsx`）要同步改
 
 ## 要找細節去哪份文件

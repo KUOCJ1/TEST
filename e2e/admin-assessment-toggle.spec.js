@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { register, login } from './helpers.js';
+import { register, login, openAdminTab } from './helpers.js';
 
 // 黃金路徑 3／3（Sprint 5 驗收條件 5.2）：管理者停用一個題庫後，學員在
 // 「選擇評量」看不到它；重新啟用後又看得到。
@@ -14,7 +14,7 @@ test('管理者停用題庫後，學員看不到該評量；重新啟用後恢�
   await page.getByRole('button', { name: '管理後台' }).click();
   // 管理後台預設是「工作台」；題庫啟用／停用的開關在「各評量統計」分頁最上方。
   await expect(page.getByRole('region', { name: '題庫啟用狀態' })).toBeVisible({ timeout: 15000 });
-  await page.getByRole('navigation', { name: '側邊導覽' }).getByRole('button', { name: '各評量統計', exact: true }).click();
+  await openAdminTab(page, '各評量統計');
   await page.waitForSelector('text=題庫啟用狀態', { timeout: 10000 });
 
   // 無障礙檢查：管理後台（含 Sprint 3 新增的延伸閱讀使用情形面板）。

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { test, expect, request as pwRequest } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { register, login } from './helpers.js';
+import { register, login, openAdminTab } from './helpers.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
 import { buildResult } from '../src/survey/utils/scoring.js';
 
@@ -33,7 +33,7 @@ test('管理者改題庫文字並發佈，學員看到新文字；還原後恢�
   await page.goto('/');
   await login(page, 'admin@e2e.test', 'E2eTest1234');
   await page.getByRole('button', { name: '管理後台', exact: true }).click();
-  await page.getByRole('button', { name: '題庫內容', exact: true }).click();
+  await openAdminTab(page, '題庫內容');
   await expect(page.getByText('不能在這裡修改')).toBeVisible({ timeout: 15000 });
 
   // 無障礙：編輯器本身。

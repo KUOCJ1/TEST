@@ -1,5 +1,5 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
-import { acceptConsentIfAsked, showTestData } from './helpers.js';
+import { acceptConsentIfAsked, showTestData, openAdminTab } from './helpers.js';
 
 // 行銷活動：中小企業 AI 成熟度快速評估（/ai-check）。手機免註冊作答 → 簡要分數 → 留資料 → 完整報告；
 // 管理員在「名單」看得到這筆名單（一家公司一列）、可改狀態與下次聯繫日，工作台會顯示今天到期；信裡的報告連結（?report=）打得開。
@@ -46,7 +46,7 @@ test('手機：免註冊作答 → 留資料 → 完整報告；管理員看得�
   await acceptConsentIfAsked(ap);
   // 預設進「工作台」（D1／D2）；網址帶 ?tab= 可直接分享。
   await expect(ap.getByRole('region', { name: '新名單' })).toBeVisible({ timeout: 20000 });
-  await ap.getByRole('navigation', { name: '側邊導覽' }).getByRole('button', { name: '名單', exact: true }).click();
+  await openAdminTab(ap, '名單');
   await expect(ap).toHaveURL(/tab=leads/);
   await showTestData(ap);
   const funnel = ap.getByRole('region', { name: '名單' });

@@ -1,4 +1,4 @@
-// 管理後台的分頁與分組。管理後台本身與左側選單（AppShell → SideNav）共用。
+// 管理後台的分頁與分組。管理後台本身與導覽（navModel.js）共用。
 // 分頁名稱依「你要看什麼／做什麼」命名；hint 顯示在分頁列下方，說明這一頁的用途。
 // 「班級分析」是選一個班看那一班；「各評量統計」是依評量看所有填答者的整體（原名「快速分析」「數據分析」）。
 export const ADMIN_TABS = [
@@ -18,14 +18,12 @@ export const ADMIN_TABS = [
   { id: 'system', label: '系統狀態', hint: '版本、外部服務連線、寄信設定與伺服器看到的 IP。' },
 ];
 
-// 分頁分成四組（D2）：桌機左側分組選單、手機下拉（optgroup）。同一組的功能放在一起，不用在 13 個橫排分頁裡找。
+// 分頁分成五組：左側選單與手機底部導覽列「組」，組內的分頁列在頁面上方。第一個分頁是點進那一組時的預設頁。
 export const ADMIN_GROUPS = [
-  { id: 'ops', label: '營運', tabs: ['home', 'quickAnalysis', 'groups', 'templates'] },
-  { id: 'lists', label: '名單', tabs: ['leads', 'companyMaturity'] },
+  { id: 'home', label: '工作台', tabs: ['home'] },
+  { id: 'ops', label: '營運', tabs: ['groups', 'quickAnalysis', 'templates'] },
+  { id: 'lists', label: '名單與面談', tabs: ['leads', 'companyMaturity'] },
   { id: 'data', label: '題庫與資料', tabs: ['analytics', 'content', 'import'] },
   { id: 'security', label: '帳號與安全', tabs: ['users', 'operator', 'reveal', 'audit', 'system'] },
 ];
-
-// 左側選單的子項目：「工作台」就是上層的「管理後台」，不重複列。
-export const ADMIN_NAV_CHILDREN = ADMIN_GROUPS.flatMap((g) => g.tabs.filter((id) => id !== 'home')
-  .map((id, i) => ({ path: `/admin?tab=${id}`, label: ADMIN_TABS.find((t) => t.id === id).label, ...(i === 0 && { group: g.label }) })));
+export const adminGroupOf = (tab) => ADMIN_GROUPS.find((g) => g.tabs.includes(tab)) ?? ADMIN_GROUPS[0];

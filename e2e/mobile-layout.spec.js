@@ -2,6 +2,8 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
 import { makeFullMember } from './helpers.js';
+import { openAdminTab } from './helpers.js';
+import { ADMIN_TABS } from '../src/survey/admin/adminTabs.js';
 
 // 手機版面防護網（docs/MOBILE_APP_PLAN.md M1-1）：手機尺寸（390×844、觸控）下，主要畫面
 // 不得水平溢出、底部導覽在該在的地方、主要按鈕夠大、AI 小幫手不蓋內容、作答進度列看得到。
@@ -246,7 +248,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   await page.getByRole('button', { name: /目前班級/ }).click();
   await page.getByRole('dialog', { name: '切換班級' }).getByRole('button', { name: new RegExp(groupName) }).first().click();
   await expect(page.getByRole('heading', { name: groupName })).toBeVisible();
-  await page.getByRole('navigation', { name: '教練功能' }).getByRole('button', { name: '報到與名單' }).click();
+  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '報到與名單' }).click();
   const qr = page.getByRole('heading', { name: '報到 QR Code' });
   await expect(qr).toBeVisible();
   const tl = await page.getByRole('heading', { name: '報到 QR Code' }).boundingBox();
@@ -254,7 +256,7 @@ test('教練：切換班級、總覽第一屏、成員卡片、QR 置頂、刪�
   // B2：施測時間軸在另一個子分頁，預設不占位置；切過去才看得到
   await expect(page.getByRole('heading', { name: '施測時間軸' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '報到與名單' })).toHaveAttribute('aria-current', 'page');
-  for (const name of ['報到與名單', '施測與提醒', '評量設定']) await expectMinHeight(page.getByRole('button', { name }), `子分頁 ${name}`);
+  for (const name of ['報到與名單', '施測與提醒']) await expectMinHeight(page.getByRole('button', { name }), `子分頁 ${name}`);
   await page.getByRole('button', { name: '施測與提醒' }).click();
   await expect(page.getByRole('heading', { name: '施測時間軸' })).toBeVisible();
   await page.getByRole('button', { name: '報到與名單' }).click();
@@ -339,35 +341,30 @@ test('報告預覽：工具列兩列、按鈕 ≥44px 單行、內容縮放到�
   await context.close();
 });
 
-test('管理者：任何分頁一步切得到、後台入口合併、電腦限定提示', async ({ browser }) => {
+test('管理者：每個分頁都切得到、底部最多五項、工作區切換、電腦限定提示', async ({ browser }) => {
   const admin = await pwRequest.newContext({ baseURL: API });
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   await ok(await admin.post('/api/auth/consent', { data: { accept: true } }), 'consent');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await admin.storageState() });
   const page = await context.newPage();
   await page.goto('/admin');
-  const select = page.getByRole('combobox', { name: '管理分頁' });
-  await expect(select).toBeVisible({ timeout: 20000 });
-  await expectNoHorizontalOverflow(page, '管理後台');
-  await expectMinHeight(select, '管理分頁下拉');
-
-  // 底部導覽：管理員只有一個「後台」入口（不是 教練＋管理 兩項），點開選擇。
   const nav = page.getByRole('navigation', { name: '主要導覽' });
-  await expect(nav.getByRole('button', { name: '教練後台' })).toHaveCount(0);
-  await nav.getByRole('button', { name: '後台' }).click();
-  await expect(page.getByRole('menuitem', { name: '教練後台' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: '管理後台' })).toBeVisible();
-  await page.getByRole('menuitem', { name: '教練後台' }).click();
+  await expect(nav).toBeVisible({ timeout: 20000 });
+  await expectNoHorizontalOverflow(page, '管理後台');
+  // 底部最多五項；教練與管理用頁首的工作區切換，不擠在底部。
+  await expect(nav.getByRole('button')).toHaveCount(5);
+  const sw = page.getByRole('navigation', { name: '切換工作區' });
+  await expectMinHeight(sw.getByRole('button').first(), '工作區切換');
+  await sw.getByRole('button', { name: '教練後台' }).click();
   await expect(page).toHaveURL(/\/coach/);
-  await page.goto('/admin');
-  await expect(select).toBeVisible({ timeout: 20000 });
+  await expect(nav.getByRole('button')).toHaveCount(5);
+  await sw.getByRole('button', { name: '管理後台' }).click();
+  await expect(page).toHaveURL(/\/admin/);
 
-  // 十四個分頁（含工作台、名單、企業成熟度、AI 營運員，分四組）每一頁都切得到，整頁不水平溢出。
-  const labels = await select.locator('option').allTextContents();
-  expect(labels.length).toBe(14);
-  expect(await select.locator('optgroup').evaluateAll((gs) => gs.map((g) => g.label))).toEqual(['營運', '名單', '題庫與資料', '帳號與安全']);
-  for (const label of labels) {
-    await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label });
+  // 十四個分頁每一頁都切得到，整頁不水平溢出。
+  expect(ADMIN_TABS.length).toBe(14);
+  for (const { label } of ADMIN_TABS) {
+    await openAdminTab(page, label);
     await page.waitForTimeout(150);
     await expectNoHorizontalOverflow(page, `管理後台「${label}」`);
   }
@@ -377,9 +374,9 @@ test('管理者：任何分頁一步切得到、後台入口合併、電腦限�
   expect(await toggleBox.evaluate((el) => el.open)).toBe(false);
   expect((await toggleBox.boundingBox()).y).toBeLessThan(500);
   // 電腦限定的分頁有提示。
-  await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label: '批次上傳' });
+  await openAdminTab(page, '批次上傳');
   await expect(page.getByRole('note').filter({ hasText: '建議用電腦操作' })).toBeVisible();
-  await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label: '用戶管理' });
+  await openAdminTab(page, '用戶管理');
   await expect(page.getByRole('note').filter({ hasText: '建議用電腦操作' })).toHaveCount(0);
   await context.close();
 });

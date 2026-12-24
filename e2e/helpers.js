@@ -1,3 +1,5 @@
+import { ADMIN_TABS, ADMIN_GROUPS } from '../src/survey/admin/adminTabs.js';
+
 // 共用的登入／註冊流程，供 e2e/*.spec.js 共用。
 //
 // `fromLanding` 由呼叫端明確指定，而不是用「探測『登入平台』按鈕存不存在」來
@@ -93,4 +95,20 @@ export async function makeFullMember(email) {
 // 管理後台預設不含測試資料（isTest：e2e／example.com 帳號與名單都算）；E2E 要看自己剛建的資料時先打開這個開關。
 export async function showTestData(page) {
   await page.getByLabel(/顯示測試資料/).check();
+}
+
+/** 切到管理後台的某一頁：先點選單上的「組」（左側選單或手機底部導覽），再點頁面內的分頁。 */
+export async function openAdminTab(page, label) {
+  const tab = ADMIN_TABS.find((t) => t.label === label);
+  const group = ADMIN_GROUPS.find((g) => g.tabs.includes(tab.id));
+  await page.getByRole('navigation', { name: /^(側邊導覽|主要導覽)$/ }).getByRole('button', { name: group.label, exact: true }).click();
+  if (group.tabs.length > 1) await page.getByRole('navigation', { name: '管理功能' }).getByRole('button', { name: label, exact: true }).click();
+}
+
+/** 切到教練工作區的某一頁；手機放不下的功能收在底部「更多」裡。 */
+export async function openCoachPage(page, label) {
+  const nav = page.getByRole('navigation', { name: /^(側邊導覽|主要導覽)$/ });
+  const item = nav.getByRole('button', { name: label, exact: true });
+  if (!(await item.isVisible())) await nav.getByRole('button', { name: /^更多/ }).click();
+  await item.click();
 }

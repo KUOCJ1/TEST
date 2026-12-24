@@ -31,7 +31,9 @@ import ChatBot from './components/ChatBot';
 import UserMenu from './components/UserMenu';
 import OfflineBanner from './components/OfflineBanner';
 import SideNav from './components/SideNav';
-import { ADMIN_NAV_CHILDREN } from './admin/adminTabs';
+import BottomNav from './components/BottomNav';
+import WorkspaceSwitch from './components/WorkspaceSwitch';
+import { buildWorkspaces, workspaceIdOf, activeItemId } from './navModel';
 import { COACH_PAGES } from './coach/coachPages';
 import { confirmLeaveCurrent } from './hooks/useUnsavedGuard';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -48,7 +50,6 @@ import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
 import { useFeatures } from './hooks/useFeatures';
-import { navLabel } from './utils/navBadges';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
 const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
@@ -58,11 +59,6 @@ const PAGE_TITLES = [
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
   ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '敬業度調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
-// 左側選單用的目前位置：管理後台的子頁面放在 ?tab=（工作台就是上層的「管理後台」）。
-const sideNavPath = ({ pathname, search }) => {
-  const tab = pathname === '/admin' ? new URLSearchParams(search).get('tab') : null;
-  return tab && tab !== 'home' ? `/admin?tab=${tab}` : pathname;
-};
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
@@ -357,32 +353,13 @@ function AppShellInner() {
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
-  const coachTab = { id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap, children: COACH_PAGES.slice(1) };
-  const tabs = [
-    { id: 'home', label: '我的評量', shortLabel: '評量', path: '/home', Icon: ClipboardList, hint: '選擇評量並作答' },
-    { id: 'analysis', label: '我的分析', shortLabel: '分析', path: '/analysis', Icon: ChartColumn, hint: '查看結果與歷次趨勢' },
-    ...(hide360 ? [] : [{ id: '360', label: '360° 評測', shortLabel: '360°', path: '/360', Icon: UsersRound, hint: '請同班的人評分，並看自評與他評的落差' }]),
-    { id: 'learning', label: '我的學習', shortLabel: '學習', path: '/learning', Icon: BookOpen, hint: '延伸閱讀、發展目標與學習清單' },
-    ...(hasTeam ? [{ id: 'team', label: '我的團隊', shortLabel: '團隊', path: '/team', Icon: Users, hint: '您負責的成員與進度' }] : []),
-    ...(isCoach && !isAdmin ? [coachTab] : []),
-    ...(isAdmin ? [
-      coachTab,
-      { id: 'admin', label: '管理後台', shortLabel: '管理', path: '/admin', Icon: Shield, children: ADMIN_NAV_CHILDREN },
-    ] : []),
-    ...(engagementOn ? [{ id: 'engagement', label: '敬業度調查', shortLabel: '敬業度', path: '/engagement', Icon: Gauge }] : []),
-    // 「個人設定」收進右上角使用者選單（Sprint 8）：分頁只放功能頁，桌機不再折成兩行、
-    // 手機底部導覽最多 6 項。
-  ];
-
-  // 手機底部導覽：管理員有「教練後台」「管理後台」兩項，合併成一個「後台」入口（點開選一個），
-  // 底部導覽才不會擠到 6 項。只有教練（非管理員）仍是單一「教練」項。
-  const [backMenuAt, setBackMenuAt] = useState(null); // 展開時的路徑；換頁後自動視為關閉
-  const backMenuOpen = backMenuAt === location.pathname;
-  const setBackMenuOpen = (fn) => setBackMenuAt((cur) => ((typeof fn === 'function' ? fn(cur === location.pathname) : fn) ? location.pathname : null));
-  const backTabs = tabs.filter((t) => ['coach', 'admin', 'engagement'].includes(t.id));
-  const mobileTabs = isAdmin // 只看身分：不能等開關載入後才把「教練」換成「後台」，按鈕會在手指下變掉
-    ? [...tabs.filter((t) => !backTabs.includes(t)), { id: 'backoffice' }]
-    : tabs;
+  // 導覽架構見 navModel.js：選單只列目前工作區的功能。個人設定這類共用頁沿用剛才的工作區。
+  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, engagementOn });
+  const [lastWorkspace, setLastWorkspace] = useState('learn');
+  const pathWorkspace = workspaceIdOf(location.pathname);
+  if (pathWorkspace && pathWorkspace !== lastWorkspace) setLastWorkspace(pathWorkspace);
+  const workspace = workspaces.find((w) => w.id === (pathWorkspace ?? lastWorkspace)) ?? workspaces[0];
+  const activeId = activeItemId(location);
 
   const handleStartSurvey = (id) => {
     navigate(`/survey/${id}`, { state: { rateeId: user.id, raterType: 'self' } });
@@ -416,8 +393,10 @@ function AppShellInner() {
   const isRaterSetup = location.pathname.startsWith('/rater-setup');
   const backTarget = isRaterSetup ? '/360' : returnPathFor(location.state?.raterType);
   // 換頁前先問目前畫面有沒有未儲存的變更（教練後台的表單）。
-  const goTo = async (path) => { if (path === location.pathname || await confirmLeaveCurrent()) navigate(path); };
-  const isTabActive = (path) => location.pathname === path || location.pathname.startsWith(`${path}/`);
+  const goTo = async (path) => {
+    if (path === `${location.pathname}${location.search}`) return; // 已經在這一頁：不要多留一筆歷史，返回鍵才會回到上一頁
+    if (await confirmLeaveCurrent()) navigate(path);
+  };
   const showBottomNav = !isSurveyOrRaterSetup;
 
   // 報告預覽（手機）：報告本體固定 820px 寬，依視窗寬度等比縮小（index.css 的 --report-zoom）。
@@ -453,6 +432,7 @@ function AppShellInner() {
 
   // 導覽列的待辦數字（評量／360°／學習）：換分頁或回到視窗時重新計算。
   const navBadges = useNavBadges(location.pathname.split('/')[1] ?? '');
+  const learnBadge = workspaces[0].items.reduce((n, t) => n + (navBadges[t.id] ?? 0), 0);
 
   // 專用入口（/company-check）進來、還是試用的帳號：只給企業 AI 成熟度評測，其他一律不顯示。
   if (user?.entry && user?.trial) {
@@ -462,16 +442,16 @@ function AppShellInner() {
   return (
     // 底部導覽與 AI 小幫手浮動按鈕都是 fixed：保留足夠的底部內距，捲到最底時最後一段
     // 內容才不會被它們蓋住（Sprint 8 驗收條件 8.6）。
-    <div className={`min-h-screen ${showBottomNav ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-20' : ''} ${showBottomNav ? 'lg:pl-60' : ''}`}>
-      {/* 桌機左側導覽（lg 以上）；作答／選擇受評者時不顯示，讓使用者專心填答。 */}
-      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={goTo} currentPath={sideNavPath(location)} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
+    <div className={`min-h-screen ${showBottomNav ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-20' : ''} ${showBottomNav ? 'sm:pl-20 lg:pl-60' : ''}`}>
+      {/* 左側導覽（平板窄欄、桌機完整側欄）；作答／選擇受評者時不顯示，讓使用者專心填答。 */}
+      {showBottomNav && <SideNav workspaces={workspaces} workspace={workspace} activeId={activeId} badges={navBadges} learnBadge={learnBadge} onNavigate={goTo} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-1 sm:px-6 sm:py-2.5">
           {/* 點名稱回到「我的評量」。作答進度會自動儲存在瀏覽器，離開不會遺失。 */}
-          <Link to="/home" aria-label="回到我的評量" title="回到我的評量" className={`tap ${showBottomNav ? 'lg:hidden' : ''} flex shrink-0 items-center gap-2 rounded text-base font-extrabold tracking-tight text-slate-800 hover:text-brass-600`}>
+          <Link to="/home" aria-label="回到我的評量" title="回到我的評量" className={`tap ${showBottomNav ? 'sm:hidden' : ''} flex shrink-0 items-center gap-2 rounded text-base font-extrabold tracking-tight text-slate-800 hover:text-brass-600`}>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-7 w-7" />
-            {/* 作答／結果頁的頁首要留位置給「返回」，手機上只留標誌；其他頁顯示完整名稱。 */}
-            <span className={isSurveyOrRaterSetup ? 'hidden sm:inline' : undefined}>榕光評測</span>
+            {/* 作答／結果頁要留位置給「返回」、有多個工作區要留給切換鈕：手機上只留標誌。 */}
+            <span className={isSurveyOrRaterSetup || workspaces.length > 1 ? 'hidden sm:inline' : undefined}>榕光評測</span>
           </Link>
 
           {isSurveyOrRaterSetup ? (
@@ -484,30 +464,7 @@ function AppShellInner() {
               {backTarget === '/360' ? '返回 360° 評測' : '返回評量列表'}
             </button>
           ) : (
-            /* 手機改用畫面底部的 tab bar（見下方 <nav>），這裡只在 sm 以上顯示。
-               不換行：寬度真的不夠（sm～lg 之間的平板）時橫向捲動，而不是折成兩行。 */
-            <nav aria-label="功能分頁" className="no-scrollbar hidden min-w-0 flex-1 gap-1 overflow-x-auto sm:flex lg:hidden">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-current={isTabActive(t.path) ? 'page' : undefined}
-                  aria-label={t.label}
-                  title={t.hint ?? t.label}
-                  onClick={() => goTo(t.path)}
-                  className={`relative min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${
-                    isTabActive(t.path)
-                      ? 'bg-ink-700 text-paper-50'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
-                  }`}
-                >
-                  {/* 平板寬度（約 640–1023px）放不下完整名稱，會把「教練後台」截成「教練後」：改用短標籤，完整名稱留在 aria-label／title（B4-4） */}
-                  {t.shortLabel ?? t.label}
-                  {navBadges[t.id] > 0 && <span className="sr-only">，{navBadges[t.id]} 項待辦</span>}
-                  <NavBadge count={navBadges[t.id]} className="-right-1 -top-1" />
-                </button>
-              ))}
-            </nav>
+            <WorkspaceSwitch workspaces={workspaces} currentId={workspace.id} learnBadge={learnBadge} onNavigate={goTo} className="flex lg:hidden" />
           )}
 
           <div className="ml-auto shrink-0">
@@ -631,76 +588,8 @@ function AppShellInner() {
       </div>
       </ErrorBoundary>
 
-      {/* 手機底部導覽：桌機（sm 以上）隱藏，改用頁首的分頁列。作答／選擇受評者
-          時隱藏，讓使用者專注填答，也與頁首「返回」的行為一致。 */}
-      {showBottomNav && (
-        <nav
-          aria-label="主要導覽"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden print:hidden"
-        >
-          <div className="flex items-stretch justify-around">
-            {mobileTabs.map((t) => {
-              if (t.id === 'backoffice') {
-                const active = backTabs.some((b) => isTabActive(b.path));
-                return (
-                  <div key="backoffice" className="relative flex flex-1">
-                    <button
-                      type="button"
-                      aria-haspopup="menu"
-                      aria-expanded={backMenuOpen}
-                      aria-current={active ? 'page' : undefined}
-                      aria-label="後台"
-                      onClick={() => setBackMenuOpen((v) => !v)}
-                      className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-semibold transition-colors ${
-                        active ? 'text-ink-700' : 'text-slate-400 hover:text-slate-600'
-                      }`}
-                    >
-                      <Shield className={`h-5 w-5 ${active ? 'stroke-[2.5]' : ''}`} />
-                      後台
-                    </button>
-                    {backMenuOpen && (
-                      <div role="menu" aria-label="後台" className="absolute bottom-full right-0 mb-2 w-40 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200">
-                        {backTabs.map((item) => (
-                          <button
-                            key={item.path}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => { setBackMenuOpen(false); goTo(item.path); }}
-                            className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold ${isTabActive(item.path) ? 'text-ink-700' : 'text-slate-600'}`}
-                          >
-                            <item.Icon className="h-4 w-4" /> {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-              const active = isTabActive(t.path);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={navLabel(t.label, navBadges[t.id])}
-                  title={t.hint}
-                  onClick={() => goTo(t.path)}
-                  className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-semibold transition-colors ${
-                    active ? 'text-ink-700' : 'text-slate-400 hover:text-slate-600'
-                  }`}
-                >
-                  <span className={`relative flex items-center justify-center rounded-full px-4 py-1 transition-colors ${active ? 'bg-ink-700/10' : ''}`}>
-                    <t.Icon className={`h-5 w-5 ${active ? 'stroke-[2.5]' : ''}`} />
-                    {/* 待辦數字：有事要處理時，圖示右上角顯示紅色數字。 */}
-                    <NavBadge count={navBadges[t.id]} className="right-1 -top-1" />
-                  </span>
-                  {t.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      )}
+      {/* 手機底部導覽（sm 以上改用左側導覽）。作答／選擇受評者時隱藏，也與頁首「返回」的行為一致。 */}
+      {showBottomNav && <BottomNav key={location.pathname} workspace={workspace} activeId={activeId} badges={navBadges} onNavigate={goTo} />}
 
       {helpOpen && <HelpModal role={helpRole} onClose={() => setHelpOpen(false)} />}
 

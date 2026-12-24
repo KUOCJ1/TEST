@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { POLICY_VERSION } from '../survey/legal/policy';
@@ -87,6 +87,7 @@ vi.mock('../survey/api/client', () => {
       },
       async adminLearningResourceStats() { return []; },
       async health() { return { ok: true, version: { commit: null, builtAt: null } }; },
+      async adminFunnel() { return { accounts: [], summary: { total: 0, byStatus: {} } }; },
       async adminOverview() {
         return {
           users: state.users.map(pub),
@@ -262,6 +263,12 @@ describe('App 流程', () => {
     // 預設分頁是「工作台」（D1／D2）；統計數字在「各評量統計」。
     expect(await screen.findByRole('region', { name: '新名單' })).toBeInTheDocument();
     const menu = () => within(screen.getByRole('navigation', { name: '管理功能' }));
+    const side = async (name) => {
+      const item = () => within(screen.getByRole('navigation', { name: '側邊導覽' })).getByRole('button', { name });
+      fireEvent.click(item());
+      await waitFor(() => expect(item()).toHaveAttribute('aria-current', 'page')); // 換頁前會先問未儲存的變更，是非同步的
+    };
+    await side('題庫與資料');
     fireEvent.click(menu().getByRole('button', { name: '各評量統計' }));
     expect(screen.getByText('註冊人數')).toBeInTheDocument();
   });
@@ -290,12 +297,23 @@ describe('App 流程', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: '管理後台' }))[0]);
     expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
     const menu = () => within(screen.getByRole('navigation', { name: '管理功能' }));
-    ['工作台', '班級分析', '各評量統計', '名單', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '系統狀態'].forEach((n) => expect(menu().getByRole('button', { name: n })).toBeInTheDocument());
+    const side = async (name) => {
+      const item = () => within(screen.getByRole('navigation', { name: '側邊導覽' })).getByRole('button', { name });
+      fireEvent.click(item());
+      await waitFor(() => expect(item()).toHaveAttribute('aria-current', 'page')); // 換頁前會先問未儲存的變更，是非同步的
+    };
+    for (const [group, tabs] of [['營運', ['班別與發佈', '班級分析', '專案範本']], ['名單與面談', ['名單', '企業成熟度']], ['題庫與資料', ['各評量統計', '題庫內容', '批次上傳']], ['帳號與安全', ['用戶管理', '系統狀態']]]) {
+      await side(group);
+      tabs.forEach((n) => expect(menu().getByRole('button', { name: n, exact: true })).toBeInTheDocument());
+    }
+    await side('工作台');
     expect(screen.getByText(/今天要處理什麼/)).toBeInTheDocument();
+    await side('題庫與資料');
     fireEvent.click(menu().getByRole('button', { name: '各評量統計' }));
     expect(screen.queryByRole('button', { name: '快速分析' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '數據分析' })).not.toBeInTheDocument();
     expect(screen.getByText(/選一份評量，看所有填答者的整體分佈/)).toBeInTheDocument();
+    await side('營運');
     fireEvent.click(menu().getByRole('button', { name: '班級分析' }));
     expect(screen.getByText(/選一個班級，看這一班的分數/)).toBeInTheDocument();
     expect(screen.getByText(/題庫啟用狀態/)).toBeInTheDocument();
