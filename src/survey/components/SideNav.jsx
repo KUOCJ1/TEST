@@ -31,10 +31,12 @@ export default function SideNav({ workspaces, workspace, activeId, badges = {}, 
             >
               <span className="relative">
                 <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#d4a24c' : undefined }} aria-hidden="true" />
-                <NavBadge count={badges[t.id]} className="-right-3.5 -top-2 !ring-0" />
+                <NavBadge count={badges[t.id]} className="-right-3.5 -top-2 !ring-0 lg:hidden" />
               </span>
               <span className="lg:hidden">{t.shortLabel}</span>
-              <span className="hidden lg:inline">{t.label}</span>
+              <span className="hidden flex-1 lg:inline">{t.label}</span>
+              {/* 桌機：數字放在列尾，不壓到文字 */}
+              <span className="relative hidden h-5 w-5 lg:block"><NavBadge count={badges[t.id]} className="right-0 top-0 !ring-0" /></span>
             </button>
           );
         })}
