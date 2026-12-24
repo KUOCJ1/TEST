@@ -37,6 +37,7 @@ const GuidePage = lazy(() => import('./survey/marketing/GuidePage'));
 // 都得下載雷達圖、題庫資料、OnboardingBanner 等登入後才用得到的程式碼。改成
 // lazy() 之後這些只在真的登入成功、掛載 AppShell 時才下載。
 const AppShell = lazy(() => import('./survey/AppShell'));
+const EngageAnswerPage = lazy(() => import('./survey/engagement/EngageAnswerPage'));
 
 // '/welcome'：登入後也能回到首頁（行銷首頁）；'/' 對已登入的人是 AppShell（會導到我的評量或預設評量）。
 const MARKETING_PATHS = ['/ai-check', '/about', '/how-it-works', '/showcase', '/faq', '/privacy', '/terms', '/framework', '/welcome'];
@@ -317,6 +318,9 @@ function AppRoutes() {
       </Suspense>
     );
   }
+
+  // 敬業度調查的匿名填答頁：不看登入狀態。代碼在 # 後面，不會送到伺服器日誌。
+  if (location.pathname === '/engage') return <Suspense fallback={<MarketingFallback />}><EngageAnswerPage /></Suspense>;
 
   // 忘記密碼重設連結優先（未登入狀態下處理）。
   if (resetToken && !user) {

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  ClipboardList, ChartColumn, Users, UsersRound, GraduationCap, Shield, BookOpen,
+  ClipboardList, ChartColumn, Users, UsersRound, GraduationCap, Shield, BookOpen, Gauge,
 } from 'lucide-react';
 import { useAuth } from './auth/useAuth';
 import { ContentProvider } from './content/ContentProvider';
@@ -44,6 +44,7 @@ import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
+import { useFeatures } from './hooks/useFeatures';
 import { navLabel } from './utils/navBadges';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
@@ -52,12 +53,14 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '敬業度調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
 const TeamMemberPage = lazy(() => import('./team/TeamMemberPage'));
+const EngagementPage = lazy(() => import('./engagement/EngagementPage'));
+const EngagementDetail = lazy(() => import('./engagement/EngagementDetail'));
 const CompanyMaturityApp = lazy(() => import('./companyMaturity/CompanyMaturityApp'));
 
 function DashboardFallback() {
@@ -340,6 +343,7 @@ function AppShellInner() {
   const handleResultLoad = useCallback((result) => setChatContext({ result }), []);
 
   // shortLabel 供手機底部導覽使用（寬度有限，取最短可辨識的字樣）。
+  const engagementOn = useFeatures().engagement && isCoach;
   const hasTeam = useMyTeam(location.pathname.split('/')[1] ?? '');
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
@@ -355,6 +359,7 @@ function AppShellInner() {
       { id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap },
       { id: 'admin', label: '管理後台', shortLabel: '管理', path: '/admin', Icon: Shield },
     ] : []),
+    ...(engagementOn ? [{ id: 'engagement', label: '敬業度調查', shortLabel: '敬業度', path: '/engagement', Icon: Gauge }] : []),
     // 「個人設定」收進右上角使用者選單（Sprint 8）：分頁只放功能頁，桌機不再折成兩行、
     // 手機底部導覽最多 6 項。
   ];
@@ -364,8 +369,9 @@ function AppShellInner() {
   const [backMenuAt, setBackMenuAt] = useState(null); // 展開時的路徑；換頁後自動視為關閉
   const backMenuOpen = backMenuAt === location.pathname;
   const setBackMenuOpen = (fn) => setBackMenuAt((cur) => ((typeof fn === 'function' ? fn(cur === location.pathname) : fn) ? location.pathname : null));
-  const mobileTabs = isAdmin
-    ? [...tabs.filter((t) => t.id !== 'coach' && t.id !== 'admin'), { id: 'backoffice' }]
+  const backTabs = tabs.filter((t) => ['coach', 'admin', 'engagement'].includes(t.id));
+  const mobileTabs = isAdmin // 只看身分：不能等開關載入後才把「教練」換成「後台」，按鈕會在手指下變掉
+    ? [...tabs.filter((t) => !backTabs.includes(t)), { id: 'backoffice' }]
     : tabs;
 
   const handleStartSurvey = (id) => {
@@ -596,6 +602,9 @@ function AppShellInner() {
 
         <Route path="/company-maturity" element={<Suspense fallback={<DashboardFallback />}><CompanyMaturityApp /></Suspense>} />
 
+        {isCoach && <Route path="/engagement" element={<Suspense fallback={<DashboardFallback />}><EngagementPage /></Suspense>} />}
+        {isCoach && <Route path="/engagement/:id" element={<Suspense fallback={<DashboardFallback />}><EngagementDetail /></Suspense>} />}
+
         <Route path="/team" element={<Suspense fallback={<DashboardFallback />}><TeamPage /></Suspense>} />
         <Route path="/team/:learnerId" element={<Suspense fallback={<DashboardFallback />}><TeamMemberPage /></Suspense>} />
 
@@ -620,7 +629,7 @@ function AppShellInner() {
           <div className="flex items-stretch justify-around">
             {mobileTabs.map((t) => {
               if (t.id === 'backoffice') {
-                const active = isTabActive('/coach') || isTabActive('/admin');
+                const active = backTabs.some((b) => isTabActive(b.path));
                 return (
                   <div key="backoffice" className="relative flex flex-1">
                     <button
@@ -639,7 +648,7 @@ function AppShellInner() {
                     </button>
                     {backMenuOpen && (
                       <div role="menu" aria-label="後台" className="absolute bottom-full right-0 mb-2 w-40 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200">
-                        {[{ label: '教練後台', path: '/coach', Ico: GraduationCap }, { label: '管理後台', path: '/admin', Ico: Shield }].map((item) => (
+                        {backTabs.map((item) => (
                           <button
                             key={item.path}
                             type="button"
@@ -647,7 +656,7 @@ function AppShellInner() {
                             onClick={() => { setBackMenuOpen(false); navigate(item.path); }}
                             className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold ${isTabActive(item.path) ? 'text-ink-700' : 'text-slate-600'}`}
                           >
-                            <item.Ico className="h-4 w-4" /> {item.label}
+                            <item.Icon className="h-4 w-4" /> {item.label}
                           </button>
                         ))}
                       </div>

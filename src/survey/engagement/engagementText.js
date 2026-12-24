@@ -1,0 +1,41 @@
+import { parseCsvText } from '../admin/batchFileParsing';
+
+export const STATUS = { draft: '草稿', scheduled: '已發出，尚未開始', open: '填答中', closed: '已截止' };
+export const ACTION_STATUS = { todo: '未開始', doing: '進行中', done: '已完成' };
+export const OUTCOME = { better: '有改善', same: '差不多', worse: '變差' };
+export const OUTCOME_REASON = { NO_RETEST: '尚無複測', VERSION: '題庫版本不同，不比較', HIDDEN: '人數不足，不比較', NO_PREVIOUS: '沒有可比較的上一場' };
+export const HIDDEN = '人數不足，不顯示';
+export const signed = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+export const answerRate = (u) => (u.invited ? Math.min(100, Math.round((u.n / u.invited) * 100)) : 0);
+
+/** 從 Excel 貼上（Tab 分隔）或 CSV：姓名、Email、部門、課別、層級。第一列是欄名就略過。 */
+export function parseRosterText(text) {
+  const rows = text.includes('\t') ? text.split(/\r\n|\n|\r/).map((l) => l.split('\t')) : parseCsvText(text);
+  const used = rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some(Boolean));
+  if (used[0]?.[0] === '姓名') used.shift();
+  return used.map(([name = '', email = '', dept = '', team = '', level = '']) => ({ name, email, dept, team, level }));
+}
+
+export const targetName = (bank, id) => { const a = bank.axes.find((x) => x.id === id); return a ? `${a.name}（整體）` : bank.items.find((x) => x.id === id)?.text ?? id; };
+
+const safe = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+/** 彙總 Excel 的工作表。只用伺服器遮蔽過的報告，沒有任何單筆作答。 */
+export function reportSheets(report) {
+  const { bank } = report;
+  const groupRow = (u) => (u.visible ? [u.name, u.invited, u.n, answerRate(u), ...bank.axes.flatMap((a) => [u.axes[a.id].avg, u.axes[a.id].positive])] : [u.name, u.invited, HIDDEN]);
+  const head = ['名稱', '受邀人數', '回覆人數', '回收率 %', ...bank.axes.flatMap((a) => [`${a.name}平均`, `${a.name}正向 %`])];
+  const visible = [...report.units, ...report.levels].filter((u) => u.visible);
+  return [
+    { sheet: '單位', data: [head, ...report.units.map(groupRow)] },
+    { sheet: '層級', data: [head, ...report.levels.map(groupRow)] },
+    { sheet: '各題', data: [['面向', '題目', ...visible.flatMap((u) => [`${u.name}平均`, `${u.name}正向 %`])], ...bank.items.map((q, i) => [bank.axes.find((a) => a.id === q.axis).name, q.text, ...visible.flatMap((u) => [u.items[i].avg, u.items[i].positive])])] },
+  ].map((s) => ({ ...s, data: s.data.map((r) => r.map(safe)) }));
+}
+export async function downloadReport(report, name) {
+  const { default: writeExcelFile } = await import('write-excel-file/universal');
+  const blob = await writeExcelFile(reportSheets(report).map((s) => ({ sheet: s.sheet, data: s.data.map((r) => r.map((value) => ({ value }))) }))).toBlob();
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.xlsx` });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}

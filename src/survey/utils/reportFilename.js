@@ -24,6 +24,7 @@ export const REPORT_KIND = {
   batch: '個人報告彙整',
   groupDiagnosis: '班級組織診斷',
   plan: '發展計畫',
+  engagementAction: '單位行動報告',
 };
 
 const MAX_PART = 40;

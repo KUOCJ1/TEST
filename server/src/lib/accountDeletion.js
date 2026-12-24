@@ -7,6 +7,7 @@
 // 例外：本人「幫別人做的 360° 他評」屬於對方的報告，搬走會讓對方的報告少一位評分者（甚至因此低於
 // 匿名門檻而整份他評消失）。所以它留在原處，到期時「去識別化」——拿掉與帳號的連結、姓名與逐題作答，
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
+import { isInviteeOf } from './engagement.js';
 import { randomUUID } from 'node:crypto';
 import { pruneFunnelStates } from './funnel.js';
 import { endManagerRelations } from './managers.js';
@@ -58,6 +59,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 主管關係：本人是學員的指派（含分享同意）搬走，主管立即看不到。
     managerAssignments: take('managerAssignments', (a) => a.learnerId === id),
     developmentPlans: take('developmentPlans', (p) => p.learnerId === id),
+    // 敬業度調查：只有邀請名單對得到本人（作答匿名，查不到也刪不掉）。
+    engagementInvitees: take('engagementInvitees', isInviteeOf(user)),
     companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
   // 本人是主管的指派：關係結束（學員資料不動），取消刪除也不恢復，要由教練重新指派。
@@ -73,7 +76,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'developmentPlans']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'developmentPlans', 'engagementInvitees']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -151,6 +154,8 @@ export function purgeUser(db, user) {
   for (const e of db.data.auditLog ?? []) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
   }
+  db.data.engagementInvitees = (db.data.engagementInvitees ?? []).filter((i) => !isInviteeOf(user)(i));
+  for (const s of db.data.engagementSurveys ?? []) if (s.coachId === id) s.coachId = null;
   dropEntryLinks(db, user);
   db.data.users = db.data.users.filter((u) => u.id !== id);
   pruneFunnelStates(db); // 他的企業作答不在了：只剩他的名單帳戶（含備註）也一併清掉
@@ -192,6 +197,8 @@ export function exportUserData(db, user) {
     // 主管關係：誰是我的主管、分享了哪些評測摘要；本人是主管時只列筆數與時間，不含部屬姓名。
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
+    // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
+    engagementInvitations: all('engagementInvitees').filter(isInviteeOf(user)).map((i) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === i.surveyId)?.orgName ?? null, name: i.name, email: i.email, dept: i.dept, team: i.team, level: i.level })),
     planNotesWrittenAsManager: (db.data.developmentPlans ?? []).flatMap((p) => (p.notes ?? []).filter((n) => n.by === 'manager' && n.authorId === id).map((n) => ({ text: n.text, at: n.at }))),
     managing: (db.data.managerAssignments ?? []).filter((a) => a.managerId === id).map((a) => ({ group: groupName(a.groupId), status: a.status, activatedAt: a.activatedAt, endedAt: a.endedAt ?? null })),
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]

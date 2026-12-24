@@ -55,6 +55,7 @@ export default defineConfig({
         // 預設關閉的新功能：E2E 要走得到（關閉時的 404 由後端測試驗）。
         COACH_PREP_ENABLED: 'true',
         MANAGER_ROLE_ENABLED: 'true',
+        ENGAGEMENT_ENABLED: 'true',
         PORT: '3001',
         NODE_ENV: 'production',
       },

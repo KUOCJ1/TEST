@@ -1,0 +1,333 @@
+// 敬業度調查（docs/ENGAGEMENT_SURVEY.md）。匿名的關鍵：
+//  ・名單（engagementInvitees）、連結（engagementTokens）、答案（engagementTallies／engagementComments）之間沒有共同欄位；
+//    單位與層級只寫在連結代碼裡，資料庫只留代碼的雜湊，而且插在隨機位置，排列順序也對不回名單。
+//  ・答案只存「每題每個分數幾人」；截止時再把看不到的小組併掉（finalize），資料庫裡就不再有少於 5 人的次數。
+//  ・任何要回給前端的結果，都要經過 buildReport 的互補遮蔽，不要直接讀 engagementTallies。
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { currentBank } from './engagementBank.js';
+import { sendMail, appBaseUrl } from './mailer.js';
+
+export const MIN_ENGAGEMENT = 5;
+export const ROSTER_RETENTION_DAYS = 30;
+export const DRAFT_RETENTION_DAYS = 90;
+export const RESULT_RETENTION_DAYS = 365;
+export const IMPROVE_DELTA = 0.2;
+export const COMMENT_MAX = 500;
+const ROOT = 'root';
+const NO_LEVEL = '未填層級';
+const REST = '__rest__'; // 截止收斂後，看不到的層級合計（不顯示）
+const DAY = 86400000;
+const BATCH = 20;
+
+export const list = (db, key) => (db.data[key] ??= []);
+const hash = (code) => createHash('sha256').update(code).digest('hex');
+const insertRandomly = (arr, row) => arr.splice(randomInt(arr.length + 1), 0, row);
+export const shuffle = (rows) => { const out = []; for (const r of rows) insertRandomly(out, r); return out; };
+export const normEmail = (v) => String(v ?? '').trim().toLowerCase();
+
+// ── 狀態 ──
+const endMs = (s) => Date.parse(`${s.endDate}T23:59:59.999+08:00`);
+const startMs = (s) => Date.parse(`${s.startDate}T00:00:00+08:00`);
+export const closedAtMs = (s) => (s.launchedAt ? Math.min(endMs(s), s.closedAt ? Date.parse(s.closedAt) : Infinity) : null);
+export function statusOf(s, now = Date.now()) {
+  if (!s.launchedAt) return 'draft';
+  if (now >= closedAtMs(s)) return 'closed';
+  return now < startMs(s) ? 'scheduled' : 'open';
+}
+
+// ── 門檻與互補遮蔽 ──
+/** 從 parts（{id,n}）挑出可以顯示的：少於 5 人不顯示，而且「全部減去看得到的」要是 0 或 5 人以上。 */
+function pickVisible(total, parts) {
+  const shown = parts.filter((p) => p.n >= MIN_ENGAGEMENT).sort((a, b) => b.n - a.n);
+  const rest = () => total - shown.reduce((a, p) => a + p.n, 0);
+  while (shown.length && rest() > 0 && rest() < MIN_ENGAGEMENT) shown.pop();
+  return new Set(shown.map((p) => p.id));
+}
+/** 單位樹（n 含下層）：在每個節點標上 visible。被遮的單位，底下全部看不到。 */
+export function maskTree(node, allowed = true) {
+  node.visible = allowed && node.n >= MIN_ENGAGEMENT;
+  const kids = Object.entries(node.children);
+  const shown = node.visible ? pickVisible(node.n, kids.map(([id, c]) => ({ id, n: c.n }))) : new Set();
+  for (const [id, c] of kids) maskTree(c, shown.has(id));
+  return node;
+}
+export function maskParts(counts) {
+  const parts = Object.entries(counts).map(([id, n]) => ({ id, n }));
+  const total = parts.reduce((a, p) => a + p.n, 0);
+  return total >= MIN_ENGAGEMENT ? pickVisible(total, parts) : new Set();
+}
+
+// ── 儲存分組：每一組受邀都要滿 5 人 ──
+const unitPath = (r) => (r.dept ? [r.dept, ...(r.team ? [r.team] : [])] : []);
+export function storageGroups(rows) {
+  const units = new Map([[ROOT, { id: ROOT, name: '公司', parentId: null, depth: 0, rows: [] }]]);
+  rows.forEach((r, i) => {
+    let parentId = ROOT;
+    unitPath(r).forEach((name, d, path) => {
+      const id = path.slice(0, d + 1).join('/');
+      if (!units.has(id)) units.set(id, { id, name, parentId, depth: d + 1, rows: [] });
+      parentId = id;
+    });
+    units.get(parentId).rows.push(i);
+  });
+  // 由下往上：直屬不到 5 人就併入上一層；最上層還是不到 5 人，就把最小的一組併進來。
+  for (const u of [...units.values()].sort((a, b) => b.depth - a.depth)) {
+    if (u.parentId && u.rows.length < MIN_ENGAGEMENT) { units.get(u.parentId).rows.push(...u.rows); u.rows = []; }
+  }
+  const root = units.get(ROOT);
+  while (root.rows.length > 0 && root.rows.length < MIN_ENGAGEMENT) {
+    const smallest = [...units.values()].filter((u) => u !== root && u.rows.length).sort((a, b) => a.rows.length - b.rows.length)[0];
+    if (!smallest) break;
+    root.rows.push(...smallest.rows); smallest.rows = [];
+  }
+  const kept = [...units.values()].filter((u) => u.rows.length);
+
+  const byLevel = new Map();
+  rows.forEach((r, i) => { const k = r.level || NO_LEVEL; if (!byLevel.has(k)) byLevel.set(k, []); byLevel.get(k).push(i); });
+  const levels = [...byLevel].map(([name, idx]) => ({ names: [name], rows: idx }));
+  for (;;) {
+    levels.sort((a, b) => a.rows.length - b.rows.length);
+    if (levels.length < 2 || levels[0].rows.length >= MIN_ENGAGEMENT) break;
+    const [a, b] = levels.splice(0, 2);
+    levels.push({ names: [...b.names, ...a.names], rows: [...b.rows, ...a.rows] });
+  }
+  const indexOf = (groups) => { const out = new Array(rows.length); groups.forEach((g, gi) => g.rows.forEach((i) => { out[i] = gi; })); return out; };
+  return {
+    units: kept.map(({ rows: r, ...u }) => ({ ...u, invited: r.length })),
+    levels: levels.map((l) => ({ id: l.names.join('、'), name: l.names.join('、'), invited: l.rows.length })),
+    // 上層單位可能沒有直屬人員，報表仍要有它的名稱。
+    names: Object.fromEntries([...units.values()].map((u) => [u.id, { name: u.name, parentId: u.parentId, depth: u.depth }])),
+    unitOf: indexOf(kept), levelOf: indexOf(levels),
+  };
+}
+
+// ── 名單 ──
+const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+export function parseRoster(rows) {
+  const errors = []; const out = []; const seen = new Set();
+  rows.forEach((raw, i) => {
+    const r = { name: clean(raw?.name, 60), email: normEmail(raw?.email), dept: clean(raw?.dept, 40).replaceAll('/', '／'), team: clean(raw?.team, 40).replaceAll('/', '／'), level: clean(raw?.level, 30) };
+    const bad = !r.name ? '缺少姓名'
+      : r.email && (r.email.length > 200 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(r.email)) ? 'Email 格式不正確'
+        : r.email && seen.has(r.email) ? 'Email 重複'
+          : r.team && !r.dept ? '有填課別就要填部門'
+            : r.dept === ROOT ? '部門名稱不能是 root' : null;
+    if (r.email) seen.add(r.email);
+    if (bad) errors.push({ line: i + 1, error: bad }); else out.push(r);
+  });
+  return { rows: out, errors };
+}
+
+// ── 發出 ──
+export const bankApproved = (db, version) => list(db, 'engagementBankApprovals').some((a) => a.version === version);
+export function launchSurvey(db, s, now = Date.now()) {
+  if (!s.previousId) s.bank = currentBank();
+  const invitees = list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id);
+  const g = storageGroups(invitees);
+  s.groups = { units: g.units, levels: g.levels, names: g.names };
+  invitees.forEach((inv, i) => { inv.unitIndex = g.unitOf[i]; inv.levelIndex = g.levelOf[i]; inv.sent = false; });
+  s.launchedAt = new Date(now).toISOString();
+  s.invited = invitees.length;
+}
+
+function issueToken(db, s, inv) {
+  const code = `${randomBytes(24).toString('base64url')}.${inv.unitIndex}.${inv.levelIndex}`;
+  const row = { id: hash(code), surveyId: s.id, used: false };
+  insertRandomly(list(db, 'engagementTokens'), row);
+  return { code, row };
+}
+const linkOf = (code) => `${appBaseUrl()}/engage#${code}`;
+const pending = (db, s) => list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id && !i.sent);
+
+const mailText = (s, name, code) => `${name} 你好：
+
+${s.orgName}邀請你填寫一份匿名的工作意見調查，大約 5 分鐘，不用註冊或登入。
+
+你的專屬連結（只能送出一次，請不要轉寄）：
+${linkOf(code)}
+
+填答截止日：${s.endDate}
+
+你的答案不會和姓名、Email、IP 或填答時間存在一起，系統也查不出是誰填的。結果只看 5 人以上的合計。
+要不要填由你自己決定。這封信只寄一次，連結遺失無法補發。
+`;
+
+const sending = new Set();
+/** 寄出下一批邀請。寄失敗的把連結收回，下次重寄。 */
+export async function sendBatch(db, s, { send = sendMail } = {}) {
+  if (sending.has(s.id)) return { busy: true, sent: 0, failed: 0, remaining: pending(db, s).filter((i) => i.email).length };
+  sending.add(s.id);
+  try {
+    const batch = shuffle(pending(db, s).filter((i) => i.email)).slice(0, BATCH).map((inv) => ({ inv, ...issueToken(db, s, inv) }));
+    db.persist();
+    const results = await Promise.all(batch.map(async ({ inv, code, row }) => {
+      const r = await Promise.resolve(send({ to: inv.email, subject: `${s.orgName}：匿名工作意見調查`, text: mailText(s, inv.name, code) })).catch(() => ({ ok: false }));
+      if (r?.ok) inv.sent = true;
+      else db.data.engagementTokens = list(db, 'engagementTokens').filter((t) => t !== row);
+      return Boolean(r?.ok);
+    }));
+    db.persist();
+    const sent = results.filter(Boolean).length;
+    return { sent, failed: results.length - sent, remaining: pending(db, s).filter((i) => i.email).length };
+  } finally { sending.delete(s.id); }
+}
+
+/** 沒有 Email 的人：一次產生匿名連結，只標單位與層級，不標姓名。 */
+export function issuePaperLinks(db, s) {
+  const rows = pending(db, s).filter((i) => !i.email);
+  const links = rows.map((inv) => { inv.sent = true; return { url: linkOf(issueToken(db, s, inv).code), unit: s.groups.units[inv.unitIndex].name, level: s.groups.levels[inv.levelIndex].name }; });
+  return shuffle(links);
+}
+
+// ── 作答 ──
+const fail = (status, code, error) => ({ status, body: { code, error } });
+function openToken(db, code, now) {
+  const m = typeof code === 'string' && code.length <= 100 ? /^[\w-]{32}\.(\d{1,5})\.(\d{1,5})$/.exec(code) : null;
+  const token = m && list(db, 'engagementTokens').find((t) => t.id === hash(code));
+  const survey = token && list(db, 'engagementSurveys').find((s) => s.id === token.surveyId);
+  if (!survey) return { error: fail(404, 'LINK_INVALID', '這個連結無效，請確認網址是否完整。') };
+  if (token.used) return { error: fail(410, 'LINK_USED', '這個連結已經送出過答案，每個連結只能用一次。') };
+  const status = statusOf(survey, now);
+  if (status === 'closed') return { error: fail(410, 'SURVEY_CLOSED', '這份調查已經截止，謝謝你。') };
+  if (status !== 'open') return { error: fail(409, 'NOT_STARTED', `這份調查從 ${survey.startDate} 開始填答。`) };
+  return { token, survey, unit: survey.groups.units[Number(m[1])], level: survey.groups.levels[Number(m[2])] };
+}
+export function openForm(db, code, now = Date.now()) {
+  const r = openToken(db, code, now);
+  if (r.error) return r.error;
+  const { bank, orgName, title, endDate } = r.survey;
+  return { status: 200, body: { orgName, title, endDate, items: bank.items.map(({ id, text }) => ({ id, text })), open: bank.open, commentMax: COMMENT_MAX } };
+}
+export function submitAnswer(db, body, now = Date.now()) {
+  const r = openToken(db, body?.code, now);
+  if (r.error) return r.error;
+  const { bank } = r.survey;
+  const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
+  const missing = bank.items.filter((q) => !Object.hasOwn(answers, q.id) || ![1, 2, 3, 4, 5].includes(answers[q.id]));
+  if (missing.length) return fail(400, 'INCOMPLETE', `還有 ${missing.length} 題沒有作答。`);
+  const texts = bank.open.map((q) => ({ q, text: typeof body.comments?.[q.id] === 'string' ? body.comments[q.id].trim() : '' }));
+  if (texts.some((t) => t.text.length > COMMENT_MAX)) return fail(400, 'TOO_LONG', `文字題每題最多 ${COMMENT_MAX} 字。`);
+
+  r.token.used = true;
+  for (const [kind, group] of [['unit', r.unit], ['level', r.level]]) addTally(db, r.survey, kind, group.id, 1, Object.fromEntries(bank.items.map((q) => [q.id, [1, 2, 3, 4, 5].map((v) => Number(answers[q.id] === v))])));
+  for (const { q, text } of texts) if (text) insertRandomly(list(db, 'engagementComments'), { id: randomUUID(), surveyId: r.survey.id, questionId: q.id, text });
+  db.persist();
+  return { status: 200, body: { ok: true } };
+}
+function addTally(db, s, kind, groupId, n, counts) {
+  let row = list(db, 'engagementTallies').find((t) => t.surveyId === s.id && t.kind === kind && t.groupId === groupId);
+  if (!row) { row = { id: `${s.id}:${kind}:${groupId}`, surveyId: s.id, kind, groupId, n: 0, counts: {} }; db.data.engagementTallies.push(row); }
+  row.n += n;
+  for (const [id, c] of Object.entries(counts)) row.counts[id] = (row.counts[id] ?? [0, 0, 0, 0, 0]).map((v, i) => v + c[i]);
+}
+
+// ── 彙總 ──
+const talliesOf = (db, s, kind) => list(db, 'engagementTallies').filter((t) => t.surveyId === s.id && t.kind === kind);
+function unitTree(db, s) {
+  const { names, units } = s.groups;
+  const nodes = {};
+  for (const [id, meta] of Object.entries(names)) nodes[id] = { id, ...meta, n: 0, invited: 0, rows: [], children: {} };
+  for (const [id, node] of Object.entries(nodes)) if (node.parentId) nodes[node.parentId].children[id] = node;
+  const up = (id, fn) => { for (let x = nodes[id]; x; x = nodes[x.parentId]) fn(x); };
+  for (const u of units) up(u.id, (x) => { x.invited += u.invited; });
+  for (const t of talliesOf(db, s, 'unit')) up(t.groupId, (x) => { x.n += t.n; x.rows.push(t); });
+  return maskTree(nodes[ROOT]);
+}
+
+/** 截止後執行一次：看不到的小組併入上一層，少於 5 人的整場次數與不足 5 則的文字題直接刪除。畫面結果不變。 */
+export function finalizeSurvey(db, s, now = Date.now()) {
+  if (s.finalized || statusOf(s, now) !== 'closed') return false;
+  const old = list(db, 'engagementTallies').filter((t) => t.surveyId === s.id);
+  const root = unitTree(db, s);
+  const total = root.n;
+  const target = {};
+  const walk = (node, to) => { target[node.id] = to; for (const c of Object.values(node.children)) walk(c, c.visible ? c.id : to); };
+  walk(root, ROOT);
+  const levels = maskParts(Object.fromEntries(old.filter((t) => t.kind === 'level').map((t) => [t.groupId, t.n])));
+  db.data.engagementTallies = db.data.engagementTallies.filter((t) => t.surveyId !== s.id);
+  if (total >= MIN_ENGAGEMENT) for (const t of old) addTally(db, s, t.kind, t.kind === 'unit' ? target[t.groupId] : levels.has(t.groupId) ? t.groupId : REST, t.n, t.counts);
+  for (const q of s.bank.open) {
+    const mine = (c) => c.surveyId === s.id && c.questionId === q.id;
+    if (list(db, 'engagementComments').filter(mine).length < MIN_ENGAGEMENT) db.data.engagementComments = db.data.engagementComments.filter((c) => !mine(c));
+  }
+  s.finalized = true;
+  return true;
+}
+
+const round1 = (v) => Math.round((v + Number.EPSILON) * 10) / 10;
+function stats(bank, rows) {
+  const sum = (ids) => rows.reduce((acc, t) => { for (const id of ids) (t.counts[id] ?? []).forEach((c, i) => { acc[i] += c; }); return acc; }, [0, 0, 0, 0, 0]);
+  const score = (ids) => { const c = sum(ids); const n = c.reduce((a, b) => a + b, 0); return { avg: round1(c.reduce((a, b, i) => a + b * (i + 1), 0) / n), positive: Math.round(((c[3] + c[4]) / n) * 100) }; };
+  return {
+    axes: Object.fromEntries(bank.axes.map((a) => [a.id, score(bank.items.filter((q) => q.axis === a.id).map((q) => q.id))])),
+    items: bank.items.map((q) => ({ id: q.id, ...score([q.id]) })),
+  };
+}
+
+/** 對外唯一的結果出口。看不到的單位只有名稱與受邀人數，沒有回覆人數或任何分數。 */
+export function buildReport(db, s, { compare = true } = {}) {
+  const { bank } = s;
+  const units = [];
+  const walk = (node) => {
+    units.push({ id: node.id, name: node.id === ROOT ? s.orgName : node.name, parentId: node.parentId, depth: node.depth, invited: node.invited, visible: node.visible, ...(node.visible ? { n: node.n, ...stats(bank, node.rows) } : {}) });
+    Object.values(node.children).forEach(walk);
+  };
+  walk(unitTree(db, s));
+  const rows = talliesOf(db, s, 'level');
+  const shown = maskParts(Object.fromEntries(rows.map((t) => [t.groupId, t.n])));
+  const levels = s.groups.levels.map((l) => { const row = rows.find((t) => t.groupId === l.id); return { ...l, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: row.n, ...stats(bank, [row]) } : {}) }; });
+  const [total] = units;
+  return { bank, minGroup: MIN_ENGAGEMENT, invited: s.invited, total: total.visible ? total : null, units, levels, ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
+}
+
+const diff = (a, b) => round1(b - a);
+function compareWithPrevious(db, s, units) {
+  const prev = list(db, 'engagementSurveys').find((x) => x.id === s.previousId);
+  if (!prev || prev.resultsPurged || !prev.finalized) return { reason: 'NO_PREVIOUS' };
+  if (prev.bank.version !== s.bank.version) return { reason: 'VERSION', previousTitle: prev.title };
+  const before = new Map(buildReport(db, prev, { compare: false }).units.map((u) => [u.id, u]));
+  const both = units.filter((u) => u.visible && before.get(u.id)?.visible);
+  return {
+    previousTitle: prev.title,
+    units: both.map((u) => { const p = before.get(u.id); return { id: u.id, name: u.name, axes: Object.fromEntries(s.bank.axes.map((a) => [a.id, diff(p.axes[a.id].avg, u.axes[a.id].avg)])), items: Object.fromEntries(u.items.map((q, i) => [q.id, diff(p.items[i].avg, q.avg)])) }; }),
+  };
+}
+
+/** 每個行動方案對應的分數，在下一次（最近一次已截止的）複測有沒有改善。 */
+export function actionOutcomes(db, s, actions) {
+  const next = list(db, 'engagementSurveys').filter((x) => x.previousId === s.id && x.finalized && !x.resultsPurged).sort((a, b) => closedAtMs(b) - closedAtMs(a))[0];
+  const cmp = next && !s.resultsPurged ? buildReport(db, next).compare : null;
+  return actions.map((a) => {
+    const unit = cmp?.units?.find((u) => u.id === a.unitId);
+    const delta = unit ? unit.axes[a.target] ?? unit.items[a.target] : undefined;
+    if (delta === undefined) return { ...a, outcome: { result: null, reason: !next ? 'NO_RETEST' : cmp?.reason ?? 'HIDDEN' } };
+    return { ...a, outcome: { result: delta >= IMPROVE_DELTA ? 'better' : delta <= -IMPROVE_DELTA ? 'worse' : 'same', delta, retestTitle: next.title } };
+  });
+}
+
+// ── 資料期限與刪除 ──
+export const SURVEY_COLLECTIONS = ['engagementInvitees', 'engagementTokens', 'engagementTallies', 'engagementComments', 'engagementNotes', 'engagementActions'];
+export function deleteSurvey(db, s) {
+  for (const key of SURVEY_COLLECTIONS) db.data[key] = list(db, key).filter((r) => r.surveyId !== s.id);
+  db.data.engagementSurveys = db.data.engagementSurveys.filter((x) => x !== s);
+}
+/** 定期清理：名單與連結截止 30 天後、草稿名單 90 天、作答截止滿 1 年。回傳各集合刪除筆數。 */
+export function sweepEngagement(db, now = Date.now()) {
+  const removed = {}; let changed = 0;
+  const drop = (key, id) => { const before = list(db, key).length; db.data[key] = db.data[key].filter((r) => r.surveyId !== id); const n = before - db.data[key].length; if (n) removed[key] = (removed[key] ?? 0) + n; };
+  for (const s of list(db, 'engagementSurveys')) {
+    if (finalizeSurvey(db, s, now)) changed += 1;
+    const closed = closedAtMs(s);
+    if (closed == null) { if (now - Date.parse(s.updatedAt) >= DRAFT_RETENTION_DAYS * DAY) drop('engagementInvitees', s.id); continue; }
+    if (now - closed >= ROSTER_RETENTION_DAYS * DAY) { drop('engagementInvitees', s.id); drop('engagementTokens', s.id); }
+    if (now - closed >= RESULT_RETENTION_DAYS * DAY && !s.resultsPurged) { drop('engagementTallies', s.id); drop('engagementComments', s.id); s.resultsPurged = true; changed += 1; }
+  }
+  // 場次已刪除、之後才因取消刪除帳號而搬回來的邀請。
+  const alive = new Set(db.data.engagementSurveys.map((s) => s.id));
+  for (const id of new Set(list(db, 'engagementInvitees').map((i) => i.surveyId))) if (!alive.has(id)) drop('engagementInvitees', id);
+  if (changed) removed.engagementSurveysUpdated = changed;
+  return removed;
+}
+
+/** 平台帳號與邀請名單的對應：只認驗證過的 Email，避免用別人的 Email 註冊就查到或刪掉別人的邀請。 */
+export const isInviteeOf = (user) => (i) => Boolean(user.emailVerifiedAt) && normEmail(i.email) === normEmail(user.email) && Boolean(i.email);

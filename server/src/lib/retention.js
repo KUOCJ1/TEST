@@ -12,6 +12,7 @@ import { purgeGroup, purgeAtOf } from './groupArchive.js';
 import { pruneFunnelStates } from './funnel.js';
 import { ASSIGNMENT_RETENTION_DAYS } from './managers.js';
 import { MAIL_FAILURE_RETENTION_DAYS } from './mailLog.js';
+import { sweepEngagement } from './engagement.js';
 import { randomUUID } from 'node:crypto';
 import { sweepKeys } from './aiOperator.js';
 import { sweepApprovals } from './operatorApprovals.js';
@@ -89,6 +90,8 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   if (keysRemoved) removed.aiOperatorKeys = keysRemoved;
   const appr = sweepApprovals(db, now);
   if (appr.removed) removed.aiOperatorApprovals = appr.removed;
+  // 敬業度調查：名單與連結截止 30 天、草稿名單 90 天、作答截止滿 1 年。
+  Object.assign(removed, sweepEngagement(db, now));
   if (Object.keys(removed).length) db.persist();
   return removed;
 }

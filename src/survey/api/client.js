@@ -346,6 +346,12 @@ export const api = {
 
   generateJoinCode: (groupId) =>
     request(`/coach/groups/${groupId}/join-code`, { method: 'POST' }),
+  // 敬業度調查（docs/ENGAGEMENT_SURVEY.md）；受訪者的匿名填答不走這裡，見 engagement/answerClient.js。
+  engagementList: () => request('/engagement'),
+  engagementApproveBank: (version) => request('/engagement/bank/approve', { method: 'POST', body: { version } }).then((d) => d.bank),
+  engagementCreate: (body) => request('/engagement', { method: 'POST', body }).then((d) => d.survey),
+  engagementGet: (id) => request(`/engagement/${id}`),
+  engagementCall: (id, path, method = 'POST', body = {}) => request(`/engagement/${id}${path}`, { method, body: method === 'GET' ? undefined : body }),
   revokeJoinCode: (groupId) =>
     request(`/coach/groups/${groupId}/join-code`, { method: 'DELETE' }).then((d) => d.group),
 };

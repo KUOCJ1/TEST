@@ -28,6 +28,7 @@ import { createPlansRouter } from './routes/plans.js';
 import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
+import { createEngagementRouter } from './routes/engagement.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
 import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
@@ -130,6 +131,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api/public', createPublicRouter({ db }));
   app.use('/api/public', createCampaignPublicRouter({ db }));
 
+  app.use('/api/engagement', createEngagementRouter({ db, requireAuth, requireCoach })); // 作答端點不登入，放在其他 /api 路由前面
   app.use('/api', createAssessmentsRouter({ db, requireAuth }));
   app.use('/api', createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, currentUser, jwtSecret }));
   app.use('/api', createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecret }));

@@ -2,7 +2,7 @@
 
 > 原文：`docs/ROADMAP_2026-12.md`。換對話接手時：先讀原文與本檔，從第一個未完成的 Sprint 接著做。
 > 每個 Sprint 都要：先寫失敗的測試 → 實作 → 前後端測試、lint、build、e2e → 用非授權帳號實打 API 自審 → commit、push、CI 綠燈 → 更新本檔。
-> 開關：`COACH_PREP_ENABLED`、`MANAGER_ROLE_ENABLED`，預設關閉。政策版本等全部做完、律師看過、CJ哥 下令才升。
+> 開關：`COACH_PREP_ENABLED`、`MANAGER_ROLE_ENABLED`、`ENGAGEMENT_ENABLED`，預設關閉。政策版本等全部做完、律師看過、CJ哥 下令才升。
 
 | Sprint | 狀態 | commit | 測試 |
 |---|---|---|---|
@@ -12,7 +12,8 @@
 | S3 主管角色 | 完成（開關關閉） | 5063b94 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 137 |
 | S4 個人發展計畫 IDP | 完成（開關關閉） | 7142efc | 後端 `development-plans.test.js` 8 項、前端 3 項、e2e 3 種寬度 |
 | S5 提醒與教練端 | 完成（開關關閉） | 同上 | 後端 `plan-reminders.test.js` 9 項；e2e 併入 `development-plan.spec.js` |
-| S6 敬業度調查設計說明 | 完成（只有文件） | 同上 | — |
+| S6a 敬業度調查：匿名施測與彙總 | 完成（開關關閉） | 見 git log「S6a」 | 後端 `engagement.test.js` 24 項、前端 6 項、e2e 3 種寬度 |
+| S6b 焦點團體、行動方案、複測比較 | 完成（開關關閉） | 同上 | 同上 |
 
 ## S0 盤點結果
 
@@ -62,9 +63,12 @@
 - 自審：別的主管、同班學員、教練、學員本人打主管端點都是 404；教練端與主管端回應不含草稿；信件與 LINE 不含計畫內容。
 - 尚未實測：真實寄信與 LINE（這個環境沒有設定），啟用後要各寄一次確認。
 
-## S6
+## S6a、S6b 敬業度調查（`ENGAGEMENT_ENABLED`）
 
-- `docs/ENGAGEMENT_SURVEY_DESIGN.md`。等 CJ哥 回答第 9 節的 6 個問題後才決定是否開發。
+- 設計與規則 `docs/ENGAGEMENT_SURVEY.md`。伺服器：`lib/engagementBank.js`（題庫）、`lib/engagement.js`（匿名、遮蔽、彙總、期限）、`routes/engagement.js`。前端 `src/survey/engagement/`；匿名填答頁 `/engage#代碼`。
+- 門檻 5 人（`MIN_ENGAGEMENT`），與其他功能的 3 人分開。結果只從 `buildReport` 出去。
+- 自審：別班教練、一般使用者、未登入實打全部端點都拿不到資料；資料庫中名單、連結、答案沒有共同值；500 組隨機單位結構驗證相減推不出 1–4 人。
+- 尚未實測：真實寄信（這個環境沒有設定）。
 
 ## 啟用順序
 
@@ -72,10 +76,12 @@
 2. CJ哥 下令後升 `POLICY_VERSION`（前後端各一份）、更新 `docs/PRIVACY_COMPLIANCE.md`，部署。學員下次登入重新同意一次。
 3. 在 VPS 的 `.env` 先開 `COACH_PREP_ENABLED=true`，教練實測草稿品質。
 4. 用測試班走完主管劇本後，再開 `MANAGER_ROLE_ENABLED=true`。
-5. 要停用：改回 `false` 並重啟；資料保留，畫面與 API 消失。
+5. 敬業度調查：律師看過政策草稿並升版 → 在主機套用 Nginx 的作答端點不留紀錄 → `ENGAGEMENT_ENABLED=true` → 管理員在「敬業度調查」看過並核可題庫 → 先用 5 位以上同事試填一場。
+6. 要停用：改回 `false` 並重啟；資料保留，畫面與 API 消失。
 
 ## 最後一輪驗證
 
-- 前端 1354、後端 822、e2e 140 項全過；lint 0、build、機密掃描通過。
+- S0–S5：前端 1354、後端 822、e2e 140 項全過；lint 0、build、機密掃描通過。
+- S6a、S6b：前端 1360、後端 846、e2e 143 項全過；lint 0、build、機密掃描通過。
 - `audit:mobile`、`audit:desktop` 各 43 個畫面，沒有整頁水平溢出。走查腳本原本因「要先填會員資料」跑不起來，已更新。
 - `e2e/focus-visible.spec.js` 在其中一輪失敗過一次，重跑與之後的完整驗證都通過；沒有重現出原因，測試沒有改。再出現時要查。
