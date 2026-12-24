@@ -11,6 +11,7 @@ import { isInviteeOf } from './engagement.js';
 import { randomUUID } from 'node:crypto';
 import { pruneFunnelStates } from './funnel.js';
 import { endManagerRelations } from './managers.js';
+import { settleSnapshots } from './othersSnapshot.js';
 
 export const DELETION_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SELF_SERVICE_ROLES = new Set(['user']);
@@ -58,6 +59,7 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 顧問對這些作答留下的面談紀錄（C3-3）：作答被搬走，紀錄也一起搬走（管理員在寬限期內看不到；取消刪除時一起搬回）。
     // 主管關係：本人是學員的指派（含分享同意）搬走，主管立即看不到。
     managerAssignments: take('managerAssignments', (a) => a.learnerId === id),
+    managerOthersSnapshots: take('managerOthersSnapshots', (x) => x.learnerId === id),
     developmentPlans: take('developmentPlans', (p) => p.learnerId === id),
     // 敬業度調查：只有邀請名單對得到本人（作答匿名，查不到也刪不掉）。
     engagementInvitees: take('engagementInvitees', isInviteeOf(user)),
@@ -76,7 +78,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'developmentPlans', 'engagementInvitees']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'managerOthersSnapshots', 'developmentPlans', 'engagementInvitees']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -146,6 +148,9 @@ export function purgeUser(db, user) {
   endManagerRelations(db, id, 'manager_deleted');
   db.data.managerAssignments = (db.data.managerAssignments ?? []).filter((a) => a.learnerId !== id);
   for (const a of db.data.managerAssignments) if (a.managerId === id || a.managerEmail === user.email) { a.status = 'ended'; a.endedAt ??= new Date().toISOString(); a.managerId = null; a.managerEmail = ''; a.managerName = '（已刪除的帳號）'; }
+  // 主管看到的他評平均：本人是受評者的刪除；評分資料若有變動，相關的平均作廢重算。
+  db.data.managerOthersSnapshots = (db.data.managerOthersSnapshots ?? []).filter((x) => x.learnerId !== id);
+  settleSnapshots(db);
   // 發展計畫：本人的刪除；本人（主管）在別人計畫裡寫的追蹤紀錄屬於那位員工的計畫，保留內容、拿掉姓名與帳號。
   db.data.developmentPlans = (db.data.developmentPlans ?? []).filter((p) => p.learnerId !== id);
   for (const p of db.data.developmentPlans) for (const n of p.notes ?? []) if (n.authorId === id) { n.authorId = null; n.authorName = '（已刪除的帳號）'; }
@@ -199,6 +204,8 @@ export function exportUserData(db, user) {
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     engagementInvitations: all('engagementInvitees').filter(isInviteeOf(user)).map((i) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === i.surveyId)?.orgName ?? null, name: i.name, email: i.email, dept: i.dept, team: i.team, level: i.level })),
+    // 分享羅盤時固定給主管看的他評平均：只列時間，不含數字（和你自己的報告相減可能推出個別評分者）。
+    managerOthersAverages: all('managerOthersSnapshots').filter((x) => x.learnerId === id && x.dims).map((x) => ({ assessmentId: x.assessmentId, group: groupName(x.groupId), fixedAt: x.takenAt })),
     planNotesWrittenAsManager: (db.data.developmentPlans ?? []).flatMap((p) => (p.notes ?? []).filter((n) => n.by === 'manager' && n.authorId === id).map((n) => ({ text: n.text, at: n.at }))),
     managing: (db.data.managerAssignments ?? []).filter((a) => a.managerId === id).map((a) => ({ group: groupName(a.groupId), status: a.status, activatedAt: a.activatedAt, endedAt: a.endedAt ?? null })),
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]

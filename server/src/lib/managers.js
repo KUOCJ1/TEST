@@ -35,6 +35,7 @@ export function endAssignment(a, reason, now = Date.now()) {
   a.status = 'ended';
   a.endedAt = new Date(now).toISOString();
   a.endedReason = reason;
+  delete a.othersSnapshots;
   a.shares = {}; // 同意跟著關係結束，之後就算資料被誤用也沒有有效的同意
 }
 

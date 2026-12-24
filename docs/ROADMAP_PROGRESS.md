@@ -71,6 +71,13 @@
 - 自審：別班教練、一般使用者、未登入實打全部端點都拿不到資料；資料庫中名單、連結、答案沒有共同值；500 組隨機單位結構驗證相減推不出 1–4 人。
 - 尚未實測：真實寄信（這個環境沒有設定）。
 
+## 個資推估修正（2026-12-24 第二張需求單的單二）
+
+- 需求單共四張：單一、單三、單四在 `dd7c8b6` 已完成；這次補單二（D-05、D-11）。
+- 主管端羅盤他評平均改讀 `managerOthersSnapshots`（`server/src/lib/othersSnapshot.js`），規則見 `docs/MANAGER_ROLE.md` 第 4 節；測試 `server/test/manager-others-snapshot.test.js`。
+- 備課助手：學員關閉 AI 與「沒有構面分數」回同一個 409 `PREP_UNAVAILABLE`。
+- 測試：前端 1368、後端 871、e2e 143 項全過；lint 0、build、機密掃描、手機與桌機走查通過。
+
 ## 啟用順序
 
 1. 律師看過 `docs/POLICY_CHANGES_2026-12.md` 的兩段草稿並定稿。

@@ -1,3 +1,4 @@
+import { settleSnapshots } from './othersSnapshot.js';
 import { featureOn } from './features.js';
 import { randomUUID } from 'node:crypto';
 
@@ -133,6 +134,7 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
     db.data[key] = (db.data[key] ?? []).filter((i) => i[field] !== groupId);
     counts[key] = b - db.data[key].length;
   }
+  settleSnapshots(db); // 作答刪掉後，用到它的主管端他評平均作廢
   // 個人發展計畫：封存到期一起刪；管理員真刪除班級時留給本人看（唯讀）。
   const plansBefore = (db.data.developmentPlans ?? []).length;
   if (deleteSubmissions) db.data.developmentPlans = (db.data.developmentPlans ?? []).filter((p) => p.groupId !== groupId);

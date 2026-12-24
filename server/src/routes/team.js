@@ -10,6 +10,7 @@ import { buildManagerInviteMail, managerInviteLink } from '../lib/managerMail.js
 import { coachPlanView, planForManager, planProgress, planStatus, planSummary } from '../lib/plans.js';
 import { lastManualAt, MANUAL_COOLDOWN_DAYS, prepareManual, sendManualReminder } from '../lib/planReminders.js';
 import { buildSummary, classAssessmentDone, shareableFor } from '../lib/managerSummary.js';
+import { readSnapshot, syncShare } from '../lib/othersSnapshot.js';
 
 const MAX_ROWS = 300;
 const NOT_FOUND = { code: 'NOT_FOUND', error: '找不到這位成員' };
@@ -51,6 +52,7 @@ export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }
     a.shares ??= {};
     if (shared !== Boolean(a.shares[assessmentId])) {
       if (shared) a.shares[assessmentId] = new Date().toISOString(); else delete a.shares[assessmentId];
+      syncShare(db, a, assessmentId, shared);
       db.persist();
       auditLog(req, shared ? 'manager_share_grant' : 'manager_share_revoke', { assignmentId: a.id, groupId: a.groupId, managerId: a.managerId, assessmentId });
     }
@@ -81,7 +83,7 @@ export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }
     const rel = activeRelation(db, req.user.id, req.params.learnerId, typeof req.query.groupId === 'string' ? req.query.groupId : null);
     if (!rel) return res.status(404).json(NOT_FOUND);
     const shared = shareableFor(db).filter((id) => rel.a.shares?.[id]);
-    const summaries = shared.map((assessmentId) => buildSummary(db, { learnerId: rel.learner.id, groupId: rel.group.id, assessmentId, viewerId: req.user.id }));
+    const summaries = shared.map((assessmentId) => buildSummary(db, { learnerId: rel.learner.id, groupId: rel.group.id, assessmentId, others: readSnapshot(db, rel.a.othersSnapshots?.[assessmentId], req.user.id) }));
     auditLog(req, 'manager_view_learner', { learnerId: rel.learner.id, groupId: rel.group.id, assessmentIds: shared });
     const last = lastManualAt(db, req.user.id, rel.learner.id);
     res.json({ member: row(rel), remindAgainAt: last && Date.now() - last < MANUAL_COOLDOWN_DAYS * 86400000 ? new Date(last + MANUAL_COOLDOWN_DAYS * 86400000).toISOString() : null, summaries, notShared: shareableFor(db).filter((id) => !shared.includes(id)).map(nameOf) });

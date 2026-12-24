@@ -7,6 +7,8 @@ import { isRetiredAssessment } from '../lib/retired.js';
 import { classifyUpstream, studentResponse, safeUpstreamError, recordAiSuccess, recordAiFailure } from '../lib/aiStatus.js';
 import { PREP_EXCLUDED, parsePrep, prepMessages, prepPayload, topicProblem } from '../lib/coachPrep.js';
 
+// 學員關閉 AI、或結果沒有構面分數，回應完全相同：教練不能從狀態、代碼或文字看出是學員關閉的。
+const PREP_UNAVAILABLE = { code: 'PREP_UNAVAILABLE', error: '這位學員目前無法產生備課草稿，請改用上方的帶人指南。' };
 const TIMEOUT_MS = 60 * 1000;
 
 /** 教練備課助手（S2，COACH_PREP_ENABLED）。草稿只回給教練，不存在伺服器、不傳給學員。 */
@@ -33,11 +35,11 @@ export function createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota
     if (req.user.preferences?.aiAssistant === false) return res.status(403).json({ code: 'AI_ASSISTANT_OFF', error: '您已在個人設定關閉 AI 小幫手。' });
     // 學員關閉了 AI：他的評測摘要也不送給 AI。
     if (db.data.users.find((u) => u.id === sub.userId)?.preferences?.aiAssistant === false) {
-      return res.status(403).json({ code: 'LEARNER_AI_OFF', error: '這位學員的評測摘要不提供給 AI 使用，請改用上方的帶人指南。' });
+      return res.status(409).json(PREP_UNAVAILABLE);
     }
 
     const payload = prepPayload({ assessmentId, assessmentName: db.data.assessments.find((a) => a.id === assessmentId)?.name, result: sub.result, topic });
-    if (!payload.dimensions.length) return res.status(400).json({ code: 'PREP_NOT_SUPPORTED', error: '這筆結果沒有構面分數，無法備課。' });
+    if (!payload.dimensions.length) return res.status(409).json(PREP_UNAVAILABLE);
     const model = process.env.OPENROUTER_MODEL || 'deepseek/deepseek-v4-flash';
     const fail = (kind, extra = {}) => {
       recordAiFailure(db, { kind, model, source: 'coach-prep', ...extra });

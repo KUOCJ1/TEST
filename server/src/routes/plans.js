@@ -94,7 +94,7 @@ export function createPlansRouter({ db, requireAuth }) {
     req.plan = planForManager(db, rel.learner.id, rel.group.id);
     next();
   };
-  const view = (req) => ({ plan: managerPlanView(db, req.plan, { shares: req.rel.a.shares, viewerId: req.user.id }) });
+  const view = (req) => ({ plan: managerPlanView(db, req.plan, { shares: req.rel.a.shares }) });
   router.get('/team/:learnerId/plan', on, requireAuth, manage, (req, res) => {
     if (req.plan) log(req, 'manager_view_plan', req.plan);
     res.json(view(req));

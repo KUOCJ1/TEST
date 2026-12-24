@@ -78,10 +78,15 @@ describe('教練備課助手', () => {
     assert.equal(topicProblem('Q1 2027 目標', ['王小美']), null);
   });
 
-  test('學員或教練關閉 AI：403，不送出', async () => {
-    const { coach, amy, login } = await setup(); const c = await login(coach);
+  test('學員或教練關閉 AI：不送出；學員關閉時教練看不出原因', async () => {
+    const { db, coach, amy, login } = await setup(); const c = await login(coach);
     amy.preferences = { aiAssistant: false };
-    assert.equal((await prep(c).expect(403)).body.code, 'LEARNER_AI_OFF');
+    const off = (await prep(c).expect(409)).body;
+    assert.deepEqual(off, { code: 'PREP_UNAVAILABLE', error: '這位學員目前無法產生備課草稿，請改用上方的帶人指南。' });
+    assert.equal(calls.length, 0);
+    // 和「結果沒有構面分數」的回應完全一樣，教練無法從代碼、狀態或文字分辨原因。
+    amy.preferences = {}; const own = db.data.submissions.find((x) => x.userId === amy.id && x.result?.dimensions); const keep = own.result.dimensions;
+    own.result.dimensions = []; assert.deepEqual((await prep(c).expect(409)).body, off); own.result.dimensions = keep;
     amy.preferences = {}; coach.preferences = { aiAssistant: false };
     assert.equal((await prep(c).expect(403)).body.code, 'AI_ASSISTANT_OFF');
     assert.equal(calls.length, 0);

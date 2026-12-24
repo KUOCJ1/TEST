@@ -37,6 +37,7 @@ export default function MyManagersCard() {
         </fieldset>
       ))}
       <p className="mt-2 text-xs leading-relaxed text-slate-500">主管永遠看不到：逐題作答、個別的 360° 評分與是誰評的、教練的評語與筆記、會談反思、你的發展目標、和 AI 小幫手的對話、問卷答案、接班準備度。</p>
+      {managers.some((m) => m.assessments.some((a) => a.id === 'leadership-compass')) && <p className="mt-2 text-xs leading-relaxed text-slate-500">領導力羅盤的他評只給同儕與部屬合併的平均，而且固定在你勾選當下的結果，之後新增的評分不會更新。當下同儕與部屬合計不到 3 位就不會顯示，建議等他評收齊再勾選。取消後再勾選，如果評分者只差一兩位，會沿用原本的數字或不顯示，避免主管猜出是誰評的。</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
     </section>
   );

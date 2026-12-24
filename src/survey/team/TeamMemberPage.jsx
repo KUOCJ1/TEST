@@ -52,7 +52,7 @@ export function SummaryCard({ s }) {
           {s.kind === 'compass' && (
             <>
               <Bars items={s.dimensions} others={s.others} />
-              <p className="mt-3 text-xs leading-relaxed text-slate-500">{s.others ? '他評是同儕與部屬合併的平均，不含上級，也不含您自己給的評分。' : '他評人數還不到可以顯示的門檻，所以只列自評。'}</p>
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">{s.others ? '他評是同儕與部屬合併的平均，固定在成員同意分享時的結果，之後新增的評分不會改變它。不含上級，也不含您自己給的評分。' : '他評目前無法顯示，所以只列自評。'}</p>
             </>
           )}
         </>

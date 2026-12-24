@@ -172,10 +172,10 @@ export function planSummary(db, groupId, now = Date.now()) {
 }
 
 /** 主管版：不含草稿，也不說「正在改」。基準分數只在學員目前有分享這份評測時附上，不存進計畫。 */
-export function managerPlanView(db, p, { shares, viewerId }) {
+export function managerPlanView(db, p, { shares }) {
   if (!p) return null;
   const v = shared(p);
-  const s = shares?.[p.assessmentId] ? buildSummary(db, { learnerId: p.learnerId, groupId: p.groupId, assessmentId: p.assessmentId, viewerId }) : null;
+  const s = shares?.[p.assessmentId] ? buildSummary(db, { learnerId: p.learnerId, groupId: p.groupId, assessmentId: p.assessmentId }) : null;
   const base = new Map((s?.dimensions ?? []).map((d) => [d.id, d.percent]));
   if (v.content) v.content.items = v.content.items.map((i) => (i.dimensionId && base.get(i.dimensionId) != null ? { ...i, baseline: base.get(i.dimensionId) } : i));
   return v;

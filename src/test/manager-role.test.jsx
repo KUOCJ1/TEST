@@ -45,7 +45,7 @@ describe('主管角色', () => {
   });
   it('羅盤他評不足時不顯示數字也不顯示人數；風格附上不作為人事依據', () => {
     const { rerender } = render(<SummaryCard s={{ kind: 'compass', name: '羅盤', completed: true, completedAt: '2026-12-01', dimensions: [{ id: 'a', name: '構面A', percent: 40 }], others: null }} />);
-    expect(screen.getByText(/還不到可以顯示的門檻/)).toBeInTheDocument(); expect(document.body.textContent).not.toMatch(/他評 \d|\d 位/);
+    expect(screen.getByText(/他評目前無法顯示，所以只列自評/)).toBeInTheDocument(); expect(document.body.textContent).not.toMatch(/他評 \d|\d 位/);
     rerender(<SummaryCard s={{ kind: 'style', name: 'DISC', completed: true, completedAt: '2026-12-01', style: '某風格', dimensions: [], note: '不作為人事決定的依據' }} />);
     expect(screen.getByText(/不作為人事決定/)).toBeInTheDocument();
   });

@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
-import { othersAverage } from '../src/lib/managerSummary.js';
 import { requestDeletion, cancelDeletion, purgeUser, exportUserData } from '../src/lib/accountDeletion.js';
 import { archiveGroup, purgeGroup } from '../src/lib/groupArchive.js';
 import { sweepStaleRecords } from '../src/lib/retention.js';
@@ -133,9 +132,10 @@ describe('主管角色', () => {
     let s = await get(); assert.equal(s.others, null); assert.equal(s.dimensions[0].percent, 40);
     assert.ok(!('othersCount' in s) && !('count' in s));
     rate('r3', 'peer', 60, { groupId: 'g2' }); assert.equal((await get()).others, null, '別班的他評不算');
-    rate('r3', 'peer', 70); s = await get(); assert.equal(s.others[0].percent, 70, '(60+80+70)/3，不含上級與檢視者');
+    rate('r3', 'peer', 70); assert.equal((await get()).others, null, '同意當下不足 3 位：之後補滿也不顯示');
+    const a = await login(u.amy); await share(a, COMPASS, false); await share(a, COMPASS); s = await get();
+    assert.equal(s.others[0].percent, 70, '(60+80+70)/3，不含上級與檢視者');
     assert.ok(!JSON.stringify(s).includes('SECRET')); assert.ok(!JSON.stringify(s).includes('r1'));
-    assert.equal(othersAverage([], 'x'), null);
   });
 
   test('解除立即 404；改派後新主管要重新取得同意、舊主管看不到、舊連結失效', async () => {

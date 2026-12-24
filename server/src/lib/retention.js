@@ -7,6 +7,7 @@
 //     客戶的資產，自動刪除要和客戶合約一起確認再打開。打開後流程是：閒置滿 N 個月 → 寄通知信（登入一次即保留）→
 //     30 天後仍沒登入 → 進入「申請刪除」的 7 天等待期（與學員自己申請相同，期間登入可取消）→ 永久刪除。
 //     沒有可寄信的 Email（批次匯入的占位信箱）一律不刪，因為「沒通知過就刪」是不能接受的。
+import { sweepSnapshots } from './othersSnapshot.js';
 import { requestDeletion } from './accountDeletion.js';
 import { purgeGroup, purgeAtOf } from './groupArchive.js';
 import { pruneFunnelStates } from './funnel.js';
@@ -49,6 +50,8 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   // 主管角色：結束滿 1 年的指派；已失效或已接受、且沒有指派在用的主管邀請過期滿 90 天。
   prune('managerAssignments', (a) => !(a.status === 'ended' && old(a.endedAt, ASSIGNMENT_RETENTION_DAYS)));
   prune('managerInvites', (v) => !(old(v.expiresAt, INVITE_RETENTION_DAYS) && !(db.data.managerAssignments ?? []).some((a) => a.status === 'active' && a.groupId === v.groupId && a.managerEmail === v.email)));
+  const snapshots = sweepSnapshots(db); // 主管端的他評平均
+  if (snapshots) removed.managerOthersSnapshots = snapshots;
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('mailFailures', (f) => !old(f.at, MAIL_FAILURE_RETENTION_DAYS));
   // 專用入口的登入連結只有 30 分鐘有效，過期或用過一天後就清掉（只含 Email，沒有其他個資）。
