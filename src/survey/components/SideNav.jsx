@@ -8,6 +8,7 @@ import { badgeText } from '../utils/navBadges';
  */
 const GROUPS = [
   { label: '學習者', ids: ['home', 'analysis', '360', 'learning'] },
+  { label: '主管', ids: ['team'] },
   { label: '教練', ids: ['coach'] },
   { label: '管理', ids: ['admin'] },
 ];

@@ -1,3 +1,4 @@
+import ManagerPledgePage from './survey/team/ManagerPledgePage.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './survey/auth/AuthContext';
@@ -64,6 +65,11 @@ function readInviteCode(pathname) {
   return params.get('invite') ?? codesFromPath(pathname).inviteCode;
 }
 
+// 主管邀請連結：?manager=碼（docs/MANAGER_ROLE.md）。登入後先看保密聲明，不會加入班級。
+function readManagerCode() {
+  return new URLSearchParams(window.location.search).get('manager');
+}
+
 // Email 驗證信的連結：?verify=token（推廣期，見 server/src/lib/emailVerification.js）。
 function readVerifyToken() {
   const params = new URLSearchParams(window.location.search);
@@ -100,6 +106,14 @@ function AppRoutes() {
   // null＝讀取中或無代碼；'invalid'＝代碼失效；否則為 { groupName, assessmentId, ... }
   const [joinInfo, setJoinInfo] = useState(null);
   const [joinResolved, setJoinResolved] = useState(false);
+  const [managerCode, setManagerCode] = useState(readManagerCode);
+  const [managerInfo, setManagerInfo] = useState(null);
+  useEffect(() => {
+    if (user || !managerCode) return undefined;
+    let active = true;
+    api.managerInviteInfo(managerCode).then((d) => active && setManagerInfo(d)).catch((e) => active && setManagerInfo({ error: e.message || '邀請無法使用' }));
+    return () => { active = false; };
+  }, [user, managerCode]);
   const joining = Boolean(user && joinCode && !joinResolved);
 
   // 邀請連結：未登入時先查「誰邀請你加入哪個班」（null＝讀取中；{ error, code }＝失效；否則為邀請資訊）。
@@ -317,6 +331,7 @@ function AppRoutes() {
   // 第一次登入（或舊帳號）還沒填會員資料：一頁填完，政策同意也在同一頁（Sprint 52）。
   if (user?.needsProfile) return <ProfileGate />;
   if (user && needsConsentGate(user)) return <ConsentGate />;
+  if (user && managerCode) return <ManagerPledgePage code={managerCode} onDone={(to) => { setManagerCode(null); navigate(to, { replace: true }); }} />;
   // 專用入口 /company-check：陌生用戶直接做企業 AI 成熟度評測。未登入看入口頁（Google／Email 連結）；登入後直接進評測。
   if (location.pathname === '/company-check') {
     if (user) return <Navigate to="/company-maturity" replace />;
@@ -332,18 +347,20 @@ function AppRoutes() {
     );
   }
   const trialStart = authRoute?.kind === 'start' && !joinCode && !inviteCode;
-  if (authRoute || joinCode || inviteCode || compareCode || pulseId) {
+  if (authRoute || joinCode || inviteCode || managerCode || compareCode || pulseId) {
     return (
       <LoginPage
         route={authRoute?.kind ?? null}
         onNavigate={(path, opts) => navigate(path, opts)}
         trialStart={trialStart}
         compareInfo={compareCode ? (compareInfo ?? {}) : null}
-        onBack={joinCode || inviteCode ? undefined : () => navigate('/')}
+        onBack={joinCode || inviteCode || managerCode ? undefined : () => navigate('/')}
         joinCode={joinCode}
         joinInfo={joinInfo}
         inviteCode={inviteCode}
         inviteInfo={inviteInfo}
+        managerCode={managerCode}
+        managerInfo={managerInfo}
         onInviteResult={setInviteResult}
       />
     );

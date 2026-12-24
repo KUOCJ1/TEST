@@ -9,6 +9,7 @@
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
 import { randomUUID } from 'node:crypto';
 import { pruneFunnelStates } from './funnel.js';
+import { endManagerRelations } from './managers.js';
 
 export const DELETION_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SELF_SERVICE_ROLES = new Set(['user']);
@@ -54,8 +55,12 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 企業 AI 成熟度評測：本人的作答（草稿與已送出）。取消刪除時搬回，到期隨帳號永久刪除。
     companyMaturityResponses: take('companyMaturityResponses', (r) => r.userId === id),
     // 顧問對這些作答留下的面談紀錄（C3-3）：作答被搬走，紀錄也一起搬走（管理員在寬限期內看不到；取消刪除時一起搬回）。
+    // 主管關係：本人是學員的指派（含分享同意）搬走，主管立即看不到。
+    managerAssignments: take('managerAssignments', (a) => a.learnerId === id),
     companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
+  // 本人是主管的指派：關係結束（學員資料不動），取消刪除也不恢復，要由教練重新指派。
+  endManagerRelations(db, id, 'manager_deleted', now);
   // 專用入口的登入連結（30 分鐘有效）直接刪掉，取消刪除時不用搬回：要登入再寄一封就好。
   dropEntryLinks(db, user);
   user.deletionRequestedAt = new Date(now).toISOString();
@@ -67,7 +72,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -133,6 +138,11 @@ export function purgeUser(db, user) {
   db.data.sessionReflections = (db.data.sessionReflections ?? []).filter((r) => r.userId !== id);
   db.data.styleCompareLinks = (db.data.styleCompareLinks ?? []).filter((l) => l.ownerId !== id);
   db.data.styleComparePairs = (db.data.styleComparePairs ?? []).filter((p) => !(p.userIds ?? []).includes(id));
+  // 主管關係：本人是學員的刪除；本人是主管的結束並去識別化。
+  endManagerRelations(db, id, 'manager_deleted');
+  db.data.managerAssignments = (db.data.managerAssignments ?? []).filter((a) => a.learnerId !== id);
+  for (const a of db.data.managerAssignments) if (a.managerId === id || a.managerEmail === user.email) { a.status = 'ended'; a.endedAt ??= new Date().toISOString(); a.managerId = null; a.managerEmail = ''; a.managerName = '（已刪除的帳號）'; }
+  db.data.managerInvites = (db.data.managerInvites ?? []).filter((v) => v.joinedUserId !== id && v.email !== user.email);
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
   for (const e of db.data.auditLog ?? []) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
@@ -173,7 +183,11 @@ export function exportUserData(db, user) {
       twoFactorEnabled: Boolean(user.totp?.enc),
       lineLinked: Boolean(user.line?.userId), lineLinkedAt: user.line?.linkedAt ?? null,
       deletionScheduledFor: user.deletionScheduledFor ?? null,
+      managerPledge: user.managerPledge ?? null,
     },
+    // 主管關係：誰是我的主管、分享了哪些評測摘要；本人是主管時只列筆數與時間，不含部屬姓名。
+    managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
+    managing: (db.data.managerAssignments ?? []).filter((a) => a.managerId === id).map((a) => ({ group: groupName(a.groupId), status: a.status, activatedAt: a.activatedAt, endedAt: a.endedAt ?? null })),
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]
       .map((gid) => ({ id: gid, name: groupName(gid) })),
     // 專用入口寄給你的登入連結（只含時間與當時同意的政策版本，不含連結本身）。

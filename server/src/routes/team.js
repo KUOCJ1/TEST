@@ -1,0 +1,167 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { asyncHandler, auditLog } from '../lib/helpers.js';
+import { requireFeature } from '../lib/features.js';
+import { isArchived, archivedConflict } from '../lib/groupArchive.js';
+import { appBaseUrl, isMailConfigured, sendMail } from '../lib/mailer.js';
+import { inviteState, maskEmail, normalizeEmail } from '../lib/memberInvites.js';
+import { acceptManagerInvite, activeRelation, assign, checkRows, endAssignment, findManagerInvite, learnerSide, openAssignments, PLEDGE_VERSION, relationsOf, revokeUnusedInvites } from '../lib/managers.js';
+import { buildManagerInviteMail, managerInviteLink } from '../lib/managerMail.js';
+import { buildSummary, classAssessmentDone, shareableFor } from '../lib/managerSummary.js';
+
+const MAX_ROWS = 300;
+const NOT_FOUND = { code: 'NOT_FOUND', error: '找不到這位成員' };
+const BAD_INVITE = { code: 'INVITE_INVALID', error: '這個主管邀請連結無效、已過期或已被收回，請向教練索取新的連結。' };
+
+/** 主管角色（S3，MANAGER_ROLE_ENABLED；規格 docs/MANAGER_ROLE.md）。開關關閉時每一條都是 404。 */
+export function createTeamRouter({ db, requireAuth, requireCoach }) {
+  const router = Router();
+  const on = requireFeature('manager');
+  const lookup = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: '請求過於頻繁，請稍後再試' } });
+  const nameOf = (id) => db.data.assessments.find((a) => a.id === id)?.name ?? id;
+  const groupInfo = (g) => ({ id: g.id, name: g.name, startDate: g.startDate ?? null, endDate: g.endDate ?? null });
+  const row = ({ a, group, learner }) => ({
+    learnerId: learner.id, name: learner.name, email: learner.email, group: groupInfo(group),
+    assessment: { name: nameOf(group.assessmentId), completed: classAssessmentDone(db, learner.id, group) },
+    sharedCount: Object.keys(a.shares ?? {}).filter((id) => shareableFor(db).includes(id)).length,
+  });
+
+  // ── 主管端 ──
+  router.get('/team', on, requireAuth, (req, res) => {
+    res.json({ members: relationsOf(db, req.user.id).map(row) });
+  });
+
+  // ── 學員端（要放在 /team/:learnerId 前面）──
+  const mine = (userId) => openAssignments(db).filter((a) => a.learnerId === userId && a.status === 'active' && learnerSide(db, a));
+  const managerView = (a) => ({
+    id: a.id, managerName: db.data.users.find((u) => u.id === a.managerId)?.name ?? a.managerName,
+    groupName: db.data.groups.find((g) => g.id === a.groupId)?.name ?? '',
+    assessments: shareableFor(db).map((id) => ({ id, name: nameOf(id), shared: Boolean(a.shares?.[id]) })),
+  });
+  router.get('/team/my-managers', on, requireAuth, (req, res) => res.json({ managers: mine(req.user.id).map(managerView) }));
+
+  router.put('/team/my-managers/:id/shares', on, requireAuth, (req, res) => {
+    const a = mine(req.user.id).find((x) => x.id === req.params.id);
+    if (!a) return res.status(404).json(NOT_FOUND);
+    const { assessmentId, shared } = req.body ?? {};
+    if (!shareableFor(db).includes(assessmentId) || typeof shared !== 'boolean') return res.status(400).json({ code: 'VALIDATION_ERROR', error: '分享設定不正確' });
+    a.shares ??= {};
+    if (shared !== Boolean(a.shares[assessmentId])) {
+      if (shared) a.shares[assessmentId] = new Date().toISOString(); else delete a.shares[assessmentId];
+      db.persist();
+      auditLog(req, shared ? 'manager_share_grant' : 'manager_share_revoke', { assignmentId: a.id, groupId: a.groupId, managerId: a.managerId, assessmentId });
+    }
+    res.json({ manager: managerView(a) });
+  });
+
+  // ── 主管邀請 ──
+  router.get('/team/invite/:code', on, lookup, (req, res) => {
+    const found = findManagerInvite(db, req.params.code);
+    if (!found) return res.status(404).json(BAD_INVITE);
+    const { invite, group } = found;
+    res.json({ groupName: group.name, name: invite.name, email: invite.email, accountExists: db.data.users.some((u) => u.email === invite.email), expiresAt: invite.expiresAt, pledgeVersion: PLEDGE_VERSION });
+  });
+
+  router.post('/team/invite/:code/accept', on, requireAuth, lookup, (req, res) => {
+    const found = findManagerInvite(db, req.params.code);
+    if (!found) return res.status(404).json(BAD_INVITE);
+    if (found.invite.email !== normalizeEmail(req.user.email)) return res.status(403).json({ code: 'INVITE_EMAIL_MISMATCH', error: `這個邀請是寄給另一個 Email（${maskEmail(found.invite.email)}），請改用那個帳號登入。` });
+    if (req.user.role === 'admin') return res.status(403).json({ code: 'FORBIDDEN', error: '管理員帳號不能當主管' });
+    if (req.body?.acceptPledge !== true) return res.status(400).json({ code: 'PLEDGE_REQUIRED', error: '請先閱讀並同意主管保密聲明' });
+    const count = acceptManagerInvite(db, found, req.user);
+    db.persist();
+    auditLog(req, 'manager_invite_accept', { groupId: found.group.id, count, pledge: PLEDGE_VERSION });
+    res.json({ ok: true, count });
+  });
+
+  router.get('/team/:learnerId', on, requireAuth, (req, res) => {
+    const rel = activeRelation(db, req.user.id, req.params.learnerId, typeof req.query.groupId === 'string' ? req.query.groupId : null);
+    if (!rel) return res.status(404).json(NOT_FOUND);
+    const shared = shareableFor(db).filter((id) => rel.a.shares?.[id]);
+    const summaries = shared.map((assessmentId) => buildSummary(db, { learnerId: rel.learner.id, groupId: rel.group.id, assessmentId, viewerId: req.user.id }));
+    auditLog(req, 'manager_view_learner', { learnerId: rel.learner.id, groupId: rel.group.id, assessmentIds: shared });
+    res.json({ member: row(rel), summaries, notShared: shareableFor(db).filter((id) => !shared.includes(id)).map(nameOf) });
+  });
+
+  // ── 教練與管理員：指派 ──
+  const own = (req, res, next) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group || (req.user.role !== 'admin' && group.coachId !== req.user.id)) return res.status(403).json({ error: '無權限' });
+    if (isArchived(group)) return archivedConflict(res);
+    req.group = group;
+    next();
+  };
+  const coachOf = [on, requireAuth, requireCoach, own];
+  const listing = (group) => ({
+    mailConfigured: isMailConfigured(),
+    assignments: openAssignments(db).filter((a) => a.groupId === group.id).map((a) => {
+      const learner = db.data.users.find((u) => u.id === a.learnerId);
+      return { id: a.id, learnerId: a.learnerId, learnerName: learner?.name ?? '（已刪除的帳號）', learnerEmail: learner?.email ?? '', managerName: a.managerName, managerEmail: a.managerEmail, status: a.status, createdAt: a.createdAt };
+    }).sort((x, y) => x.learnerName.localeCompare(y.learnerName, 'zh-Hant')),
+    invites: (db.data.managerInvites ?? []).filter((v) => v.groupId === group.id && ['invited', 'expired'].includes(inviteState(v)))
+      .map((v) => ({ id: v.id, name: v.name, email: v.email, state: inviteState(v), link: managerInviteLink(v.code, appBaseUrl()), expiresAt: v.expiresAt, lastSentAt: v.lastSentAt })),
+  });
+  const rowsOf = (req, res) => {
+    const rows = req.body?.rows;
+    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ROWS) { res.status(400).json({ code: 'VALIDATION_ERROR', error: `請提供 1 到 ${MAX_ROWS} 列名單` }); return null; }
+    return checkRows(db, req.group, rows);
+  };
+
+  router.get('/coach/groups/:id/managers', coachOf, (req, res) => res.json(listing(req.group)));
+  router.post('/coach/groups/:id/managers/preview', coachOf, (req, res) => {
+    const rows = rowsOf(req, res);
+    if (rows) res.json({ rows: rows.map(({ previousId, ...r }) => r) });
+  });
+  const apply = (req, r) => {
+    const a = assign(db, req.group, r, req.user.id);
+    auditLog(req, r.action === 'reassign' ? 'manager_reassign' : 'manager_assign', { groupId: req.group.id, assignmentId: a.id, learnerId: r.learnerId, ...(r.previousId && { previousId: r.previousId }) });
+  };
+  router.post('/coach/groups/:id/managers', coachOf, (req, res) => {
+    const rows = rowsOf(req, res);
+    if (!rows) return;
+    const result = { new: 0, reassign: 0, same: 0, error: 0 };
+    for (const r of rows) {
+      result[r.action] += 1;
+      if (r.action === 'new' || r.action === 'reassign') apply(req, r);
+    }
+    revokeUnusedInvites(db, req.group.id);
+    db.persist();
+    res.json({ result, errors: rows.filter((r) => r.action === 'error').map(({ line, learnerEmail, error }) => ({ line, learnerEmail, error })), ...listing(req.group) });
+  });
+
+  const find = (req) => openAssignments(db).find((a) => a.id === req.params.assignmentId && a.groupId === req.group.id);
+  router.patch('/coach/groups/:id/managers/:assignmentId', coachOf, (req, res) => {
+    const a = find(req);
+    if (!a) return res.status(404).json({ error: '找不到這筆指派' });
+    const learner = db.data.users.find((u) => u.id === a.learnerId);
+    const [r] = checkRows(db, req.group, [{ learnerName: learner?.name, learnerEmail: learner?.email, managerName: req.body?.managerName, managerEmail: req.body?.managerEmail }]);
+    if (r.action === 'error') return res.status(400).json({ code: 'VALIDATION_ERROR', error: r.error });
+    if (r.action === 'reassign') { apply(req, r); revokeUnusedInvites(db, req.group.id); db.persist(); }
+    res.json(listing(req.group));
+  });
+  router.delete('/coach/groups/:id/managers/:assignmentId', coachOf, (req, res) => {
+    const a = find(req);
+    if (!a) return res.status(404).json({ error: '找不到這筆指派' });
+    endAssignment(a, 'removed');
+    revokeUnusedInvites(db, req.group.id);
+    db.persist();
+    auditLog(req, 'manager_unassign', { groupId: req.group.id, assignmentId: a.id, learnerId: a.learnerId });
+    res.json(listing(req.group));
+  });
+
+  router.post('/coach/groups/:id/managers/send', coachOf, asyncHandler(async (req, res) => {
+    if (!isMailConfigured()) return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請先複製連結自行寄出。' });
+    const recent = (v) => v.lastSentAt && Date.now() - Date.parse(v.lastSentAt) < 3600000; // 同一封 1 小時內不重寄
+    const targets = (db.data.managerInvites ?? []).filter((v) => v.groupId === req.group.id && inviteState(v) === 'invited' && !recent(v) && (!req.body?.inviteId || v.id === req.body.inviteId));
+    let sent = 0; let failed = 0;
+    for (const v of targets) {
+      const r = await sendMail({ to: v.email, ...buildManagerInviteMail({ group: req.group, invite: v }) });
+      if (r.ok) { sent += 1; v.lastSentAt = new Date().toISOString(); v.sendCount = (v.sendCount ?? 0) + 1; } else failed += 1;
+    }
+    db.persist();
+    auditLog(req, 'send_manager_invites', { groupId: req.group.id, sent, failed });
+    res.json({ sent, failed, ...listing(req.group) });
+  }));
+
+  return router;
+}

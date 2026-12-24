@@ -13,6 +13,7 @@ import RosterWorkflow from './RosterWorkflow';
 import { CourseSurveyToggle } from './CourseSurveyPanel';
 import AutoRemindToggle from './AutoRemindToggle';
 import LearningOptionsCard from './LearningOptionsCard';
+import ManagersPanel from './ManagersPanel';
 import { noGuard } from '../hooks/useUnsavedGuard';
 import { headcountOf } from '../utils/headcount';
 
@@ -435,6 +436,7 @@ export default function GroupSettingsSection({
               {membersDirty && <span className="text-xs font-semibold text-amber-700">有尚未儲存的變更</span>}
             </div>
           </div>
+          <ManagersPanel group={group} showToast={showToast} />
         </>
       )}
 

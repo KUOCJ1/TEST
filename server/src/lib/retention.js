@@ -10,6 +10,7 @@
 import { requestDeletion } from './accountDeletion.js';
 import { purgeGroup, purgeAtOf } from './groupArchive.js';
 import { pruneFunnelStates } from './funnel.js';
+import { ASSIGNMENT_RETENTION_DAYS } from './managers.js';
 import { MAIL_FAILURE_RETENTION_DAYS } from './mailLog.js';
 import { randomUUID } from 'node:crypto';
 import { sweepKeys } from './aiOperator.js';
@@ -44,6 +45,9 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   // 已撤銷或因班級封存而取消的他評邀請，同樣超過保存期限就清掉（封存班不因為封存而跳過清理）。
   prune('raterInvites', (i) => !((i.status === 'revoked' || i.status === 'cancelled') && old(i.revokedAt ?? i.cancelledAt ?? i.createdAt, INVITE_RETENTION_DAYS)));
   prune('groupInvites', (i) => !(i.status && i.status !== 'pending' && old(i.createdAt, INVITE_RETENTION_DAYS)));
+  // 主管角色：結束滿 1 年的指派；已失效或已接受、且沒有指派在用的主管邀請過期滿 90 天。
+  prune('managerAssignments', (a) => !(a.status === 'ended' && old(a.endedAt, ASSIGNMENT_RETENTION_DAYS)));
+  prune('managerInvites', (v) => !(old(v.expiresAt, INVITE_RETENTION_DAYS) && !(db.data.managerAssignments ?? []).some((a) => a.status === 'active' && a.groupId === v.groupId && a.managerEmail === v.email)));
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));
   prune('mailFailures', (f) => !old(f.at, MAIL_FAILURE_RETENTION_DAYS));
   // 專用入口的登入連結只有 30 分鐘有效，過期或用過一天後就清掉（只含 Email，沒有其他個資）。

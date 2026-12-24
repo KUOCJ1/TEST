@@ -24,20 +24,22 @@ function readUrlParams() {
  * `onNavigate` 由 App 傳入（用瀏覽器歷史紀錄切換，返回鍵正確）；沒有傳時（單元測試單獨渲染）改用元件內的狀態。
  * 有邀請碼／報到碼時網址不再變動（代碼要留在網址上），分頁切換用元件內的狀態。
  */
-export default function LoginPage({ route = null, onNavigate = null, onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null }) {
+export default function LoginPage({ route = null, onNavigate = null, onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null, managerCode = null, managerInfo = null }) {
   const { login, register, loginWithGoogle } = useAuth();
   const showToast = useContext(ToastContext);
   const [{ fromAI, name: prefillName, email: prefillEmail }] = useState(readUrlParams);
   // 邀請連結（Sprint 19）：邀請有效時 Email 與姓名由邀請帶入（Email 鎖定，伺服器也會強制）；
   // 邀請失效時照一般登入／註冊處理，只多一則說明。inviteInfo 為 null 表示還在查詢。
   const inviteOk = Boolean(inviteCode && inviteInfo && !inviteInfo.error);
-  const lockedEmail = inviteOk ? inviteInfo.email : null;
-  const hasCode = Boolean(joinCode || inviteCode);
+  // 主管邀請：Email 由邀請帶入並鎖定；登入後由 App 顯示保密聲明，這裡不加入班級。
+  const managerOk = Boolean(managerCode && managerInfo && !managerInfo.error);
+  const lockedEmail = inviteOk ? inviteInfo.email : managerOk ? managerInfo.email : null;
+  const hasCode = Boolean(joinCode || inviteCode || managerCode);
   const routed = Boolean(onNavigate) && !hasCode && ['login', 'register', 'join', 'forgot'].includes(route);
 
   // 登入／註冊：有網址就看網址，否則看元件內狀態。
   const [modeOverride, setModeOverride] = useState(null);
-  const defaultMode = inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart || compareInfo || route === 'register' || route === 'join' ? 'register' : 'login');
+  const defaultMode = managerOk ? (managerInfo.accountExists ? 'login' : 'register') : inviteOk ? (inviteInfo.accountExists ? 'login' : 'register') : (fromAI || joinCode || trialStart || compareInfo || route === 'register' || route === 'join' ? 'register' : 'login');
   const mode = (routed && route !== 'forgot' ? (route === 'login' ? 'login' : 'register') : null) ?? modeOverride ?? defaultMode;
   const goMode = (next) => {
     setError(''); setGoogleSignup(null);
@@ -59,7 +61,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
   const closeForgot = () => { setError(''); if (routed && route === 'forgot') onNavigate('/login', { replace: true }); setForgotLocal(false); };
 
   const [form, setForm] = useState({ name: prefillName || undefined, email: prefillEmail, password: '' });
-  const nameValue = form.name ?? (inviteOk ? inviteInfo.name : '') ?? '';
+  const nameValue = form.name ?? (inviteOk ? inviteInfo.name : managerOk ? managerInfo.name : '') ?? '';
   const emailValue = lockedEmail ?? form.email;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -100,7 +102,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
     setBusy(true);
     try {
       const result = await loginWithGoogle({
-        credential, ...extra, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
+        credential, ...extra, ...(managerOk ? { managerInvite: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
       });
       if (result?.signupRequired) { setGoogleSignup({ credential, email: result.email, name: result.name }); return; }
       if (result?.linkedExisting) showToast?.('已把 Google 連結到你原本的帳號，之後可以直接用 Google 登入。', 'success');
@@ -137,7 +139,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
     try {
       const base = { name: nameValue, email: emailValue, password: form.password };
       let result;
-      if (mode === 'register') result = await register({ ...base, acceptPolicy: true, ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
+      if (mode === 'register') result = await register({ ...base, acceptPolicy: true, ...(managerOk ? { managerInvite: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
       else result = await login({ email: base.email, password: base.password, ...(needTotp && totp.trim() ? { totpCode: totp.trim() } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
       // 把邀請的結果交給 App 導頁（或顯示邀請有問題的原因）；登入／註冊成功後這個畫面會被換掉。
       if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
@@ -193,7 +195,12 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
           <p className="mt-1 text-sm text-ink-100">登入後即可作答並查看你的專屬能力分析</p>
         </header>
 
-        {inviteCode ? (
+        {managerCode ? (
+          <div role={managerInfo?.error ? 'alert' : 'status'} className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
+            <div className="mb-1 font-serif text-sm font-semibold">{!managerInfo ? '正在確認您的邀請' : managerInfo.error ? '主管邀請無法使用' : '邀請您以主管身分加入'}</div>
+            <div className="text-xs leading-relaxed text-paper-50/80">{!managerInfo ? '請稍候。' : managerInfo.error ?? `${managerInfo.groupName}。${managerInfo.accountExists ? '登入' : '註冊'}後會先請您閱讀主管保密聲明，再看到您負責的成員。`}</div>
+          </div>
+        ) : inviteCode ? (
           <InviteBanner info={inviteInfo} />
         ) : joinCode ? (
           <JoinClassBanner info={joinInfo} />

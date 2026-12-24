@@ -71,6 +71,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **題庫版本**：任何總分平均、相減、百分位先過 `utils/comparable.js`／`server/src/lib/comparable.js`（滿分或 `ITEM_VERSION` 不同不混算）
 - **新增資料庫集合** 要加進 `server/src/db.js` 的 `COLLECTIONS`，否則重啟就消失（`collections-persist.test.js` 會檢查）
 - **學習發展方式**：結果頁的延伸閱讀、微練習、目標、教材一律讀 `useLearning()`（`src/survey/learning/learningContext.js`），不要自己判斷班級
+- **主管角色**（`/api/team/*`，`docs/MANAGER_ROLE.md`）：主管不是 `users.role`；看不看得到學員一律用 `lib/managers.js` 的 `activeRelation`，不成立回 404；回應用白名單欄位。主管視同客戶（少於 3 人不顯示、看不到評分者）；評測摘要要學員逐份同意
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`
@@ -91,6 +92,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 自動提醒與 LINE | PLATFORM_MANUAL 10.4；`docs/LINE_SETUP.md` |
 | 領導力羅盤、接班準備度 | PLATFORM_MANUAL 5.5；`docs/leadership-new/` |
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
+| 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
 | 行銷活動 `/ai-check` | `docs/CAMPAIGN_AI_MATURITY.md` |
 | Google 登入、會員資料 | `docs/GOOGLE_LOGIN.md` |
 | 隱私、保存期限、兩步驟驗證 | `docs/PRIVACY_COMPLIANCE.md` |

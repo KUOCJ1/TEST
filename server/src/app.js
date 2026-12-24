@@ -24,6 +24,7 @@ import { backfillTemplateStages } from './lib/projectTemplates.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createCoachPrepRouter } from './routes/coachPrep.js';
+import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
 import { createPublicRouter } from './routes/public.js';
@@ -143,6 +144,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   const takeQuota = createAiQuota(); // 小幫手與備課助手共用每日額度
   app.use('/api', createChatRouter({ requireAuth, db, takeQuota }));
   app.use('/api', createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota }));
+  app.use('/api', createTeamRouter({ db, requireAuth, requireCoach }));
   app.get('/api/features', requireAuth, (_req, res) => res.json({ features: publicFeatures() }));
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
   app.use('/api', createReadingListRouter({ db, requireAuth }));

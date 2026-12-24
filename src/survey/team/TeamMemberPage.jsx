@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../api/client';
+import LoadingState from '../components/LoadingState';
+import { formatDay } from '../utils/format';
+
+function Bars({ items, others }) {
+  const by = new Map((others ?? []).map((d) => [d.id, d.percent]));
+  return (
+    <ul className="mt-3 space-y-3">
+      {items.map((d) => (
+        <li key={d.id}>
+          <div className="flex justify-between gap-3 text-sm text-slate-700"><span>{d.name}{d.rating ? `（${d.rating}）` : ''}</span><span className="shrink-0 tabular-nums">{others ? `自評 ${d.percent ?? '－'}%．他評 ${by.get(d.id) ?? '－'}%` : `${d.percent ?? '－'}%`}</span></div>
+          <div className="mt-1 h-2 rounded-full bg-slate-100" aria-hidden="true"><div className="h-2 rounded-full bg-ink-700" style={{ width: `${d.percent ?? 0}%` }} /></div>
+          {others && <div className="mt-1 h-2 rounded-full bg-slate-100" aria-hidden="true"><div className="h-2 rounded-full bg-brass-500" style={{ width: `${by.get(d.id) ?? 0}%` }} /></div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const signed = (n) => (n > 0 ? `+${n}` : String(n));
+
+export function SummaryCard({ s }) {
+  return (
+    <section className="card" aria-label={s.name}>
+      <h3 className="text-base font-bold text-slate-800">{s.name}</h3>
+      {!s.completed ? <p className="mt-2 text-sm text-slate-500">成員已同意分享，但還沒有完成這份評測。</p> : (
+        <>
+          <p className="text-xs text-slate-500">{formatDay(s.completedAt)} 完成</p>
+          {s.kind === 'score' && (
+            <>
+              <p className="mt-3 text-sm text-slate-700">總分 <strong className="text-xl text-ink-700">{s.total ?? '－'}</strong>{s.maxScore ? `／${s.maxScore}` : ''}{s.level ? `．${s.level}` : ''}</p>
+              <p className="mt-1 text-sm text-slate-600">相對較高：{s.highest.join('、')}；可以先發展：{s.lowest.join('、')}</p>
+              {s.change && <p className="mt-1 text-sm text-slate-600">課前到課後：總分 {s.change.total.before} → {s.change.total.after}（{signed(s.change.total.after - s.change.total.before)}）</p>}
+              <Bars items={s.dimensions} />
+            </>
+          )}
+          {s.kind === 'style' && (
+            <>
+              {s.style && <p className="mt-3 text-lg font-bold text-ink-700">{s.style}</p>}
+              {s.description && <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.description}</p>}
+              {s.advice && <p className="mt-2 text-sm leading-relaxed text-slate-600"><strong className="text-slate-700">相處與溝通：</strong>{s.advice}</p>}
+              <p className="mt-1 text-xs text-slate-500">以上文字取自成員本人的報告，「您」指的是成員。</p>
+              <Bars items={s.dimensions} />
+              <p className="mt-3 text-xs text-slate-500">{s.note}</p>
+            </>
+          )}
+          {s.kind === 'compass' && (
+            <>
+              <Bars items={s.dimensions} others={s.others} />
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">{s.others ? '他評是同儕與部屬合併的平均，不含上級，也不含您自己給的評分。' : '他評人數還不到可以顯示的門檻，所以只列自評。'}</p>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function TeamMemberPage() {
+  const { learnerId } = useParams();
+  const [params] = useSearchParams();
+  const groupId = params.get('groupId') ?? '';
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    api.teamMember(learnerId, groupId).then((d) => alive && setData(d)).catch((e) => alive && setError(e.message || '讀取失敗'));
+    return () => { alive = false; };
+  }, [learnerId, groupId]);
+  const back = <Link to="/team" className="inline-flex min-h-[44px] items-center text-sm text-ink-700 underline underline-offset-2">返回我的團隊</Link>;
+  if (error) return <main className="mx-auto max-w-3xl px-4 py-8">{back}<p role="alert" className="mt-3 text-sm text-slate-600">{error}</p></main>;
+  if (!data) return <LoadingState />;
+  const { member, summaries, notShared } = data;
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+      {back}
+      <header className="mb-5 mt-1">
+        <h2 className="text-2xl font-bold text-slate-900">{member.name}</h2>
+        <p className="mt-1 break-all text-sm text-slate-500">{member.group.name}．{member.email}</p>
+        <p className="mt-1 text-sm text-slate-600">{member.assessment.name}：{member.assessment.completed ? '已完成' : '尚未完成'}</p>
+      </header>
+      <section aria-label="評測摘要" className="space-y-4">
+        {summaries.map((s) => <SummaryCard key={s.assessmentId} s={s} />)}
+        {notShared.length > 0 && <p className="card text-sm leading-relaxed text-slate-600">{member.name} 沒有分享的評測：{notShared.join('、')}。是否分享由本人決定，請不要要求或施壓。</p>}
+      </section>
+    </main>
+  );
+}

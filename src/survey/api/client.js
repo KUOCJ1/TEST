@@ -71,6 +71,19 @@ export const api = {
   // dimensionIds 可傳多個（一次評測結果常有不只一個值得延伸的構面），回傳
   // [{ dimensionId, articles }]，跟傳入順序一致。
   features: () => request('/features').then((d) => d.features),
+  // 主管角色（docs/MANAGER_ROLE.md；開關關閉時一律 404）
+  team: () => request('/team').then((d) => d.members),
+  teamMember: (id, groupId) => request(`/team/${encodeURIComponent(id)}${groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''}`),
+  managerInviteInfo: (code) => request(`/team/invite/${encodeURIComponent(code)}`),
+  acceptManagerInvite: (code) => request(`/team/invite/${encodeURIComponent(code)}/accept`, { method: 'POST', body: { acceptPledge: true } }),
+  myManagers: () => request('/team/my-managers').then((d) => d.managers),
+  setManagerShare: (id, assessmentId, shared) => request(`/team/my-managers/${id}/shares`, { method: 'PUT', body: { assessmentId, shared } }).then((d) => d.manager),
+  groupManagers: (groupId) => request(`/coach/groups/${groupId}/managers`),
+  previewManagers: (groupId, rows) => request(`/coach/groups/${groupId}/managers/preview`, { method: 'POST', body: { rows } }),
+  importManagers: (groupId, rows) => request(`/coach/groups/${groupId}/managers`, { method: 'POST', body: { rows } }),
+  reassignManager: (groupId, id, body) => request(`/coach/groups/${groupId}/managers/${id}`, { method: 'PATCH', body }),
+  removeManager: (groupId, id) => request(`/coach/groups/${groupId}/managers/${id}`, { method: 'DELETE' }),
+  sendManagerInvites: (groupId, inviteId) => request(`/coach/groups/${groupId}/managers/send`, { method: 'POST', body: inviteId ? { inviteId } : {} }),
   coachPrep: (groupId, payload) => request(`/coach/groups/${groupId}/prep`, { method: 'POST', body: payload }).then((d) => d.draft),
   // 這筆結果適用的學習發展方式（依所屬班級設定）與教練自備教材。
   learningOptions: ({ assessmentId, submissionId } = {}) => {

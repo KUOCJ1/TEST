@@ -48,6 +48,7 @@ export function archiveGroup(db, g, { reason, actor = { id: 'system', email: nul
     inv.status = 'revoked';
     inv.revokedAt = at;
   }
+  for (const inv of db.data.managerInvites ?? []) if (inv.groupId === g.id && inv.status === 'invited') inv.status = 'revoked';
   for (const inv of db.data.groupInvites ?? []) {
     if (inv.groupId === g.id && inv.status === 'pending') inv.status = 'void';
   }
@@ -125,7 +126,7 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
   const rBefore = (db.data.sessionReflections ?? []).length;
   db.data.sessionReflections = (db.data.sessionReflections ?? []).filter((r) => !sessionIds.has(r.sessionId));
   counts.reflections = rBefore - db.data.sessionReflections.length;
-  for (const [key, field] of [['groupInvites', 'groupId'], ['memberInvites', 'groupId'], ['raterInvites', 'groupId']]) {
+  for (const [key, field] of [['groupInvites', 'groupId'], ['memberInvites', 'groupId'], ['raterInvites', 'groupId'], ['managerAssignments', 'groupId'], ['managerInvites', 'groupId']]) {
     const b = (db.data[key] ?? []).length;
     db.data[key] = (db.data[key] ?? []).filter((i) => i[field] !== groupId);
     counts[key] = b - db.data[key].length;

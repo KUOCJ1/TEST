@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import MemberProfileCard from './MemberProfileCard';
 import LinkGoogleCard from './LinkGoogleCard';
+import MyManagersCard from '../team/MyManagersCard';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import InstallPrompt from '../pwa/InstallPrompt.jsx';
@@ -244,6 +245,8 @@ export default function ProfilePage() {
       </Card>
 
       <MemberProfileCard />
+
+      <MyManagersCard />
 
       <LinkGoogleCard />
 

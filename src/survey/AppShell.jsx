@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  ClipboardList, ChartColumn, UsersRound, GraduationCap, Shield, BookOpen,
+  ClipboardList, ChartColumn, Users, UsersRound, GraduationCap, Shield, BookOpen,
 } from 'lucide-react';
 import { useAuth } from './auth/useAuth';
 import { ContentProvider } from './content/ContentProvider';
@@ -43,6 +43,7 @@ import NeedRoleNotice from './components/NeedRoleNotice';
 import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
+import { useMyTeam } from './team/useMyTeam';
 import { navLabel } from './utils/navBadges';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
@@ -51,9 +52,11 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const TeamPage = lazy(() => import('./team/TeamPage'));
+const TeamMemberPage = lazy(() => import('./team/TeamMemberPage'));
 const CompanyMaturityApp = lazy(() => import('./companyMaturity/CompanyMaturityApp'));
 
 function DashboardFallback() {
@@ -336,6 +339,7 @@ function AppShellInner() {
   const handleResultLoad = useCallback((result) => setChatContext({ result }), []);
 
   // shortLabel 供手機底部導覽使用（寬度有限，取最短可辨識的字樣）。
+  const hasTeam = useMyTeam(location.pathname.split('/')[1] ?? '');
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
@@ -344,6 +348,7 @@ function AppShellInner() {
     { id: 'analysis', label: '我的分析', shortLabel: '分析', path: '/analysis', Icon: ChartColumn, hint: '查看結果與歷次趨勢' },
     ...(hide360 ? [] : [{ id: '360', label: '360° 評測', shortLabel: '360°', path: '/360', Icon: UsersRound, hint: '請同班的人評分，並看自評與他評的落差' }]),
     { id: 'learning', label: '我的學習', shortLabel: '學習', path: '/learning', Icon: BookOpen, hint: '延伸閱讀、發展目標與學習清單' },
+    ...(hasTeam ? [{ id: 'team', label: '我的團隊', shortLabel: '團隊', path: '/team', Icon: Users, hint: '您負責的成員與進度' }] : []),
     ...(isCoach && !isAdmin ? [{ id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap }] : []),
     ...(isAdmin ? [
       { id: 'coach', label: '教練後台', shortLabel: '教練', path: '/coach', Icon: GraduationCap },
@@ -589,6 +594,9 @@ function AppShellInner() {
         {!isAdmin && <Route path="/admin" element={<NeedRoleNotice area="admin" />} />}
 
         <Route path="/company-maturity" element={<Suspense fallback={<DashboardFallback />}><CompanyMaturityApp /></Suspense>} />
+
+        <Route path="/team" element={<Suspense fallback={<DashboardFallback />}><TeamPage /></Suspense>} />
+        <Route path="/team/:learnerId" element={<Suspense fallback={<DashboardFallback />}><TeamMemberPage /></Suspense>} />
 
         <Route path="/learning" element={<MyLearningPage />} />
 

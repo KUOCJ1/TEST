@@ -1,3 +1,5 @@
+import { featureOn } from '../lib/features.js';
+import { findManagerInvite } from '../lib/managers.js';
 import { looksLikeTest, testKeyOk } from '../lib/testData.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -102,10 +104,22 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     retryAfterSeconds: Math.ceil(ms / 1000),
   });
 
+  /** 註冊帶的主管邀請碼：沒帶（或功能沒開）回 null；無效時直接回應並回 false；有效回 { invite, group }。 */
+  const managerInviteOf = (req, res) => {
+    if (!req.body?.managerInvite || !featureOn('manager')) return null;
+    const found = findManagerInvite(db, req.body.managerInvite);
+    if (found) return found;
+    res.status(404).json({ code: 'INVITE_INVALID', error: '這個主管邀請連結無效、已過期或已被收回，請向教練索取新的連結。' });
+    return false;
+  };
+
   // Hash password BEFORE checking for duplicate email so the synchronous
   // check+push+persist block has no await (atomic under Node.js single thread).
   router.post('/auth/register', authLimiter, asyncHandler(async (req, res) => {
     const { name, email: bodyEmail, password, joinCode, acceptPolicy, inviteCode } = req.body || {};
+    // 主管邀請（lib/managers.js）：Email 以邀請為準、不標試用；保密聲明登入後再同意，同意前看不到任何人。
+    const mgr = managerInviteOf(req, res);
+    if (mgr === false) return undefined;
     // 邀請碼註冊：Email 一律以邀請上的為準（前端會鎖定，這裡是伺服器強制，不信任請求內容），
     // 持有碼才能用這個 Email 註冊——這就是信箱驗證。邀請無效就整個擋下，免得人用錯 Email 註冊了還以為進班了。
     let invite = null;
@@ -116,7 +130,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       if (!usable.ok) return res.status(usable.status).json({ code: usable.code, error: usable.error });
       inviteGroup = usable.group;
     }
-    const email = invite ? invite.email : bodyEmail;
+    const email = invite ? invite.email : (mgr?.invite.email ?? bodyEmail);
     try {
       validateRegistration({ name, email, password });
     } catch (e) {
@@ -165,7 +179,8 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     else if (joinCode) joinedGroup = joinGroupByCode(db, user, joinCode);
     // 推廣期：沒有真的加入任何班級（沒帶邀請碼／報到碼，或帶了無效、已撤銷的碼）就是試用帳號（見 lib/trial.js）。
     // 要看「實際有沒有入班」而不是「有沒有帶碼」，否則隨便填一個報到碼就能跳過試用限制。
-    if (!joinedGroup) {
+    if (mgr) { user.emailVerifiedAt = user.createdAt; db.persist(); }
+    if (!joinedGroup && !mgr) {
       user.trial = true;
       db.persist();
     }
@@ -370,6 +385,12 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     }
     let created = false;
     let linkedExisting = false;
+    let mgr = null;
+    if (!user) {
+      mgr = managerInviteOf(req, res);
+      if (mgr === false) return undefined;
+      if (mgr && mgr.invite.email !== email) return res.status(409).json({ code: 'INVITE_EMAIL_MISMATCH', error: `這個邀請是寄給 ${maskEmail(mgr.invite.email)}。請用那個 Google 帳號登入，或改用 Email 註冊。` });
+    }
     if (user) {
       if (user.disabled) return res.status(403).json({ code: 'ACCOUNT_DISABLED', error: '此帳號已停用，請聯絡管理員' });
       if (user.googleSub && user.googleSub !== sub) return res.status(409).json({ code: 'GOOGLE_ACCOUNT_MISMATCH', error: '這個 Email 已連結另一個 Google 帳號，請改用 Email 登入。' });
@@ -426,7 +447,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
       joinError = target && !created ? joinRestriction(target, { email: user.email, userId: user.id }) : null;
       if (!joinError) joinedGroup = joinGroupByCode(db, user, joinCode);
     }
-    if (created && !joinedGroup) {
+    if (created && !joinedGroup && !mgr) {
       user.trial = true;
       // 專用入口（/company-check）進來的新帳號：只開放企業 AI 成熟度評測（見 lib/trial.js）。
       if (ENTRY_IDS.has(req.body?.entry)) user.entry = req.body.entry;

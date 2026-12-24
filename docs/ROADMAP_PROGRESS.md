@@ -7,9 +7,9 @@
 | Sprint | 狀態 | commit | 測試 |
 |---|---|---|---|
 | S0 盤點與收尾 | 完成 | 869736d | 前端 1336、後端 778、e2e 128 |
-| S1 學習發展方式可選 | 完成 | 「S1、S2」提交 | 前端 1346、後端 794、e2e 134 |
+| S1 學習發展方式可選 | 完成 | 3f5e35d | 前端 1346、後端 794、e2e 134 |
 | S2 教練備課助手 | 完成（開關關閉） | 同上 | 同上 |
-| S3 主管角色 | 未開始 | | |
+| S3 主管角色 | 完成（開關關閉） | 「S3」提交 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 3 種寬度 |
 | S4 個人發展計畫 IDP | 未開始 | | |
 | S5 提醒與教練端 | 未開始 | | |
 | S6 敬業度調查設計說明 | 未開始 | | |
@@ -49,3 +49,9 @@
 - 每日上限與小幫手共用（`lib/aiQuota.js`）。草稿不存伺服器；建立會談時可一起存成 `coachNotes`。
 - 尚未用正式金鑰實際呼叫過模型（這個環境沒有金鑰）；啟用後要由教練實測草稿品質。
 - 測試：`server/test/coach-prep.test.js`、`src/test/coach-prep.test.jsx`、`e2e/coach-prep.spec.js`（AI 回應用假資料）。
+
+## S3 主管角色（`MANAGER_ROLE_ENABLED`）
+
+- 規格 `docs/MANAGER_ROLE.md`。關係判斷只有一處：`server/src/lib/managers.js` 的 `activeRelation`；摘要白名單在 `lib/managerSummary.js`；端點在 `routes/team.js`。
+- 前端 `src/survey/team/`、教練端 `coach/ManagersPanel.jsx`。主管邀請連結是 `/?manager=碼`，登入後先看保密聲明。
+- 自審：以主管、別的主管、同班學員、別班教練實打 13 個既有端點與新端點，回應不含部屬 id、Email、逐題作答、評語、評分者。
