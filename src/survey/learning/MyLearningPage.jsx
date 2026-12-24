@@ -9,6 +9,7 @@ import PracticePanel from '../components/PracticePanel';
 import ReflectionsPanel from '../components/ReflectionsPanel';
 import CoachMaterials from '../components/CoachMaterials';
 import LearningScope from './LearningScope';
+import MyPlanCard from '../team/MyPlanCard';
 import { useLearning } from './learningContext';
 
 /**
@@ -70,6 +71,8 @@ function MyLearning() {
           這裡是「看完分析之後，接下來怎麼做」的地方：把想讀的文章存起來、把想改變的事變成目標與行動。
         </p>
       </header>
+
+      <MyPlanCard />
 
       <GoalReminders goals={goals} onGoalChanged={updateGoal} />
 

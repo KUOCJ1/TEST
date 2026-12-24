@@ -5,6 +5,7 @@ import GoogleSignInButton from './GoogleSignInButton';
 import PasswordField from './PasswordField';
 import { COMPANY_SIZE_OPTIONS } from './profileFields';
 import JoinClassBanner from '../components/JoinClassBanner';
+import ManagerInviteBanner from '../team/ManagerInviteBanner';
 import InviteBanner from '../components/InviteBanner';
 import { ToastContext } from '../components/useToast';
 import { extractInviteCode } from '../utils/inviteCode';
@@ -196,10 +197,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
         </header>
 
         {managerCode ? (
-          <div role={managerInfo?.error ? 'alert' : 'status'} className="mb-5 rounded-md bg-ink-700 px-5 py-4 text-paper-50">
-            <div className="mb-1 font-serif text-sm font-semibold">{!managerInfo ? '正在確認您的邀請' : managerInfo.error ? '主管邀請無法使用' : '邀請您以主管身分加入'}</div>
-            <div className="text-xs leading-relaxed text-paper-50/80">{!managerInfo ? '請稍候。' : managerInfo.error ?? `${managerInfo.groupName}。${managerInfo.accountExists ? '登入' : '註冊'}後會先請您閱讀主管保密聲明，再看到您負責的成員。`}</div>
-          </div>
+          <ManagerInviteBanner info={managerInfo} />
         ) : inviteCode ? (
           <InviteBanner info={inviteInfo} />
         ) : joinCode ? (

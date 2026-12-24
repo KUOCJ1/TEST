@@ -41,18 +41,19 @@ function toLineText({ subject, text }) {
 
 /**
  * 產生「有上限、會選通道」的寄送函式，給各個提醒當 `send` 參數用。
+ * capped=false：交易型通知（主管手動提醒、計畫送出／確認），不受也不佔每週上限。
  * @param {object} db
- * @param {{kind:string, now?:number, send?:Function, pushImpl?:Function, mailConfigured?:boolean, lineConfigured?:boolean}} opts
+ * @param {{kind:string, capped?:boolean, now?:number, send?:Function, pushImpl?:Function, mailConfigured?:boolean, lineConfigured?:boolean}} opts
  */
-export function createReminderSender(db, { kind, ref = null, now = Date.now(), send = sendMail, pushImpl = pushLine, mailConfigured = isMailConfigured(), lineConfigured = isLineConfigured() } = {}) {
+export function createReminderSender(db, { kind, ref = null, capped = true, now = Date.now(), send = sendMail, pushImpl = pushLine, mailConfigured = isMailConfigured(), lineConfigured = isLineConfigured() } = {}) {
   return async (rawMessage) => {
     const { ref: messageRef, ...message } = rawMessage;
     const user = (db.data.users ?? []).find((u) => u.email && u.email === message.to);
     if (user?.deletionScheduledFor) return { ok: false, code: 'DELETION_PENDING' }; // 申請刪除帳號的等待期間不寄
-    if (user && isCapped(db, user.id, now)) return { ok: false, deferred: true, code: 'WEEKLY_CAP' };
+    if (capped && user && isCapped(db, user.id, now)) return { ok: false, deferred: true, code: 'WEEKLY_CAP' };
 
     const record = (channel) => {
-      if (!user) return;
+      if (!user || !capped) return; // 交易型通知不佔每週額度
       log(db).push({ id: randomUUID(), userId: user.id, kind, ref: messageRef ?? ref, channel, at: new Date(now).toISOString() });
       db.persist();
     };

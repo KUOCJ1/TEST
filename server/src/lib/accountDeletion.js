@@ -57,6 +57,7 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 顧問對這些作答留下的面談紀錄（C3-3）：作答被搬走，紀錄也一起搬走（管理員在寬限期內看不到；取消刪除時一起搬回）。
     // 主管關係：本人是學員的指派（含分享同意）搬走，主管立即看不到。
     managerAssignments: take('managerAssignments', (a) => a.learnerId === id),
+    developmentPlans: take('developmentPlans', (p) => p.learnerId === id),
     companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
   // 本人是主管的指派：關係結束（學員資料不動），取消刪除也不恢復，要由教練重新指派。
@@ -72,7 +73,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'developmentPlans']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -142,6 +143,9 @@ export function purgeUser(db, user) {
   endManagerRelations(db, id, 'manager_deleted');
   db.data.managerAssignments = (db.data.managerAssignments ?? []).filter((a) => a.learnerId !== id);
   for (const a of db.data.managerAssignments) if (a.managerId === id || a.managerEmail === user.email) { a.status = 'ended'; a.endedAt ??= new Date().toISOString(); a.managerId = null; a.managerEmail = ''; a.managerName = '（已刪除的帳號）'; }
+  // 發展計畫：本人的刪除；本人（主管）在別人計畫裡寫的追蹤紀錄屬於那位員工的計畫，保留內容、拿掉姓名與帳號。
+  db.data.developmentPlans = (db.data.developmentPlans ?? []).filter((p) => p.learnerId !== id);
+  for (const p of db.data.developmentPlans) for (const n of p.notes ?? []) if (n.authorId === id) { n.authorId = null; n.authorName = '（已刪除的帳號）'; }
   db.data.managerInvites = (db.data.managerInvites ?? []).filter((v) => v.joinedUserId !== id && v.email !== user.email);
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
   for (const e of db.data.auditLog ?? []) {
@@ -187,6 +191,8 @@ export function exportUserData(db, user) {
     },
     // 主管關係：誰是我的主管、分享了哪些評測摘要；本人是主管時只列筆數與時間，不含部屬姓名。
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
+    developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
+    planNotesWrittenAsManager: (db.data.developmentPlans ?? []).flatMap((p) => (p.notes ?? []).filter((n) => n.by === 'manager' && n.authorId === id).map((n) => ({ text: n.text, at: n.at }))),
     managing: (db.data.managerAssignments ?? []).filter((a) => a.managerId === id).map((a) => ({ group: groupName(a.groupId), status: a.status, activatedAt: a.activatedAt, endedAt: a.endedAt ?? null })),
     groups: [...new Set([...(db.data.groups ?? []).filter((g) => (g.memberIds ?? []).includes(id)).map((g) => g.id), ...(hold.groupIds ?? [])])]
       .map((gid) => ({ id: gid, name: groupName(gid) })),

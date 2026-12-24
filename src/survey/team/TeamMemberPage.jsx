@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
+import ManagerPlanSection from './ManagerPlanSection';
+import PlanNotes from './PlanNotes';
+import RemindPanel from './RemindPanel';
 import { formatDay } from '../utils/format';
 
 function Bars({ items, others }) {
@@ -63,10 +66,12 @@ export default function TeamMemberPage() {
   const [params] = useSearchParams();
   const groupId = params.get('groupId') ?? '';
   const [data, setData] = useState(null);
+  const [plan, setPlan] = useState(null);
+  const [tab, setTab] = useState('summary');
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
-    api.teamMember(learnerId, groupId).then((d) => alive && setData(d)).catch((e) => alive && setError(e.message || '讀取失敗'));
+    api.teamMember(learnerId, groupId).then(async (d) => { const p = await api.teamPlan(learnerId, d.member.group.id); if (alive) { setData(d); setPlan(p); } }).catch((e) => alive && setError(e.message || '讀取失敗'));
     return () => { alive = false; };
   }, [learnerId, groupId]);
   const back = <Link to="/team" className="inline-flex min-h-[44px] items-center text-sm text-ink-700 underline underline-offset-2">返回我的團隊</Link>;
@@ -81,10 +86,19 @@ export default function TeamMemberPage() {
         <p className="mt-1 break-all text-sm text-slate-500">{member.group.name}．{member.email}</p>
         <p className="mt-1 text-sm text-slate-600">{member.assessment.name}：{member.assessment.completed ? '已完成' : '尚未完成'}</p>
       </header>
-      <section aria-label="評測摘要" className="space-y-4">
+      <RemindPanel member={{ ...member, plan: plan?.status ?? 'none' }} remindAgainAt={data.remindAgainAt} />
+      <div role="tablist" aria-label="成員資料" className="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1">
+        {[['summary', '評測摘要'], ['plan', '發展計畫'], ['notes', '追蹤紀錄']].map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[44px] flex-1 rounded-md px-2 text-sm font-semibold ${tab === id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-600'}`}>{label}</button>
+        ))}
+      </div>
+      {tab === 'plan' && <ManagerPlanSection plan={plan} member={member} onDecide={async (b) => setPlan(await api.decidePlan(learnerId, member.group.id, b))} />}
+      {tab === 'notes' && (plan ? <PlanNotes notes={plan.notes} hint={`您和 ${member.name} 都看得到、都能寫。這裡沒有私人筆記。`} onAdd={plan.status === 'done' ? null : async (t) => setPlan(await api.addTeamPlanNote(learnerId, member.group.id, t))} />
+        : <p className="card text-sm text-slate-600">成員送出發展計畫之後，就可以在這裡一起記錄進展。</p>)}
+      {tab === 'summary' && <section aria-label="評測摘要" className="space-y-4">
         {summaries.map((s) => <SummaryCard key={s.assessmentId} s={s} />)}
         {notShared.length > 0 && <p className="card text-sm leading-relaxed text-slate-600">{member.name} 沒有分享的評測：{notShared.join('、')}。是否分享由本人決定，請不要要求或施壓。</p>}
-      </section>
+      </section>}
     </main>
   );
 }

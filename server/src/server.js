@@ -10,6 +10,7 @@ import { purgeDueDeletions } from './lib/accountDeletion.js';
 import { sweepStaleRecords, runInactiveAccounts, DEFAULT_AUDIT_RETENTION_DAYS } from './lib/retention.js';
 import { sendDueCourseFollowUps, sendFollowUpNudges } from './lib/courseFollowUp.js';
 import { senderFactory, pruneReminderLog } from './lib/reminders.js';
+import { sendPlanReminders } from './lib/planReminders.js';
 import { sendGroupDeadlineReminders, sendNoGoalNudges, sendRaterNudges } from './lib/autoReminders.js';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -136,6 +137,7 @@ if (NOTIFY_INTERVAL_MINUTES > 0) {
       ['目標回報提醒', () => sendGoalNudges(db, { send: createSender('goal-nudge') })],
       ['微練習提醒', () => sendPracticeNudges(db, { send: createSender('practice-nudge') })],
       ['追蹤 360° 可以發起的提醒', () => sendPulseNudges(db, { createSender })],
+      ['發展計畫提醒', () => sendPlanReminders(db, { createSender })],
       ['會後反思提醒', () => sendReflectionReminders(db)],
     ];
     for (const [label, run] of steps) {

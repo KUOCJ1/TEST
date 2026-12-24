@@ -1,3 +1,4 @@
+import { featureOn } from './features.js';
 import { randomUUID } from 'node:crypto';
 
 // 班級封存（2026-12-19）：資料保留，但班級變成唯讀——不能再產報告、匯出、寄信。
@@ -84,6 +85,7 @@ export function closeSummary(db, g) {
     members: (g.memberIds ?? []).length,
     submissions: (db.data.submissions ?? []).filter(own).length,
     sessions: (db.data.coachingSessions ?? []).filter((s) => s.groupId === g.id).length,
+    ...(featureOn('manager') && { activePlans: (db.data.developmentPlans ?? []).filter((p) => p.groupId === g.id && ['submitted', 'returned', 'confirmed'].includes(p.status)).length }),
     openInvites: (db.data.memberInvites ?? []).filter((i) => i.groupId === g.id && i.status !== 'joined' && i.status !== 'revoked').length
       + (db.data.raterInvites ?? []).filter((i) => i.groupId === g.id && i.status !== 'revoked' && i.status !== 'cancelled' && (i.usedPhases ?? []).length === 0).length
       + (db.data.groupInvites ?? []).filter((i) => i.groupId === g.id && i.status === 'pending').length,
@@ -131,6 +133,11 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
     db.data[key] = (db.data[key] ?? []).filter((i) => i[field] !== groupId);
     counts[key] = b - db.data[key].length;
   }
+  // 個人發展計畫：封存到期一起刪；管理員真刪除班級時留給本人看（唯讀）。
+  const plansBefore = (db.data.developmentPlans ?? []).length;
+  if (deleteSubmissions) db.data.developmentPlans = (db.data.developmentPlans ?? []).filter((p) => p.groupId !== groupId);
+  else for (const p of db.data.developmentPlans ?? []) if (p.groupId === groupId) p.groupId = null;
+  counts.developmentPlans = plansBefore - (db.data.developmentPlans ?? []).length;
   // 追蹤 360° 與課後追蹤只留關聯：刪作答時一併刪；否則把班級關聯清成 null
   const pulseIds = new Set((db.data.pulseChecks ?? []).filter((p) => p.groupId === groupId).map((p) => p.id));
   if (deleteSubmissions && pulseIds.size) {

@@ -23,6 +23,7 @@ export const REPORT_KIND = {
   group: '班級報告',
   batch: '個人報告彙整',
   groupDiagnosis: '班級組織診斷',
+  plan: '發展計畫',
 };
 
 const MAX_PART = 40;

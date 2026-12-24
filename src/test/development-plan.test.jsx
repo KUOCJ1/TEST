@@ -1,0 +1,31 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { itemFromGoal } from '../survey/team/planText';
+import ManagerPlanSection from '../survey/team/ManagerPlanSection';
+import PlanPrintable from '../survey/team/PlanPrintable';
+
+const item = { id: 'i', goal: '目標一', metric: '指標一', support: '', dueDate: '2027-01-31', dimensionId: 'd', dimensionName: '構面一', baseline: 37, actions: [{ id: 'a', text: '行動一', doneAt: null }] };
+const plan = (o = {}) => ({ id: 'p', status: 'submitted', rev: 3, content: { startDate: '2026-12-24', endDate: '2027-06-24', items: [item] }, versions: [], notes: [{ id: 'n', text: '追蹤內容' }], ...o });
+const member = { name: '林學員', group: { name: '一班' } };
+beforeEach(() => { document.body.innerHTML = '<div id="report-portal"></div>'; });
+
+describe('個人發展計畫', () => {
+  it('從發展目標帶入：只有目標、構面、行動文字', () => {
+    const r = itemFromGoal({ dimensionId: 'd', dimensionName: '構面', text: 'T', baselineAverage: 2.1, actions: [{ id: 'x', text: 'A', done: true }], checkins: [{ text: '私人筆記' }] });
+    expect(r).toEqual({ dimensionId: 'd', dimensionName: '構面', goal: 'T', metric: '', support: '', dueDate: '', actions: [{ text: 'A' }] });
+  });
+  it('主管：確認會帶版本號；退回一定要寫意見；沒有可以改文字的欄位', async () => {
+    const onDecide = vi.fn().mockResolvedValue();
+    render(<ManagerPlanSection plan={plan()} member={member} onDecide={onDecide} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '確認計畫' })); await waitFor(() => expect(onDecide).toHaveBeenCalledWith({ decision: 'confirmed', rev: 3, note: '' }));
+    fireEvent.click(screen.getByRole('button', { name: '退回並附上意見' })); expect(screen.getByRole('button', { name: '退回給成員修改' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/您的意見/), { target: { value: '再具體' } }); fireEvent.click(screen.getByRole('button', { name: '退回給成員修改' }));
+    await waitFor(() => expect(onDecide).toHaveBeenLastCalledWith({ decision: 'returned', rev: 3, note: '再具體' }));
+  });
+  it('列印版：檔名符合規則；不含分數與追蹤紀錄', () => {
+    render(<PlanPrintable plan={plan({ status: 'confirmed', confirmedAt: '2026-12-25' })} name="林學員" groupName="一班" managerName="王主管" onClose={() => {}} />);
+    expect(document.title).toMatch(/^一班_發展計畫_林學員_\d{8}$/);
+    const t = document.getElementById('report-portal').textContent; expect(t).toContain('目標一'); expect(t).not.toMatch(/37|分數|追蹤內容/);
+  });
+});

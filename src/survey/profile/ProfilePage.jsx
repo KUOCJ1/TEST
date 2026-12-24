@@ -3,6 +3,7 @@ import MemberProfileCard from './MemberProfileCard';
 import LinkGoogleCard from './LinkGoogleCard';
 import MyManagersCard from '../team/MyManagersCard';
 import { api } from '../api/client';
+import { useFeatures } from '../hooks/useFeatures';
 import { useAuth } from '../auth/useAuth';
 import InstallPrompt from '../pwa/InstallPrompt.jsx';
 import MyDataCard from '../account/MyDataCard';
@@ -161,6 +162,7 @@ function SecurityCard() {
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
   const prefs = user.preferences ?? {};
+  const features = useFeatures();
 
   const [name, setName] = useState(user.name);
   const [savingName, setSavingName] = useState(false);
@@ -325,6 +327,14 @@ export default function ProfilePage() {
           checked={prefs.remindFollowUp !== false}
           onChange={(v) => savePref({ remindFollowUp: v })}
         />
+        {features.manager && (
+          <Toggle
+            label="　└ 發展計畫與主管通知"
+            hint="計畫送出、確認或退回，主管提醒，以及太久沒更新時通知我"
+            checked={prefs.remindPlan !== false}
+            onChange={(v) => savePref({ remindPlan: v })}
+          />
+        )}
         <Toggle
           label="教練評語通知"
           hint="教練留下或更新評語時寄信通知我（信裡不會包含評語內容）"

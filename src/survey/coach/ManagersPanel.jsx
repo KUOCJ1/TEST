@@ -4,6 +4,9 @@ import { useFeatures } from '../hooks/useFeatures';
 import { useConfirm } from '../components/useConfirm';
 import { parseManagerRoster } from '../utils/managerRoster';
 import { formatDay } from '../utils/format';
+import PlanView from '../team/PlanView';
+
+const COACH_STATUS = { submitted: '等主管確認', returned: '主管已退回修改', confirmed: '執行中', done: '已完成' };
 
 const ACTION = { new: '新增', reassign: '改派', same: '已經是這位主管', error: '錯誤' };
 
@@ -15,6 +18,7 @@ export default function ManagersPanel({ group, showToast }) {
   const [text, setText] = useState('');
   const [preview, setPreview] = useState(null);
   const [edit, setEdit] = useState(null); // { id, managerName, managerEmail }
+  const [plan, setPlan] = useState(null); // { id, plan }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -37,6 +41,7 @@ export default function ManagersPanel({ group, showToast }) {
   };
   const saveEdit = () => run(async () => { setData(await api.reassignManager(group.id, edit.id, { managerName: edit.managerName, managerEmail: edit.managerEmail })); setEdit(null); showToast?.('已改派，學員要重新決定是否分享給新主管'); });
   const send = (inviteId) => run(async () => { const d = await api.sendManagerInvites(group.id, inviteId); setData(d); showToast?.(d.sent ? `已寄出 ${d.sent} 封` : '沒有寄出（1 小時內寄過的不會重寄）'); });
+  const viewPlan = (a) => (plan?.id === a.id ? setPlan(null) : run(async () => setPlan({ id: a.id, plan: await api.coachPlan(group.id, a.learnerId) })));
   const copy = async (link) => { try { await navigator.clipboard.writeText(link); showToast?.('已複製連結'); } catch { setError('無法自動複製，請長按連結自行複製'); } };
   const usable = (preview ?? []).filter((r) => r.action === 'new' || r.action === 'reassign').length;
 
@@ -44,17 +49,20 @@ export default function ManagersPanel({ group, showToast }) {
     <section aria-label="直屬主管" className="panel-secondary">
       <h3 className="mb-1 font-semibold text-slate-700">直屬主管</h3>
       <p className="mb-3 text-sm text-slate-500">指派後，主管可以看到自己負責的學員評測做完了沒；評測摘要要學員本人同意才看得到。主管不算班級人數。</p>
+      {data?.summary?.assigned > 0 && <p className="mb-3 text-sm text-slate-700">已指派 {data.summary.assigned} 位．發展計畫已確認 {data.summary.confirmed} 位．30 天內有更新 {data.summary.updated30} 位</p>}
       {data?.assignments.length > 0 && (
         <ul className="mb-4 space-y-2">
           {data.assignments.map((a) => (
             <li key={a.id} className="rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words text-slate-700"><strong>{a.learnerName}</strong> 的主管：{a.managerName}<span className="block break-all text-xs text-slate-500">{a.managerEmail}．{a.status === 'active' ? '已生效' : '等主管接受邀請'}</span></span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-secondary btn-sm" disabled={busy} aria-expanded={plan?.id === a.id} onClick={() => viewPlan(a)} aria-label={`查看 ${a.learnerName} 的發展計畫`}>發展計畫</button>
                   <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => setEdit({ id: a.id, managerName: '', managerEmail: '' })} aria-label={`改派 ${a.learnerName} 的主管`}>改派</button>
                   <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => remove(a)} aria-label={`解除 ${a.learnerName} 的主管`}>解除</button>
                 </span>
               </div>
+              {plan?.id === a.id && <div className="mt-3 rounded-lg bg-slate-50 p-3">{plan.plan ? <><p className="mb-1 font-semibold text-slate-700">{COACH_STATUS[plan.plan.status]}（只能查看）</p><PlanView content={plan.plan.content} /></> : <p className="text-slate-600">目前沒有可以查看的計畫。</p>}</div>}
               {edit?.id === a.id && (
                 <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <input className="input" aria-label="新主管姓名" placeholder="新主管姓名" value={edit.managerName} onChange={(e) => setEdit({ ...edit, managerName: e.target.value })} />

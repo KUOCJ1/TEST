@@ -15,7 +15,7 @@ export async function closeGroupFlow(id, { confirm, onClosed, onError, onOpenRep
   let reportLine = '';
   try {
     const s = await api.groupCloseSummary(id);
-    line = `這個班有 ${s.members} 位成員、${s.submissions} 筆作答、${s.sessions} 場會談、${s.openInvites} 筆未完成的邀請。`;
+    line = `這個班有 ${s.members} 位成員、${s.submissions} 筆作答、${s.sessions} 場會談、${s.openInvites} 筆未完成的邀請。${s.activePlans ? `還有 ${s.activePlans} 份進行中的個人發展計畫，封存後只能查看、不能再更新。` : ''}`;
     // 封存後不能再產報告，所以結案前先讓教練看到「客戶版報告最後是哪一天產的」（C2）。
     reportLine = s.lastClientReportAt
       ? `這班最後一次產出客戶版報告是 ${formatDay(s.lastClientReportAt)}（以按下列印／存為 PDF 為準）。`

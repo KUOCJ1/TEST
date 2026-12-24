@@ -7,6 +7,8 @@ import { appBaseUrl, isMailConfigured, sendMail } from '../lib/mailer.js';
 import { inviteState, maskEmail, normalizeEmail } from '../lib/memberInvites.js';
 import { acceptManagerInvite, activeRelation, assign, checkRows, endAssignment, findManagerInvite, learnerSide, openAssignments, PLEDGE_VERSION, relationsOf, revokeUnusedInvites } from '../lib/managers.js';
 import { buildManagerInviteMail, managerInviteLink } from '../lib/managerMail.js';
+import { coachPlanView, planForManager, planStatus, planSummary } from '../lib/plans.js';
+import { lastManualAt, MANUAL_COOLDOWN_DAYS, prepareManual, sendManualReminder } from '../lib/planReminders.js';
 import { buildSummary, classAssessmentDone, shareableFor } from '../lib/managerSummary.js';
 
 const MAX_ROWS = 300;
@@ -14,7 +16,7 @@ const NOT_FOUND = { code: 'NOT_FOUND', error: '找不到這位成員' };
 const BAD_INVITE = { code: 'INVITE_INVALID', error: '這個主管邀請連結無效、已過期或已被收回，請向教練索取新的連結。' };
 
 /** 主管角色（S3，MANAGER_ROLE_ENABLED；規格 docs/MANAGER_ROLE.md）。開關關閉時每一條都是 404。 */
-export function createTeamRouter({ db, requireAuth, requireCoach }) {
+export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }) {
   const router = Router();
   const on = requireFeature('manager');
   const lookup = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: '請求過於頻繁，請稍後再試' } });
@@ -23,6 +25,7 @@ export function createTeamRouter({ db, requireAuth, requireCoach }) {
   const row = ({ a, group, learner }) => ({
     learnerId: learner.id, name: learner.name, email: learner.email, group: groupInfo(group),
     assessment: { name: nameOf(group.assessmentId), completed: classAssessmentDone(db, learner.id, group) },
+    plan: planStatus(db, learner.id, group.id),
     sharedCount: Object.keys(a.shares ?? {}).filter((id) => shareableFor(db).includes(id)).length,
   });
 
@@ -80,7 +83,33 @@ export function createTeamRouter({ db, requireAuth, requireCoach }) {
     const shared = shareableFor(db).filter((id) => rel.a.shares?.[id]);
     const summaries = shared.map((assessmentId) => buildSummary(db, { learnerId: rel.learner.id, groupId: rel.group.id, assessmentId, viewerId: req.user.id }));
     auditLog(req, 'manager_view_learner', { learnerId: rel.learner.id, groupId: rel.group.id, assessmentIds: shared });
-    res.json({ member: row(rel), summaries, notShared: shareableFor(db).filter((id) => !shared.includes(id)).map(nameOf) });
+    const last = lastManualAt(db, req.user.id, rel.learner.id);
+    res.json({ member: row(rel), remindAgainAt: last && Date.now() - last < MANUAL_COOLDOWN_DAYS * 86400000 ? new Date(last + MANUAL_COOLDOWN_DAYS * 86400000).toISOString() : null, summaries, notShared: shareableFor(db).filter((id) => !shared.includes(id)).map(nameOf) });
+  });
+
+  // ── 主管手動提醒 ──
+  const remindInput = (req) => ({ manager: req.user, learnerId: req.params.learnerId, groupId: typeof req.body?.groupId === 'string' ? req.body.groupId : null, kind: req.body?.kind, message: req.body?.message });
+  const refuse = (res, r) => (r ? res.status(r.status).json({ code: r.code, error: r.error }) : res.status(404).json(NOT_FOUND));
+  router.post('/team/:learnerId/remind/preview', on, requireAuth, lookup, (req, res) => {
+    const r = prepareManual(db, remindInput(req));
+    if (!r?.ok) return refuse(res, r);
+    res.json({ subject: r.mail.subject, text: r.mail.text });
+  });
+  router.post('/team/:learnerId/remind', on, requireAuth, lookup, asyncHandler(async (req, res) => {
+    const input = remindInput(req);
+    const r = await sendManualReminder(db, input);
+    if (!r?.ok) return refuse(res, r);
+    auditLog(req, 'manager_remind', { learnerId: input.learnerId, groupId: input.groupId, kind: input.kind, channel: r.channel });
+    res.json({ ok: true });
+  }));
+
+  // ── 管理員：全部主管關係（改派用教練同一組端點）──
+  router.get('/admin/managers', on, requireAuth, requireAdmin, (req, res) => {
+    const assignments = openAssignments(db).map((a) => ({ a, side: learnerSide(db, a) })).filter((x) => x.side).map(({ a, side }) => ({
+      id: a.id, groupId: a.groupId, groupName: side.group.name, learnerName: side.learner.name, learnerEmail: side.learner.email,
+      managerName: a.managerName, managerEmail: a.managerEmail, status: a.status, createdAt: a.createdAt,
+    })).sort((x, y) => x.groupName.localeCompare(y.groupName, 'zh-Hant') || x.learnerName.localeCompare(y.learnerName, 'zh-Hant'));
+    res.json({ assignments });
   });
 
   // ── 教練與管理員：指派 ──
@@ -94,6 +123,7 @@ export function createTeamRouter({ db, requireAuth, requireCoach }) {
   const coachOf = [on, requireAuth, requireCoach, own];
   const listing = (group) => ({
     mailConfigured: isMailConfigured(),
+    summary: planSummary(db, group.id),
     assignments: openAssignments(db).filter((a) => a.groupId === group.id).map((a) => {
       const learner = db.data.users.find((u) => u.id === a.learnerId);
       return { id: a.id, learnerId: a.learnerId, learnerName: learner?.name ?? '（已刪除的帳號）', learnerEmail: learner?.email ?? '', managerName: a.managerName, managerEmail: a.managerEmail, status: a.status, createdAt: a.createdAt };
@@ -108,6 +138,13 @@ export function createTeamRouter({ db, requireAuth, requireCoach }) {
   };
 
   router.get('/coach/groups/:id/managers', coachOf, (req, res) => res.json(listing(req.group)));
+  router.get('/coach/groups/:id/plans/:learnerId', coachOf, (req, res) => {
+    const { learnerId } = req.params;
+    if (!openAssignments(db).some((a) => a.groupId === req.group.id && a.learnerId === learnerId)) return res.status(404).json({ error: '找不到這位學員的主管指派' });
+    const plan = coachPlanView(planForManager(db, learnerId, req.group.id));
+    if (plan) auditLog(req, 'coach_view_plan', { groupId: req.group.id, learnerId });
+    res.json({ plan });
+  });
   router.post('/coach/groups/:id/managers/preview', coachOf, (req, res) => {
     const rows = rowsOf(req, res);
     if (rows) res.json({ rows: rows.map(({ previousId, ...r }) => r) });

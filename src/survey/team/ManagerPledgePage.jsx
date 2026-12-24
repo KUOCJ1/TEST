@@ -31,7 +31,7 @@ export default function ManagerPledgePage({ code, onDone }) {
   return (
     <main className="mx-auto max-w-xl px-4 py-10">
       <section className="card">
-        <h1 className="font-serif text-xl font-bold text-ink-700">{info.error ? '這個邀請無法使用' : '主管保密聲明'}</h1>
+        <h1 className="text-xl font-bold text-ink-700">{info.error ? '這個邀請無法使用' : '主管保密聲明'}</h1>
         {info.error ? <p role="alert" className="mt-3 text-sm text-slate-600">{info.error}</p> : wrongAccount ? (
           <p role="alert" className="mt-3 text-sm text-slate-600">這個邀請是寄給 {info.email}，和您目前登入的帳號（{user.email}）不同。請登出後，改用邀請上的 Email 登入。</p>
         ) : (

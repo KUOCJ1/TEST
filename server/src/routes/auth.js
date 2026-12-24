@@ -37,8 +37,8 @@ function joinedGroupInfo(group) {
 // 只收已知的偏好設定鍵：以前是整包原樣合併，任何人都能在自己的帳號塞進任意
 // 鍵與大量資料。notifyAssessment／notifyComment 會決定要不要寄通知信（見
 // lib/notifications.js），必須是布林值。
-// remindDeadline／remindRater／remindFollowUp：自動提醒的細項開關（總開關是 notifyAssessment），沒設定＝開啟。
-const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment', 'aiAssistant', 'remindDeadline', 'remindRater', 'remindFollowUp'];
+// remindDeadline／remindRater／remindFollowUp／remindPlan：自動提醒的細項開關（總開關是 notifyAssessment），沒設定＝開啟。
+const BOOLEAN_PREFS = ['darkMode', 'notifyAssessment', 'notifyComment', 'aiAssistant', 'remindDeadline', 'remindRater', 'remindFollowUp', 'remindPlan'];
 export function sanitizePreferences(input) {
   const out = {};
   for (const key of BOOLEAN_PREFS) {

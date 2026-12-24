@@ -9,10 +9,10 @@
 | S0 盤點與收尾 | 完成 | 869736d | 前端 1336、後端 778、e2e 128 |
 | S1 學習發展方式可選 | 完成 | 3f5e35d | 前端 1346、後端 794、e2e 134 |
 | S2 教練備課助手 | 完成（開關關閉） | 同上 | 同上 |
-| S3 主管角色 | 完成（開關關閉） | 「S3」提交 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 3 種寬度 |
-| S4 個人發展計畫 IDP | 未開始 | | |
-| S5 提醒與教練端 | 未開始 | | |
-| S6 敬業度調查設計說明 | 未開始 | | |
+| S3 主管角色 | 完成（開關關閉） | 5063b94 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 3 種寬度 |
+| S4 個人發展計畫 IDP | 完成（開關關閉） | @@S45 | 後端 `development-plans.test.js` 8 項、前端 3 項、e2e 3 種寬度 |
+| S5 提醒與教練端 | 完成（開關關閉） | 同上 | 後端 `plan-reminders.test.js` 9 項；e2e 併入 `development-plan.spec.js` |
+| S6 敬業度調查設計說明 | 完成（只有文件） | 同上 | — |
 
 ## S0 盤點結果
 
@@ -55,3 +55,21 @@
 - 規格 `docs/MANAGER_ROLE.md`。關係判斷只有一處：`server/src/lib/managers.js` 的 `activeRelation`；摘要白名單在 `lib/managerSummary.js`；端點在 `routes/team.js`。
 - 前端 `src/survey/team/`、教練端 `coach/ManagersPanel.jsx`。主管邀請連結是 `/?manager=碼`，登入後先看保密聲明。
 - 自審：以主管、別的主管、同班學員、別班教練實打 13 個既有端點與新端點，回應不含部屬 id、Email、逐題作答、評語、評分者。
+
+## S4、S5 個人發展計畫與提醒（`MANAGER_ROLE_ENABLED`）
+
+- 規格 `docs/MANAGER_ROLE.md` 第 7、8 節。計畫規則在 `lib/plans.js`，提醒在 `lib/planReminders.js`，排程步驟「發展計畫提醒」在 `server.js`。
+- 自審：別的主管、同班學員、教練、學員本人打主管端點都是 404；教練端與主管端回應不含草稿；信件與 LINE 不含計畫內容。
+- 尚未實測：真實寄信與 LINE（這個環境沒有設定），啟用後要各寄一次確認。
+
+## S6
+
+- `docs/ENGAGEMENT_SURVEY_DESIGN.md`。等 CJ哥 回答第 9 節的 6 個問題後才決定是否開發。
+
+## 啟用順序
+
+1. 律師看過 `docs/POLICY_CHANGES_2026-12.md` 的兩段草稿並定稿。
+2. CJ哥 下令後升 `POLICY_VERSION`（前後端各一份）、更新 `docs/PRIVACY_COMPLIANCE.md`，部署。學員下次登入重新同意一次。
+3. 在 VPS 的 `.env` 先開 `COACH_PREP_ENABLED=true`，教練實測草稿品質。
+4. 用測試班走完主管劇本後，再開 `MANAGER_ROLE_ENABLED=true`。
+5. 要停用：改回 `false` 並重啟；資料保留，畫面與 API 消失。
