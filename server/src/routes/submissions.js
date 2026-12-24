@@ -1,4 +1,5 @@
 import { isGroupArchived, archivedConflict } from '../lib/groupArchive.js';
+import { coachScope, coachHasAssessment } from '../lib/coachScope.js';
 import { Router } from 'express';
 import { isRetiredAssessment } from '../lib/retired.js';
 import { randomUUID, createHmac } from 'node:crypto';
@@ -230,7 +231,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     );
     if (!allowed) return res.status(403).json({ error: '無權限查看此評測資料' });
     if (req.user.id !== rateeId && assessmentId && onlyArchivedFor(rateeId, assessmentId)) return archivedConflict(res);
-    if (!assessmentId || isStrictPrivacy(assessmentId)) return res.json({ comments: [], suppressed: false });
+    const outOfScope = req.user.role !== 'admin' && req.user.id !== rateeId && !coachHasAssessment(db, req.user.id, rateeId, assessmentId);
+    if (!assessmentId || isStrictPrivacy(assessmentId) || outOfScope) return res.json({ comments: [], suppressed: false });
     res.json(visibleRaterComments(db, rateeId, assessmentId));
   });
 
@@ -265,8 +267,10 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
       return res.json({ submissions: [], phase: groupPhase });
     }
 
+    const inScope = isCoachOfRatee ? coachScope(db, req.user.id) : null;
     const rows = db.data.submissions
       .filter((s) => {
+        if (inScope && !inScope(s)) return false;
         const rid = s.rateeId ?? s.userId;
         const matchRatee = rid === rateeId;
         const matchAssessment = !assessmentId || (s.assessmentId ?? 'ai-competency') === assessmentId;
@@ -336,9 +340,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     // 只有管理者，或「受評者在自己班上」的教練可以留評語——跟教練後台其他地方
     // 「教練只看得到自己班上學員」的範圍一致。以前只檢查身分是教練，任何教練只要
     // 拿到作答 id 就能對別班學員留言（Sprint 7 起還會因此寄通知信給對方學員）。
-    const { rateeId, userId } = normalizeSubmission(submission);
-    const coachesThem = (db.data.groups ?? []).some((g) => g.coachId === req.user.id && !g.archivedAt
-      && ((g.memberIds ?? []).includes(rateeId) || (g.memberIds ?? []).includes(userId)));
+    const { rateeId } = normalizeSubmission(submission);
+    const coachesThem = coachScope(db, req.user.id)(submission);
     // 封存班的作答不能再留評語（留評語會寄通知信）。
     if (isGroupArchived(db, submission.groupId)) return archivedConflict(res);
     if (req.user.role !== 'admin' && !coachesThem) {

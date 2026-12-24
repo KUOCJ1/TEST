@@ -20,6 +20,7 @@ import { buildInviteMail, MAX_INVITE_SUBJECT, MAX_INVITE_BODY } from '../lib/inv
 import { sharedGoalForCoach } from './goals.js';
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from '../lib/mailer.js';
 import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js';
+import { coachScope } from '../lib/coachScope.js';
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
@@ -84,6 +85,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
   router.get('/overview', (req, res) => {
     const allow = visibleUserIds(req.user);
     const canSee = (userId) => allow === null || allow.has(userId);
+    const inScope = allow === null ? () => true : coachScope(db, req.user.id);
 
     res.json({
       // 這位教練「曾經建立過班級」（含已封存的）：新手引導只該給還沒開過班的人，
@@ -92,13 +94,13 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       users: db.data.users
         .filter((u) => u.role !== 'admin' && canSee(u.id))
         .map(publicUser),
-      // 受評者或評分者其中一方在可見範圍內才回傳，360 他評才不會漏掉。
+      // 只回傳本班評量的結果（lib/coachScope.js）；學員自己另外做的別份評量、別班的作答都不回傳。
       // 嚴格隱私題庫的他評只回傳「誰收到哪一類評分」的計數用欄位（見 compassPrivacy.js）。
       submissions: stripRaterDetails(db.data.submissions
         .map(normalizeSubmission)
         // 課後問卷只以彙總呈現給教練（GET /groups/:id/course-survey），個人的作答與結果不經由這裡。
         .filter((s) => s.assessmentId !== COURSE_SURVEY_ID)
-        .filter((s) => canSee(s.rateeId) || canSee(s.userId))
+        .filter(inScope)
         .map((s) => ({ ...s, answers: undefined }))),
     });
   });

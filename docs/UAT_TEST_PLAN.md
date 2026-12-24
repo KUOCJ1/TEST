@@ -382,6 +382,7 @@
 | CCH-25、CCH-26 | `privacy-threshold.test.jsx`、e2e `group-report-zh`（教練版標示截圖） |
 | CCH-27、SEC-10 | `csv-export-injection.test.js`、`pre-post-analysis.test.jsx` |
 | CCH-28 | 後端 `notifications.test.js` |
+| CCH-99 | P0 |
 | ADM-17 | `admin-audit-reveal.test.jsx` |
 | SEC-18 | 後端 `api.test.js`、`compass-privacy.test.js` |
 
