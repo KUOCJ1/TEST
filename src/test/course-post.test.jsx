@@ -172,7 +172,7 @@ describe('結果頁', () => {
 });
 
 describe('教練端', () => {
-  const group = { id: 'g1', name: '韋能班', extraAssessmentIds: ['ai-course-post'] };
+  const group = { id: 'g1', name: '客戶乙班', extraAssessmentIds: ['ai-course-post'] };
   const subs = Array.from({ length: 4 }, (_, i) => ({ answers: { ...answersFor(), e1: `收穫${i}`, d5: ['time'], d6: '' }, createdAt: '2026-10-30T09:00:00Z' }));
 
   it('沒附加問卷就什麼都不顯示，也不打 API', () => {

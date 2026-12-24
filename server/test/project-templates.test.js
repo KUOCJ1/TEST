@@ -23,7 +23,7 @@ async function setup() {
   return { db, app, u, as };
 }
 
-const body = (over = {}) => ({ name: '森永高階教練 360', clientName: '森永', assessmentId: 'leadership-360-70', exclusive: false, ...over });
+const body = (over = {}) => ({ name: '客戶甲高階教練 360', clientName: '客戶甲', assessmentId: 'leadership-360-70', exclusive: false, ...over });
 
 describe('範本維護（管理員）', () => {
   test('新增、列出、修改、刪除；寫稽核', async () => {
@@ -77,13 +77,13 @@ describe('開班套用範本', () => {
     const { u, as, t } = await withTemplate({ exclusive: true, extraAssessmentIds: ['ai-course-post'] });
     const coach = await as(u.coach);
     assert.equal((await coach.get('/api/coach/project-templates')).body.templates[0].id, t.id);
-    const res = await coach.post('/api/coach/groups').send({ name: '森永班', templateId: t.id });
+    const res = await coach.post('/api/coach/groups').send({ name: '客戶甲班', templateId: t.id });
     assert.equal(res.status, 201);
     const g = res.body.group;
     assert.equal(g.assessmentId, 'leadership-360-70');
     assert.equal(g.exclusive, true);
     assert.deepEqual(g.extraAssessmentIds, ['ai-course-post']);
-    assert.equal(g.companyName, '森永');
+    assert.equal(g.companyName, '客戶甲');
     assert.equal(g.templateId, t.id);
   });
 

@@ -1,4 +1,4 @@
-// 課後問卷（韋能《AI 深度整合工作坊》）30／60 天追蹤問卷的題目。
+// 課後問卷（客戶乙《AI 深度整合工作坊》）30／60 天追蹤問卷的題目。
 // 欄位白名單與驗證在伺服器（server/src/lib/courseFollowUp.js）；兩邊的題目 id 與選項必須一致，有測試檢查
 // （src/test/course-follow-up.test.jsx）。設計稿：docs/post-course-survey-design.md 第 4 節。
 import { SECTION_D } from './assessments/ai-course-post.js';

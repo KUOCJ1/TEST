@@ -44,7 +44,7 @@ async function setup({ members = 3, extra = [COURSE_SURVEY_ID], endDate = null, 
   const admin = mk('管理員', 'admin@b.co', 'admin');
   db.data.users.push(...learners, outsider, coach, coach2, admin);
   const group = {
-    id: 'g1', name: '韋能班', assessmentId: 'ai-competency', coachId: coach.id,
+    id: 'g1', name: '客戶乙班', assessmentId: 'ai-competency', coachId: coach.id,
     memberIds: learners.map((l) => l.id), startDate, endDate, extraAssessmentIds: extra,
   };
   db.data.groups.push(group);

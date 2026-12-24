@@ -13,20 +13,20 @@ const m = vi.hoisted(() => ({ importRoster: vi.fn(), setGroupExclusions: vi.fn()
 vi.mock('../survey/api/client', () => ({ api: m }));
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset()));
 
-const group = { id: 'g1', name: '韋能班', assessmentId: 'ai-competency', memberIds: ['u1', 'u2', 'u3'], targetHeadcount: 5, phase: 'in_progress' };
+const group = { id: 'g1', name: '客戶乙班', assessmentId: 'ai-competency', memberIds: ['u1', 'u2', 'u3'], targetHeadcount: 5, phase: 'in_progress' };
 const members = [
-  { id: 'u1', name: '王小明', email: 'ming@weineng.com.tw', excluded: false },
+  { id: 'u1', name: '王小明', email: 'ming@example.com.tw', excluded: false },
   { id: 'u2', name: '路人甲', email: 'stranger@gmail.com', excluded: false },
   { id: 'u3', name: '已排除的人', email: 'old@gmail.com', excluded: true },
 ];
-const ROSTER = '王小明,ming@weineng.com.tw\n李小華,hua@weineng.com.tw\n張三,zhang@weineng.com.tw\n壞資料,not-an-email';
+const ROSTER = '王小明,ming@example.com.tw\n李小華,hua@example.com.tw\n張三,zhang@example.com.tw\n壞資料,not-an-email';
 
 describe('compareRoster（純函式）', () => {
   it('分成要邀請／已在名單／不在名單／已排除；Email 不分大小寫、重複只算一次、格式錯的略過', () => {
-    const c = compareRoster([{ name: '王小明', email: 'MING@weineng.com.tw' }, { name: '李', email: 'hua@weineng.com.tw' }, { name: '李重複', email: 'HUA@weineng.com.tw' }, { name: 'x', email: 'bad' }], members, [{ email: 'hua@weineng.com.tw', state: 'invited' }]);
-    expect(c.valid.map((r) => r.email)).toEqual(['ming@weineng.com.tw', 'hua@weineng.com.tw']);
+    const c = compareRoster([{ name: '王小明', email: 'MING@example.com.tw' }, { name: '李', email: 'hua@example.com.tw' }, { name: '李重複', email: 'HUA@example.com.tw' }, { name: 'x', email: 'bad' }], members, [{ email: 'hua@example.com.tw', state: 'invited' }]);
+    expect(c.valid.map((r) => r.email)).toEqual(['ming@example.com.tw', 'hua@example.com.tw']);
     expect(c.invalid).toEqual(['bad']);
-    expect(c.toInvite).toEqual([{ name: '李', email: 'hua@weineng.com.tw', alreadyInvited: true }]);
+    expect(c.toInvite).toEqual([{ name: '李', email: 'hua@example.com.tw', alreadyInvited: true }]);
     expect(c.inRoster.map((x) => x.id)).toEqual(['u1']);
     expect(c.outsiders.map((x) => x.id)).toEqual(['u2']); // u3 已排除，不再列入「不在名單上」
     expect(c.excluded.map((x) => x.id)).toEqual(['u3']);
@@ -79,7 +79,7 @@ describe('客戶名單流程', () => {
     fireEvent.click(screen.getByRole('button', { name: /送出（邀請 1 人、排除 1 人）/ }));
     await waitFor(() => expect(props.confirm).toHaveBeenCalled());
     expect(props.confirm.mock.calls[0][0].message).toContain('邀請 1 人；排除 1 人（不列入統計，資料保留、可以恢復）');
-    await waitFor(() => expect(m.importRoster).toHaveBeenCalledWith('g1', [{ name: '李小華', email: 'hua@weineng.com.tw' }]));
+    await waitFor(() => expect(m.importRoster).toHaveBeenCalledWith('g1', [{ name: '李小華', email: 'hua@example.com.tw' }]));
     expect(m.setGroupExclusions).toHaveBeenCalledWith('g1', ['u2'], true);
     await waitFor(() => expect(props.onChanged).toHaveBeenCalled());
     expect(screen.getByRole('status', { name: '' }) ?? true).toBeTruthy();
@@ -98,10 +98,10 @@ describe('客戶名單流程', () => {
   it('什麼都沒勾時不能送出；送出失敗顯示原因且保留名單', async () => {
     m.importRoster.mockRejectedValue(new Error('伺服器忙線'));
     renderRoster();
-    paste('hua@weineng.com.tw');
-    fireEvent.click(screen.getByLabelText('邀請 hua@weineng.com.tw'));
+    paste('hua@example.com.tw');
+    fireEvent.click(screen.getByLabelText('邀請 hua@example.com.tw'));
     expect(screen.getByRole('button', { name: /送出（邀請 0 人、排除 0 人）/ })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('邀請 hua@weineng.com.tw'));
+    fireEvent.click(screen.getByLabelText('邀請 hua@example.com.tw'));
     fireEvent.click(screen.getByRole('button', { name: /送出/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('伺服器忙線');
     expect(screen.getByLabelText('客戶名單')).not.toHaveValue('');

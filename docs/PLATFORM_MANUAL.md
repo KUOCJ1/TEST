@@ -340,7 +340,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 
 `assessments` 紀錄帶 `hidden: true`（`db.js` 種子）：`GET /assessments` 對教練與管理員一律回傳；對一般學員只有在「自己的班級使用它（主要或附加評量）」時才回傳；前端題庫設定另有 `LIBRARY_HIDDEN = true`，不列入公開評測工具庫與說明頁。`hidden` 與 `classOnly`（課後問卷，只能附加、不能當班級主要評量）不同：hidden 的題庫可以當班級的主要評量。框架沿用 L9D（構面、子能力、圈層、等級、敘事評語），對照與差異見 `docs/leadership-360-70-mapping.md`。題號 `l1`–`l70` 對應客戶表單的題號，批次上傳（管理後台，`POST /admin/batch-import`）的欄位就是 `ratee_email, ratee_name, rater_type, rater_email, rater_name, l1…l70`；匯入的帳號沒有密碼（`source: 'imported'`），只能由管理員加入班級。測試：`server/test/batch-import-360.test.js`、`hidden-assessment.test.js`、`src/test/leadership-360-70.test.js`。
 
-**來源與公開條件**：`leadership-360-70`（經贏® 領導力八大構面行為評量，70 題 l1–l70，框架沿用 L9D，對照見 `docs/leadership-360-70-mapping.md`）是目前唯一的 hidden 題庫，森永專案專用。2026-11 曾短暫公開，但題目與公開的商用 360° 工具的架構與內容高度相似，**授權與歸屬確認前先改回專案專用**（要公開時：拿掉 `KNOWN_ASSESSMENTS` 與設定檔的 hidden／`LIBRARY_HIDDEN`，並補回首頁摘要 `ASSESSMENT_SUMMARIES` 與說明頁 `GUIDES`）。hidden 旗標以 `server/src/db.js` 的 `KNOWN_ASSESSMENTS` 為準，雙向同步（啟動時設定或清除資料庫裡的旗標）。與 `classOnly`（課後問卷，只能附加）是兩回事。批次匯入進來的帳號沒有密碼，教練不能直接加入班級（只能發邀請），要由管理員加入。2026-12 起此題庫與 L9D 已下架，見 `docs/RETIRE_L9D.md`。
+**來源與公開條件**：`leadership-360-70`（經贏® 領導力八大構面行為評量，70 題 l1–l70，框架沿用 L9D，對照見 `docs/leadership-360-70-mapping.md`）是目前唯一的 hidden 題庫，客戶甲專案專用。2026-11 曾短暫公開，但題目與公開的商用 360° 工具的架構與內容高度相似，**授權與歸屬確認前先改回專案專用**（要公開時：拿掉 `KNOWN_ASSESSMENTS` 與設定檔的 hidden／`LIBRARY_HIDDEN`，並補回首頁摘要 `ASSESSMENT_SUMMARIES` 與說明頁 `GUIDES`）。hidden 旗標以 `server/src/db.js` 的 `KNOWN_ASSESSMENTS` 為準，雙向同步（啟動時設定或清除資料庫裡的旗標）。與 `classOnly`（課後問卷，只能附加）是兩回事。批次匯入進來的帳號沒有密碼，教練不能直接加入班級（只能發邀請），要由管理員加入。2026-12 起此題庫與 L9D 已下架，見 `docs/RETIRE_L9D.md`。
 
 ### 5.0000 評量定義固定與防呆（Sprint 21）
 
@@ -367,7 +367,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 
 ### 5.1 課後學習成效問卷（`ai-course-post`，班級限定）
 
-為客戶工作坊（例如韋能《AI 深度整合工作坊》）設計的課後問卷，**不是一般評測**：
+為客戶工作坊（例如客戶乙《AI 深度整合工作坊》）設計的課後問卷，**不是一般評測**：
 - **班級限定（`classOnly`）**：`assessments` 紀錄帶 `classOnly: true`；只有「班級附加了這份問卷」的成員在 `GET /assessments` 看得到，其他人（含教練、管理員）清單裡都沒有；首頁評測工具庫與建班選單也不列出（前端題庫設定 `CLASS_ONLY = true`）。
 - **附加方式**：教練在「成員與設定」勾「附加課後學習成效問卷」→ 班級欄位 `extraAssessmentIds: ['ai-course-post']`（`PUT /coach/groups/:id`，只收存在、已啟用、classOnly 的 id，並寫稽核）。班級原本的 `assessmentId`（課前評測）不變。
 - **提交**：`POST /submissions` 有獨立的 classOnly 分支（`routes/submissions.js`）：必須是附加班的成員、班級在開放期間內、每人每班一次；答案經 `lib/courseSurvey.js` 白名單清洗；**結果由伺服器計算**，不採用前端送來的 `result`。紀錄**刻意不寫 `groupId`**（寫 `surveyGroupId`），所以不會混進班級原本的課前／課後報告、統計、催交與匯出。

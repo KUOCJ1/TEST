@@ -28,15 +28,15 @@ async function setup() {
   return { db, ag, app };
 }
 
-describe('批次匯入 70 題 360（森永高階教練）', () => {
+describe('批次匯入 70 題 360（客戶甲高階教練）', () => {
   test('一位受評者：自評＋主管＋3 位部屬 → 建立帳號與 5 筆作答，結果通過格式檢查', async () => {
     const { db, ag } = await setup();
     const rows = [
-      row('s@p.invalid', '謝玉瑟', 'self', '', '', 4),
-      row('s@p.invalid', '謝玉瑟', 'manager', 'p@p.invalid', '潘信諺', 3),
-      row('s@p.invalid', '謝玉瑟', 'subordinate', 'a@p.invalid', '林弘達', 5),
-      row('s@p.invalid', '謝玉瑟', 'subordinate', 'b@p.invalid', '陳怡蒨', 4),
-      row('s@p.invalid', '謝玉瑟', 'subordinate', 'c@p.invalid', '陳宣辰', 4),
+      row('s@p.invalid', '受評者甲', 'self', '', '', 4),
+      row('s@p.invalid', '受評者甲', 'manager', 'p@p.invalid', '受評者乙', 3),
+      row('s@p.invalid', '受評者甲', 'subordinate', 'a@p.invalid', '評分者甲', 5),
+      row('s@p.invalid', '受評者甲', 'subordinate', 'b@p.invalid', '評分者乙', 4),
+      row('s@p.invalid', '受評者甲', 'subordinate', 'c@p.invalid', '評分者丙', 4),
     ];
     const res = await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows });
     assert.equal(res.status, 200);
@@ -52,13 +52,13 @@ describe('批次匯入 70 題 360（森永高階教練）', () => {
     assert.equal(subs.find((s) => s.raterType === 'self').result.total, 280);
   });
 
-  test('管理員可以讀到受評者的全部 360 作答；同一人可同時是別人的受評者與評分者（謝玉瑟與潘信諺）', async () => {
+  test('管理員可以讀到受評者的全部 360 作答；同一人可同時是別人的受評者與評分者（受評者甲與受評者乙）', async () => {
     const { db, ag } = await setup();
     const rows = [
-      row('s@p.invalid', '謝玉瑟', 'self', '', '', 4),
-      row('p@p.invalid', '潘信諺', 'self', '', '', 4),
-      row('p@p.invalid', '潘信諺', 'subordinate', 's@p.invalid', '謝玉瑟', 3),
-      row('s@p.invalid', '謝玉瑟', 'manager', 'p@p.invalid', '潘信諺', 5),
+      row('s@p.invalid', '受評者甲', 'self', '', '', 4),
+      row('p@p.invalid', '受評者乙', 'self', '', '', 4),
+      row('p@p.invalid', '受評者乙', 'subordinate', 's@p.invalid', '受評者甲', 3),
+      row('s@p.invalid', '受評者甲', 'manager', 'p@p.invalid', '受評者乙', 5),
     ];
     const res = await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows });
     assert.equal(res.body.added, 4);
@@ -66,7 +66,7 @@ describe('批次匯入 70 題 360（森永高階教練）', () => {
     const sId = db.data.users.find((u) => u.email === 's@p.invalid').id;
     const view = await ag.get(`/api/submissions/ratee/${sId}?assessmentId=${ID}`);
     assert.equal(view.status, 200);
-    assert.equal(view.body.submissions.length, 2); // 謝玉瑟的自評＋潘信諺的主管評
+    assert.equal(view.body.submissions.length, 2); // 受評者甲的自評＋受評者乙的主管評
   });
 
   test('缺 Email 或答案超出 1–5 的列會被拒絕，其他列照常匯入', async () => {
@@ -82,7 +82,7 @@ describe('批次匯入 70 題 360（森永高階教練）', () => {
 describe('移除批次匯入的作答（改分組後重新匯入用）', () => {
   test('只移除該評量 source=imported 的作答；學員自己填的、其他評量的不受影響；可重新匯入、沿用同一帳號', async () => {
     const { db, ag } = await setup();
-    await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '謝玉瑟', 'self', '', '', 4), row('p@p.invalid', '潘信諺', 'self', '', '', 3)] });
+    await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '受評者甲', 'self', '', '', 4), row('p@p.invalid', '受評者乙', 'self', '', '', 3)] });
     const user = db.data.users.find((u) => u.email === 's@p.invalid');
     // 非匯入的作答（學員自己填）與其他評量的匯入。
     db.data.submissions.push({ id: randomUUID(), userId: user.id, rateeId: user.id, assessmentId: ID, raterType: 'self', source: undefined, answers: {}, result: {}, createdAt: new Date().toISOString() });
@@ -94,7 +94,7 @@ describe('移除批次匯入的作答（改分組後重新匯入用）', () => {
     assert.ok(db.data.submissions.some((s) => s.assessmentId === ID && s.source !== 'imported'));
     assert.ok(db.data.submissions.some((s) => s.assessmentId === 'ai-competency'));
     assert.ok(db.data.auditLog.some((e) => e.action === 'delete_imported_submissions' && e.removed === 2));
-    const again = await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '謝玉瑟', 'self', '', '', 5)] });
+    const again = await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '受評者甲', 'self', '', '', 5)] });
     assert.equal(again.body.added, 1);
     assert.equal(again.body.usersCreated, 0);
   });
@@ -111,12 +111,12 @@ describe('移除批次匯入的作答（改分組後重新匯入用）', () => {
 
   test('移除前可以預覽：筆數與受評者；只算該評量批次匯入的', async () => {
     const { db, ag } = await setup();
-    await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '謝玉瑟', 'self', '', '', 4), row('s@p.invalid', '謝玉瑟', 'manager', 'p@p.invalid', '潘信諺', 3)] });
+    await ag.post('/api/admin/batch-import').send({ assessmentId: ID, rows: [row('s@p.invalid', '受評者甲', 'self', '', '', 4), row('s@p.invalid', '受評者甲', 'manager', 'p@p.invalid', '受評者乙', 3)] });
     db.data.submissions.push({ id: randomUUID(), userId: 'x', rateeId: 'x', assessmentId: ID, raterType: 'self', answers: {}, result: {}, createdAt: new Date().toISOString() });
     const res = await ag.get(`/api/admin/batch-import/${ID}`);
     assert.equal(res.status, 200);
     assert.equal(res.body.count, 2);
-    assert.deepEqual(res.body.ratees, [{ name: '謝玉瑟', email: 's@p.invalid' }]);
+    assert.deepEqual(res.body.ratees, [{ name: '受評者甲', email: 's@p.invalid' }]);
     assert.equal((await ag.get('/api/admin/batch-import/nope')).status, 404);
     const empty = await ag.get('/api/admin/batch-import/ai-competency');
     assert.equal(empty.body.count, 0);
@@ -126,7 +126,7 @@ describe('移除批次匯入的作答（改分組後重新匯入用）', () => {
 describe('批次匯入的最後防線', () => {
   test('結果是用別份評量算的（assessmentId 對不上上傳目標）→ 拒絕，不存入', async () => {
     const { db, ag } = await setup();
-    const r = row('s@p.invalid', '謝玉瑟', 'self', '', '', 4);
+    const r = row('s@p.invalid', '受評者甲', 'self', '', '', 4);
     const res = await ag.post('/api/admin/batch-import').send({ assessmentId: 'ai-competency', rows: [r] });
     assert.equal(res.status, 200);
     assert.equal(res.body.added, 0);

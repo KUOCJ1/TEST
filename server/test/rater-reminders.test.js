@@ -27,7 +27,7 @@ async function world(assessmentId = 'leadership-360-70') {
   const r2 = mk('評分者二', 'r2@b.co');
   const r3 = mk('評分者三', 'r3@b.co');
   db.data.users.push(coach, other, ratee, r1, r2, r3);
-  const group = { id: randomUUID(), name: '森永班', assessmentId, coachId: coach.id, coachName: coach.name, memberIds: [ratee.id, r1.id, r2.id, r3.id], excludedUserIds: [] };
+  const group = { id: randomUUID(), name: '客戶甲班', assessmentId, coachId: coach.id, coachName: coach.name, memberIds: [ratee.id, r1.id, r2.id, r3.id], excludedUserIds: [] };
   db.data.groups.push(group);
   const inv = (rater, used = []) => ({ id: randomUUID(), assessmentId, groupId: group.id, rateeId: ratee.id, raterUserId: rater.id, raterType: 'peer', status: 'pending', usedPhases: used });
   db.data.raterInvites.push(inv(r1), inv(r2, ['pre']), inv(r3));

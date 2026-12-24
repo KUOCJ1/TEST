@@ -9,7 +9,7 @@ vi.mock('../survey/api/client', () => ({ api: m }));
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset()));
 
 const members = [{ id: 'u1', name: '王小明' }, { id: 'u2', name: '李小華' }, { id: 'u3', name: '張三' }];
-const group = { id: 'g1', name: '韋能班' };
+const group = { id: 'g1', name: '客戶乙班' };
 const base = {
   id: 's1', groupId: 'g1', type: 'team', typeLabel: '團隊教練', title: '授權與交辦', focus: '練習一對一回饋',
   sessionDate: '2027-01-05T04:00:00.000Z', dueAt: '2027-01-08T04:00:00.000Z', locked: false,

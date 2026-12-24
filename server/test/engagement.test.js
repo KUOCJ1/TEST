@@ -137,9 +137,16 @@ describe('權限與開關', () => {
     const calls = [['get', ''], ['patch', ''], ['put', '/roster'], ['post', '/launch'], ['post', '/send'], ['post', '/paper-links'], ['post', '/close'], ['get', '/report'], ['get', '/comments'], ['get', '/invitees/x/export'], ['delete', '/invitees/x'], ['post', '/notes'], ['post', '/actions'], ['delete', '']];
     for (const o of others) { for (const [m, p] of calls) assert.ok([403, 404].includes((await o[m](`${U}/${s.id}${p}`).send({})).status), `${m} ${p}`); }
     assert.deepEqual((await others[0].get(U).expect(200)).body.surveys, []); await others[1].get(U).expect(403); await request(app).get(U).expect(401);
-    assert.equal((await c.get(U).expect(200)).body.surveys.length, 1); await c.post(U).send({ orgName: 'x' }).expect(403); await c.delete(`${U}/${s.id}`).expect(403);
+    assert.equal((await c.get(U).expect(200)).body.surveys.length, 1); await c.delete(`${U}/${s.id}`).expect(403);
     await c.patch(`${U}/${s.id}`).send({ coachId: coach2.id }).expect(403);
     delete process.env.ENGAGEMENT_ENABLED; await ad.get(U).expect(404); await answer(code).expect(404); await request(app).post(`${U}/answer/open`).send({ code }).expect(404);
+  });
+  test('教練可以自己建立：只能由自己負責，不能指派別人、不能接別人的場次；一般使用者不行', async () => {
+    const { db, coach, coach2, user, login, create, approve, launch } = await setup(); await approve(); const other = await create({ coachId: coach2.id }); await launch(other.id, people(6, '營運'));
+    const c = await login(coach); const body = { orgName: '示範公司', title: '教練場', startDate: day(0), endDate: day(7) };
+    const s = (await c.post(U).send({ ...body, coachId: coach2.id }).expect(201)).body.survey; assert.equal(s.coachId, coach.id); await c.put(`${U}/${s.id}/roster`).send({ rows: people(6, '業務') }).expect(200); await c.post(`${U}/${s.id}/launch`).expect(200);
+    await c.post(U).send({ ...body, previousId: other.id }).expect(400); await (await login(user)).post(U).send(body).expect(403); await (await login(coach2)).get(`${U}/${s.id}`).expect(404);
+    await c.get(`${U}/${s.id}/comments`).expect(403); assert.ok(!('coaches' in (await c.get(U)).body)); assert.equal(db.data.engagementSurveys.length, 2);
   });
   test('發出後名單鎖定；整場可刪除且不留任何資料', async () => {
     const { db, ad, create, approve, launch, answer } = await setup(); await approve(); const s = await create(); const [code] = [...(await launch(s.id, people(6, '營運'))).values()]; await answer(code, 3, { O1: 'x' });

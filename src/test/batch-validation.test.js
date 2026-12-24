@@ -3,7 +3,7 @@ import { validateAndScore, columnReport } from '../survey/admin/batchValidation.
 import { getAssessment } from '../survey/data/assessments/index.js';
 import { buildPrePost } from '../survey/utils/prePost.js';
 
-// 起因：森永 360 專案，70 題的資料被傳進 90 題的 L9D，缺的題目變成 0 分、結果全錯。
+// 起因：客戶甲 360 專案，70 題的資料被傳進 90 題的 L9D，缺的題目變成 0 分、結果全錯。
 // 這些檢查要讓這種情況在匯入前就被擋下。
 
 const c70 = getAssessment('leadership-360-70');

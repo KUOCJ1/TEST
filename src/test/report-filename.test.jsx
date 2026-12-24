@@ -12,8 +12,8 @@ describe('reportFilename 命名規則', () => {
     expect(reportFilename({ kind: REPORT_KIND.personal, assessmentId: 'leadership-9d', subject: '王小明', date: NOW })).toBe('L9D_個人報告_王小明_20261105');
   });
   it('班級內：班級名稱放最前面，同一客戶的檔案排在一起', () => {
-    expect(reportFilename({ kind: REPORT_KIND.threeSixty, assessmentId: 'leadership-360-70', groupName: '森永高階教練 360', subject: '潘信諺', date: NOW }))
-      .toBe('森永高階教練-360_L8D_360報告_潘信諺_20261105');
+    expect(reportFilename({ kind: REPORT_KIND.threeSixty, assessmentId: 'leadership-360-70', groupName: '客戶甲高階教練 360', subject: '受評者乙', date: NOW }))
+      .toBe('客戶甲高階教練-360_L8D_360報告_受評者乙_20261105');
     expect(reportFilename({ kind: REPORT_KIND.group, assessmentId: 'leadership-9d', groupName: '測試班', date: NOW })).toBe('測試班_L9D_班級報告_20261105');
     expect(reportFilename({ kind: REPORT_KIND.batch, assessmentId: 'leadership-9d', groupName: '測試班', detail: '12人', date: NOW })).toBe('測試班_L9D_個人報告彙整_12人_20261105');
     expect(reportFilename({ kind: REPORT_KIND.groupDiagnosis, assessmentId: 'leadership-compass', groupName: 'A 班', detail: '課前', date: NOW })).toBe('A-班_LC_班級組織診斷_課前_20261105');

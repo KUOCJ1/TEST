@@ -1,4 +1,4 @@
-// 課後學習成效問卷（韋能《AI 深度整合工作坊》）。設計稿：docs/post-course-survey-design.md。
+// 課後學習成效問卷（客戶乙《AI 深度整合工作坊》）。設計稿：docs/post-course-survey-design.md。
 //
 // 這份問卷不走共用的李克特計分：結果由伺服器依清洗後的答案計算（server/src/lib/courseSurvey.js），
 // 前端只負責收集答案與顯示。構面沿用課前評測 ai-competency 的 id 與順序，才能在同一張圖比較。

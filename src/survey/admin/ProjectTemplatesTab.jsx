@@ -84,7 +84,7 @@ export default function ProjectTemplatesTab() {
       {form && (
         <div className="mb-5 space-y-3 rounded-xl border border-brass-200 bg-brass-50/50 p-4">
           <label className="block text-xs font-semibold text-slate-600">範本名稱
-            <input className="input mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="例如：森永高階教練 360" />
+            <input className="input mt-1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="例如：客戶甲高階教練 360" />
           </label>
           <label className="block text-xs font-semibold text-slate-600">客戶名稱（開班時預設帶入公司名稱）
             <input className="input mt-1" value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} />

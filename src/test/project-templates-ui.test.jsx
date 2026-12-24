@@ -11,7 +11,7 @@ const m = vi.hoisted(() => ({
 vi.mock('../survey/api/client', () => ({ api: m }));
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset()));
 
-const tpl = { id: 't1', name: '森永高階教練 360', clientName: '森永', assessmentId: 'leadership-360-70', extraAssessmentIds: [], exclusive: false, notes: '' };
+const tpl = { id: 't1', name: '客戶甲高階教練 360', clientName: '客戶甲', assessmentId: 'leadership-360-70', extraAssessmentIds: [], exclusive: false, notes: '' };
 const allOn = () => ['ai-competency', 'leadership-9d', 'disc', 'archetype', 'leadership-360-70'].map((id) => ({ id, name: id, enabled: true }));
 
 function renderPanel() {
@@ -34,16 +34,16 @@ describe('教練開班：專案範本', () => {
   it('選範本：評量鎖定成範本的評量、公司名稱預設帶入；建立時送出 templateId', async () => {
     m.assessments.mockResolvedValue(allOn());
     m.coachProjectTemplates.mockResolvedValue([tpl]);
-    m.createGroup.mockResolvedValue({ id: 'g1', name: '森永班', memberIds: [], assessmentId: 'leadership-360-70' });
+    m.createGroup.mockResolvedValue({ id: 'g1', name: '客戶甲班', memberIds: [], assessmentId: 'leadership-360-70' });
     renderPanel();
     const picker = await screen.findByLabelText('專案範本');
     fireEvent.change(picker, { target: { value: 't1' } });
     const assess = screen.getByLabelText('評量題庫');
     expect(assess).toBeDisabled();
     expect(assess).toHaveValue('leadership-360-70');
-    expect(screen.getByLabelText('公司名稱（選填）')).toHaveValue('森永');
+    expect(screen.getByLabelText('公司名稱（選填）')).toHaveValue('客戶甲');
     expect(screen.getByText(/評量已鎖定/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: '森永班' } });
+    fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: '客戶甲班' } });
     fireEvent.click(screen.getByRole('button', { name: '建立', exact: true }));
     await waitFor(() => expect(m.createGroup).toHaveBeenCalled());
     expect(m.createGroup.mock.calls[0][0]).toMatchObject({ templateId: 't1', assessmentId: 'leadership-360-70' });
@@ -66,7 +66,7 @@ describe('管理員維護專案範本', () => {
   it('列出範本；新增時評量選單只有可當主要評量的（沒有課後問卷）', async () => {
     m.adminProjectTemplates.mockResolvedValue([tpl]);
     renderTab();
-    expect(await screen.findByText('森永高階教練 360')).toBeInTheDocument();
+    expect(await screen.findByText('客戶甲高階教練 360')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /新增範本/ }));
     const options = [...screen.getByLabelText(/評量（固定）/).querySelectorAll('option')].map((o) => o.value);
     expect(options).toContain('leadership-360-70');
@@ -78,7 +78,7 @@ describe('管理員維護專案範本', () => {
     m.createProjectTemplate.mockResolvedValue({ ...tpl, id: 't2', extraAssessmentIds: ['ai-course-post'] });
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: /新增範本/ }));
-    fireEvent.change(screen.getByPlaceholderText(/例如：森永/), { target: { value: '新專案' } });
+    fireEvent.change(screen.getByPlaceholderText(/例如：客戶甲/), { target: { value: '新專案' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /附加「課後學習成效問卷」/ }));
     fireEvent.click(screen.getByRole('button', { name: '建立範本' }));
     await waitFor(() => expect(m.createProjectTemplate).toHaveBeenCalled());

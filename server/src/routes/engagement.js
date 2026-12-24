@@ -72,9 +72,10 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   });
 
   const coachOk = (id) => id == null || db.data.users.some((u) => u.id === id && ['coach', 'admin'].includes(u.role) && !u.disabled);
-  router.post('/', adminOnly, (req, res) => {
-    const b = req.body ?? {};
-    const prev = b.previousId ? surveys().find((s) => s.id === b.previousId) : null;
+  // 教練也能自己建立（2026-12-24 決策）：一律由本人負責，不能指派別人，複測只能接自己負責的場次。
+  router.post('/', (req, res) => {
+    const b = isAdmin(req) ? req.body ?? {} : { ...req.body, coachId: req.user.id };
+    const prev = b.previousId ? surveys().find((s) => s.id === b.previousId && (isAdmin(req) || s.coachId === req.user.id)) : null;
     const orgName = text(b.orgName, 60) ?? prev?.orgName; const title = text(b.title, 60);
     if (!orgName || !title) return bad(res, '請填組織名稱與場次名稱（各 60 字內）。');
     if (!isDate(b.startDate) || !isDate(b.endDate) || b.endDate < b.startDate) return bad(res, '請填正確的起訖日。');

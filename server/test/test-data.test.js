@@ -11,7 +11,7 @@ import { itemsOf } from '../src/lib/companyMaturity.js';
 // A5：測試資料隔離。只標記、不刪資料；預設排除在名單與統計之外。
 describe('判斷規則', () => {
   test('email：placeholder／example 網域、.invalid、含 e2e；真實信箱不算', () => {
-    for (const e of ['morinaga-01@placeholder.invalid', 'dummy01@example.com', 'x@example.org', 'a@foo.invalid', 'e2e-learner-1@x.co', 'admin@e2e.test']) assert.equal(looksLikeTestEmail(e), true, e);
+    for (const e of ['client-01@placeholder.invalid', 'dummy01@example.com', 'x@example.org', 'a@foo.invalid', 'e2e-learner-1@x.co', 'admin@e2e.test']) assert.equal(looksLikeTestEmail(e), true, e);
     for (const e of ['boss@company.com.tw', 'kuocj1@gmail.com', 'real@example.co', 'x@e2elabs-not.com'.replace('e2e', 'abc')]) assert.equal(looksLikeTestEmail(e), false, e);
   });
   test('名稱：[測試]／（測試）／含 E2E', () => {
@@ -25,7 +25,7 @@ describe('判斷規則', () => {
     assert.equal(testKeyOk(undefined, { TEST_DATA_KEY: 'abc' }), false);
   });
   test('重複帳號提示：同名且其中一個是 placeholder 網域；不是 placeholder 的同名不算', () => {
-    const users = [{ id: '1', name: '陳經理', email: 'morinaga-01@placeholder.invalid' }, { id: '2', name: '陳經理', email: 'chen@client.com' }, { id: '3', name: '李四', email: 'a@b.com' }, { id: '4', name: '李四', email: 'c@d.com' }];
+    const users = [{ id: '1', name: '陳經理', email: 'client-01@placeholder.invalid' }, { id: '2', name: '陳經理', email: 'chen@client.com' }, { id: '3', name: '李四', email: 'a@b.com' }, { id: '4', name: '李四', email: 'c@d.com' }];
     assert.deepEqual([...possibleDuplicates(users)].sort(), ['1', '2']);
   });
 });

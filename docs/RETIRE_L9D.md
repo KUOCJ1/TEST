@@ -48,7 +48,7 @@ CJ哥與掄元的約定是「**只要平台上不再提供**」。因此**階段
 - 文件：`docs/leadership-9d-spec.md`／`.pdf`、`docs/leadership-360-70-mapping.md`、`docs/internal/l9d-tech-deck.html`、手冊與規劃文件中的 L9D 段落。
 - 政策與條款文字、使用手冊（提到「經贏®」的地方）。
 - **測試**：約 43 個測試檔與 10 個 e2e 以 L9D 當範例資料，需要改用其他題庫（例如 AI 職能、DISC）重寫。
-- 核心 7 構面、跨評量比較（`CoreCompareSection`）、專案範本、森永專案的專屬班級流程。
+- 核心 7 構面、跨評量比較（`CoreCompareSection`）、專案範本、客戶甲專案的專屬班級流程。
 
 建議順序：先匯出／交接（階段 3），再移除程式碼，最後處理文件。
 

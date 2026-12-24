@@ -112,7 +112,7 @@ describe('範本', () => {
 
   test('backfillTemplateStages：只補沒有 stages 的、依名稱；已設定過的不覆蓋', () => {
     const data = { projectTemplates: [
-      { name: 'AI 職能工作坊' }, { name: '領導力羅盤專案' }, { name: 'DISC 團隊工作坊' }, { name: '森永特別專案' },
+      { name: 'AI 職能工作坊' }, { name: '領導力羅盤專案' }, { name: 'DISC 團隊工作坊' }, { name: '客戶甲特別專案' },
       { name: 'AI 職能', stages: [] }, { name: '領導力', stages: [{ name: '自訂', type: 'pre', startOffset: 0, endOffset: 1 }] },
     ] };
     assert.equal(backfillTemplateStages(data), 3);

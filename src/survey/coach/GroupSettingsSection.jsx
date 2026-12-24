@@ -81,7 +81,7 @@ function JoinSafeguards({ group, onGroupUpdated, showToast, guard }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="mb-1 block font-semibold text-slate-700">限定 Email 網域</span>
-          <input value={domains} onChange={(e) => setDomains(e.target.value)} className="input" placeholder="例如 weineng.com.tw（多個用逗號分隔）" />
+          <input value={domains} onChange={(e) => setDomains(e.target.value)} className="input" placeholder="例如 example.com.tw（多個用逗號分隔）" />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block font-semibold text-slate-700">人數上限</span>

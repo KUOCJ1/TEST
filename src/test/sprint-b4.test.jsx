@@ -8,7 +8,7 @@ import GroupListPanel from '../survey/coach/GroupListPanel.jsx';
 import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 
 // Sprint B4：沒權限的說明頁、新手引導判斷、會談失敗的錯誤提示、建班表單 label。（橫向捲動的漸層提示已在 D2 隨管理後台分頁改版移除。）
-const auth = vi.hoisted(() => ({ user: { name: '王學員', email: 'student@weineng.com.tw', role: 'user' }, logout: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { name: '王學員', email: 'student@example.com.tw', role: 'user' }, logout: vi.fn() }));
 vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => ({ user: auth.user, logout: auth.logout }) }));
 const m = vi.hoisted(() => ({ replyReflection: vi.fn(), deleteSession: vi.fn(), groupSessions: vi.fn(), createSession: vi.fn() }));
 vi.mock('../survey/api/client', () => ({ api: m }));
@@ -18,7 +18,7 @@ describe('B4-1 沒有權限的說明頁', () => {
   it('說明需要什麼權限、目前登入的是誰，並提供「切換帳號」', () => {
     render(<MemoryRouter><NeedRoleNotice area="coach" /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: /需要教練（或管理員）權限/ })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('王學員（student@weineng.com.tw）');
+    expect(screen.getByRole('status')).toHaveTextContent('王學員（student@example.com.tw）');
     fireEvent.click(screen.getByRole('button', { name: '切換帳號' }));
     expect(auth.logout).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: '回到我的首頁' })).toHaveAttribute('href', '/home');
@@ -52,7 +52,7 @@ describe('B4-3 會談回覆與刪除失敗要有錯誤提示', () => {
     participants: [{ userId: 'u1', name: '王小明', status: 'submitted', reflection: { gain: '有收穫', action: '試試看', support: '', coachReply: null } }],
     feedback: { count: 0, average: null },
   };
-  const group = { id: 'g1', name: '韋能班' };
+  const group = { id: 'g1', name: '客戶乙班' };
   function renderSection(showToast, confirm = vi.fn().mockResolvedValue(true)) {
     m.groupSessions.mockResolvedValue([session]);
     render(<ConfirmProvider><CoachingSessionsSection group={group} members={[{ id: 'u1', name: '王小明' }]} showToast={showToast} /></ConfirmProvider>);

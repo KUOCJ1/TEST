@@ -280,16 +280,16 @@ describe('掃碼報到的保護：限定 Email 網域、人數上限、排除不
     const { agents, app, db, group } = await setup();
     // 注意：PUT 會用新物件取代陣列裡的班級，所以報到代碼要在第一次 PUT 之前設定。
     group.joinCode = 'QRCODE12';
-    const put = await agents.coach.put(`/api/coach/groups/${group.id}`).send({ joinEmailDomains: '@Weineng.com.tw, bad domain, weineng.com.tw' });
-    assert.deepEqual(put.body.group.joinEmailDomains, ['weineng.com.tw']);
+    const put = await agents.coach.put(`/api/coach/groups/${group.id}`).send({ joinEmailDomains: '@Example.com.tw, bad domain, example.com.tw' });
+    assert.deepEqual(put.body.group.joinEmailDomains, ['example.com.tw']);
     const info = await request(app).get('/api/public/join/QRCODE12');
-    assert.deepEqual(info.body.emailDomains, ['weineng.com.tw']);
+    assert.deepEqual(info.body.emailDomains, ['example.com.tw']);
     const bad = await reg(app, { name: '外人', email: 'x@gmail.com', joinCode: 'QRCODE12' });
     assert.equal(bad.status, 403);
     assert.equal(bad.body.code, 'JOIN_EMAIL_NOT_ALLOWED');
-    assert.match(bad.body.error, /@weineng\.com\.tw/);
+    assert.match(bad.body.error, /@example\.com\.tw/);
     assert.equal(db.data.users.some((u) => u.email === 'x@gmail.com'), false, '沒有建立帳號');
-    const good = await reg(app, { name: '員工', email: 'a@weineng.com.tw', joinCode: 'QRCODE12' });
+    const good = await reg(app, { name: '員工', email: 'a@example.com.tw', joinCode: 'QRCODE12' });
     assert.equal(good.status, 201);
     assert.ok(good.body.joinedGroup);
   });

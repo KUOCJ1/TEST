@@ -26,7 +26,7 @@ function CreateForm({ surveys, coaches, onCancel }) {
       <label className={label}>場次名稱<input className="input mt-1" required maxLength={60} placeholder="例如：2027 上半年" value={f.title} onChange={set('title')} /></label>
       <label className={label}>開始日<input type="date" className="input mt-1" required value={f.startDate} onChange={set('startDate')} /></label>
       <label className={label}>截止日<input type="date" className="input mt-1" required value={f.endDate} onChange={set('endDate')} /></label>
-      <label className={label}>指派教練（選填）<select className="input mt-1" value={f.coachId} onChange={set('coachId')}><option value="">不指派，由管理員處理</option>{coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      {coaches && <label className={label}>指派教練（選填）<select className="input mt-1" value={f.coachId} onChange={set('coachId')}><option value="">不指派，由管理員處理</option>{coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2">{error}</p>}
       <div className="flex gap-3 sm:col-span-2"><button type="submit" className="btn-primary" disabled={busy}>{busy ? '建立中…' : '建立'}</button><button type="button" className="btn-ghost" onClick={onCancel}>取消</button></div>
     </form>);
@@ -58,10 +58,10 @@ export default function EngagementPage() {
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="text-2xl font-bold text-slate-900">敬業度調查</h2><p className="mt-1 text-sm text-slate-600">員工匿名填答，依單位與層級看合計。少於 5 人一律不顯示。</p></div>
-        {data.isAdmin && !creating && <button type="button" className="btn-primary" onClick={() => setCreating(true)}>建立調查</button>}
+        {!creating && <button type="button" className="btn-primary" onClick={() => setCreating(true)}>建立調查</button>}
       </header>
       {creating && <CreateForm surveys={data.surveys} coaches={data.coaches} onCancel={() => setCreating(false)} />}
-      {data.surveys.length === 0 ? <div className="card text-sm text-slate-600">{data.isAdmin ? '還沒有調查。先看過並核可題庫，再建立第一場。' : '目前沒有指派給您的調查。'}</div> : (
+      {data.surveys.length === 0 ? <div className="card text-sm text-slate-600">{data.bank.approved ? '還沒有調查，請按「建立調查」。' : `還沒有調查。可以先建立場次與名單，${data.isAdmin ? '您' : '管理員'}核可題庫後才能發出。`}</div> : (
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="調查場次">{data.surveys.map((s) => (
           <li key={s.id}><Link to={`/engagement/${s.id}`} className="card flex h-full items-center justify-between gap-3"><span className="min-w-0"><span className="block text-sm text-slate-600">{s.orgName}</span><span className="block font-semibold text-slate-900">{s.title}</span><span className="mt-1 block text-sm text-slate-600">{STATUS[s.status]}．{s.startDate} 至 {s.endDate}</span>{s.coachName && <span className="block text-sm text-slate-600">教練：{s.coachName}</span>}{s.previousTitle && <span className="block text-sm text-slate-600">複測，對照「{s.previousTitle}」</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul>)}
       <BankCard bank={data.bank} isAdmin={data.isAdmin} onApproved={(bank) => setData((d) => ({ ...d, bank }))} />

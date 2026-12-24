@@ -8,7 +8,7 @@ const toast = vi.fn();
 vi.mock('../survey/components/useToast', () => ({ useToast: () => toast }));
 vi.mock('../survey/api/client', () => ({ api: { coachWorkbench: vi.fn(), sendGroupReminders: vi.fn(), remindGroupRaters: vi.fn(), remindGroupGoals: vi.fn() } }));
 
-const g = (o) => ({ id: 'g1', name: '森永班', companyName: '森永', phase: 'in_progress', memberCount: 12, notDone: 3, ratersLow: 2, uncommented: 4, warnings: 1, noGoal: 5, ...o });
+const g = (o) => ({ id: 'g1', name: '客戶甲班', companyName: '客戶甲', phase: 'in_progress', memberCount: 12, notDone: 3, ratersLow: 2, uncommented: 4, warnings: 1, noGoal: 5, ...o });
 
 describe('教練工作台', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -22,19 +22,19 @@ describe('教練工作台', () => {
     api.sendGroupReminders.mockResolvedValue({ sent: 3 });
     const open = vi.fn();
     render(<CoachWorkbench onOpenGroup={open} />);
-    await screen.findByRole('button', { name: '進入 森永班' });
+    await screen.findByRole('button', { name: '進入 客戶甲班' });
     expect(screen.getByText(/還沒作答/).textContent).toContain('3');
     expect(screen.getByText(/他評不足的受評者/).textContent).toContain('2');
     fireEvent.click(screen.getByRole('button', { name: '催交' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('已寄出 3 封催交信'));
-    fireEvent.click(screen.getByRole('button', { name: '進入 森永班' }));
+    fireEvent.click(screen.getByRole('button', { name: '進入 客戶甲班' }));
     expect(open).toHaveBeenCalledWith('g1');
   });
 
   it('沒有 SMTP 時一鍵動作停用；不在施測期間不能催交；全班沒待辦顯示「沒有待辦」', async () => {
     api.coachWorkbench.mockResolvedValue({ groups: [g({ phase: 'closed' })], mailConfigured: false });
     const { unmount } = render(<CoachWorkbench onOpenGroup={() => {}} />);
-    await screen.findByRole('button', { name: '進入 森永班' });
+    await screen.findByRole('button', { name: '進入 客戶甲班' });
     expect(screen.getByRole('button', { name: '催交' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '提醒評分者' })).toBeDisabled();
     unmount();

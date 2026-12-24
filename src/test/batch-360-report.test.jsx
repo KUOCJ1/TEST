@@ -19,7 +19,7 @@ describe('360° 批次報告', () => {
       if (id === 'b') return [sub('self', 'b', 4)];
       return [];
     });
-    render(<BatchThreeSixtyReport ratees={[{ id: 'a', name: '受評者甲' }, { id: 'b', name: '受評者乙' }, { id: 'c', name: '受評者丙' }]} assessmentId="leadership-360-70" groupName="森永班" onClose={() => {}} />);
+    render(<BatchThreeSixtyReport ratees={[{ id: 'a', name: '受評者甲' }, { id: 'b', name: '受評者乙' }, { id: 'c', name: '受評者丙' }]} assessmentId="leadership-360-70" groupName="客戶甲班" onClose={() => {}} />);
     await waitFor(() => expect(screen.getByText(/共 2 份/)).toBeInTheDocument(), { timeout: 5000 });
     const text = portal.textContent;
     expect(text).toContain('受評者甲');

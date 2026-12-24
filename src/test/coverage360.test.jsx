@@ -7,7 +7,7 @@ import { api } from '../survey/api/client';
 vi.mock('../survey/api/client', () => ({ api: { remindGroupRaters: vi.fn(), logReportExport: vi.fn().mockResolvedValue({ ok: true }), rateeSubmissions: vi.fn().mockResolvedValue([]) } }));
 
 const row = (name, byType, count) => ({ userId: name, name, others: byType ? { count: count ?? Object.values(byType).reduce((a, b) => a + b, 0), byType } : null });
-const group = { id: 'g1', name: '森永班', assessmentId: 'leadership-360-70' };
+const group = { id: 'g1', name: '客戶甲班', assessmentId: 'leadership-360-70' };
 
 describe('360° 他評收齊清單', () => {
   beforeEach(() => vi.clearAllMocks());

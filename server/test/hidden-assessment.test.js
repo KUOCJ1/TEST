@@ -18,7 +18,7 @@ async function setup() {
   const member = mk('成員', 'm@b.co'); const outsider = mk('外人', 'o@b.co');
   const coach = mk('教練', 'c@b.co', 'coach'); const admin = mk('管理員', 'a@b.co', 'admin');
   db.data.users.push(member, outsider, coach, admin);
-  db.data.groups.push({ id: 'g1', name: '森永高階教練 360', assessmentId: ID, coachId: coach.id, memberIds: [member.id], startDate: new Date(Date.now() - 864e5).toISOString(), endDate: null });
+  db.data.groups.push({ id: 'g1', name: '客戶甲高階教練 360', assessmentId: ID, coachId: coach.id, memberIds: [member.id], startDate: new Date(Date.now() - 864e5).toISOString(), endDate: null });
   const app = createApp({ db, jwtSecret: 'test-secret-please-change' });
   const ids = async (u) => {
     const ag = request.agent(app);

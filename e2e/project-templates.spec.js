@@ -22,7 +22,7 @@ test('教練開班選專案範本：評量鎖定、不能另選或事後更改',
   await ok(await coach.post('/api/auth/login', { data: { email: coachEmail, password: 'abcdef12' } }), 'coach login');
 
   const { template } = await ok(await admin.post('/api/admin/project-templates', {
-    data: { name: `森永範本 ${sfx}`, clientName: '森永', assessmentId: 'leadership-360-70', exclusive: false, extraAssessmentIds: [] },
+    data: { name: `客戶甲範本 ${sfx}`, clientName: '客戶甲', assessmentId: 'leadership-360-70', exclusive: false, extraAssessmentIds: [] },
   }), 'template');
 
   const context = await browser.newContext({ storageState: await coach.storageState() });
@@ -34,7 +34,7 @@ test('教練開班選專案範本：評量鎖定、不能另選或事後更改',
   await page.getByLabel('專案範本').selectOption(template.id);
   await expect(page.getByLabel('評量題庫')).toBeDisabled();
   await expect(page.getByLabel('評量題庫')).toHaveValue('leadership-360-70');
-  await expect(page.getByLabel('公司名稱（選填）')).toHaveValue('森永');
+  await expect(page.getByLabel('公司名稱（選填）')).toHaveValue('客戶甲');
   await page.getByLabel('班別名稱（必填）').fill(`範本班 ${sfx}`);
   await page.getByRole('button', { name: '建立', exact: true }).click();
   await expect(page.getByRole('heading', { name: `範本班 ${sfx}` })).toBeVisible({ timeout: 15000 });
