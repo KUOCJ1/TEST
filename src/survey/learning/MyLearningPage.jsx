@@ -7,6 +7,9 @@ import GoalItem from '../components/GoalItem';
 import GoalReminders from '../components/GoalReminders';
 import PracticePanel from '../components/PracticePanel';
 import ReflectionsPanel from '../components/ReflectionsPanel';
+import CoachMaterials from '../components/CoachMaterials';
+import LearningScope from './LearningScope';
+import { useLearning } from './learningContext';
 
 /**
  * 「我的學習」：把目前散落在各評量報告頁的「發展目標」與「延伸閱讀學習清單」
@@ -15,6 +18,11 @@ import ReflectionsPanel from '../components/ReflectionsPanel';
  * ResultPanel／LearningResources 進行，這裡是總覽 + 管理（標記已讀、移除）。
  */
 export default function MyLearningPage() {
+  return <LearningScope><MyLearning /></LearningScope>;
+}
+
+function MyLearning() {
+  const learning = useLearning();
   const [goals, setGoals] = useState(null);
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
@@ -43,7 +51,10 @@ export default function MyLearningPage() {
   if (error) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-center text-red-500">{error}</p>;
   }
-  if (goals === null || items === null) return <LoadingState />;
+  if (goals === null || items === null || !learning) return <LoadingState />;
+  // 班級關閉某項＝不再推薦：沒有紀錄就不顯示那一區；已有的目標與清單照常看得到。
+  const showGoals = learning.options.goals || goals.length > 0;
+  const showReading = learning.options.reading || items.length > 0;
 
   const inProgress = goals.filter((g) => !g.achievedAt);
   const achieved = goals.filter((g) => g.achievedAt);
@@ -64,13 +75,13 @@ export default function MyLearningPage() {
 
       <ReflectionsPanel />
 
-      <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
+      {showGoals && <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
         <h3 className="mb-4 flex items-center gap-1.5 text-base font-bold text-slate-700">
           <Target className="h-4 w-4 text-brass-500" /> 進行中目標（{inProgress.length}）
         </h3>
         {inProgress.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-            還沒有進行中的目標。完成一次評測後，到「我的分析」的「我的發展目標」訂一個吧。
+            {learning.options.goals ? '還沒有進行中的目標。完成一次評測後，到「我的分析」的「先選一件事開始」訂一個吧。' : '目前沒有進行中的目標。'}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -89,9 +100,9 @@ export default function MyLearningPage() {
             </ul>
           </details>
         )}
-      </section>
+      </section>}
 
-      <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
+      {showReading && <section className="mb-6 rounded-2xl bg-white px-5 py-6 shadow-lg shadow-slate-200/60 sm:px-7">
         <h3 className="mb-4 flex items-center gap-1.5 text-base font-bold text-slate-700">
           <BookOpen className="h-4 w-4 text-brass-500" /> 學習清單（未讀 {unread.length}）
         </h3>
@@ -138,7 +149,9 @@ export default function MyLearningPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
+
+      <CoachMaterials />
 
       {/* 四週微練習：進行中目標與學習清單之後（試用帳號只有一行「加入班級後開放」，不占第一屏）。 */}
       <PracticePanel />

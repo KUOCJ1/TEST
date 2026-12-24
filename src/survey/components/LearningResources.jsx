@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, ExternalLink, BookmarkPlus, BookmarkCheck } from 'lucide-react';
 import { api } from '../api/client';
 import AddToGoalButton from './AddToGoalButton';
+import { useLearning } from '../learning/learningContext';
 
 /**
  * 依構面從第二大腦（brain.rong-rise.com，CJ 哥「榕耀」顧問公司自建的知識庫）
@@ -17,7 +18,13 @@ import AddToGoalButton from './AddToGoalButton';
  * @param {string} assessmentId
  * @param {Array<{id:string, subtitle?:string}>} dimensions 最多同時查詢幾個構面
  */
-export default function LearningResources({ assessmentId, dimensions = [] }) {
+export default function LearningResources(props) {
+  const learning = useLearning();
+  if (!learning?.options.reading) return null; // 設定還沒載入，或這個班沒開放：不顯示，也不查第二大腦
+  return <LearningResourcesInner {...props} submissionId={learning.submissionId} goalsOn={learning.options.goals} />;
+}
+
+function LearningResourcesInner({ assessmentId, dimensions = [], submissionId, goalsOn }) {
   const [byDimension, setByDimension] = useState(null); // null = 載入中／尚未查詢
   const [savedUrls, setSavedUrls] = useState(new Set());
   const [goals, setGoals] = useState([]);
@@ -28,11 +35,11 @@ export default function LearningResources({ assessmentId, dimensions = [] }) {
     if (!assessmentId || !dimensionIds) return undefined;
     let active = true;
     Promise.resolve()
-      .then(() => api.learningResources(assessmentId, dimensionIds.split(',')))
+      .then(() => api.learningResources(assessmentId, dimensionIds.split(','), submissionId))
       .then((list) => { if (active) setByDimension(Array.isArray(list) ? list : []); })
       .catch(() => { if (active) setByDimension([]); }); // 非必要附加功能，任何失敗都不能讓報告頁面壞掉。
     return () => { active = false; };
-  }, [assessmentId, dimensionIds]);
+  }, [assessmentId, dimensionIds, submissionId]);
 
   // 「加入清單」「加入目標」都是非必要的附加動作，載入失敗就當作「還沒加過」
   // 「還沒有目標」，不影響文章本身的顯示與點擊閱讀。
@@ -86,7 +93,7 @@ export default function LearningResources({ assessmentId, dimensions = [] }) {
       </p>
       <p className="mb-4 text-xs leading-relaxed text-slate-500">
         依這次評測顯示的重點構面，從榕耀管理顧問「第二大腦」知識庫精選延伸閱讀，把診斷結果轉化為具體的學習方向。
-        點文章標題可在新分頁開啟全文；也可以把文章加入「我的學習清單」慢慢讀，或直接變成某個發展目標的行動項目。
+        點文章標題可在新分頁開啟全文；也可以把文章加入「我的學習清單」慢慢讀{goalsOn ? '，或直接變成某個發展目標的行動項目' : ''}。
       </p>
       <div className="space-y-4">
         {sections.map(({ dimensionId, dimension, articles }) => (
@@ -128,13 +135,13 @@ export default function LearningResources({ assessmentId, dimensions = [] }) {
                         {saved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
                         {saved ? '已加入清單' : '加入清單'}
                       </button>
-                      <AddToGoalButton
+                      {goalsOn && <AddToGoalButton
                         assessmentId={assessmentId}
                         dimension={dimension}
                         article={a}
                         goals={goals}
                         onGoalsChange={setGoals}
-                      />
+                      />}
                     </div>
                   </li>
                 );

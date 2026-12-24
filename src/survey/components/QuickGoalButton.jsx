@@ -3,6 +3,7 @@ import { Target, Check } from 'lucide-react';
 import { api } from '../api/client';
 import { TrialLockedButton } from '../trial/TrialLock';
 import { useIsTrial } from '../trial/useIsTrial';
+import { useLearning } from '../learning/learningContext';
 
 /**
  * 「訂成目標」：把看到的需求（教練的精進建議、360° 落差…）一步接成發展目標，不必重打一遍。
@@ -73,6 +74,8 @@ function QuickGoalButtonInner({ assessmentId, dimension = null, text, actions = 
 // 試用帳號：按鈕顯示成停用並說明原因（見 trial/TrialLock.jsx）。
 export default function QuickGoalButton(props) {
   const trial = useIsTrial();
+  const learning = useLearning();
+  if (!learning?.options.goals) return null; // 這個班沒開放「發展目標」
   if (trial) return <TrialLockedButton label={props.label ?? '訂成目標'} />;
   return <QuickGoalButtonInner {...props} />;
 }

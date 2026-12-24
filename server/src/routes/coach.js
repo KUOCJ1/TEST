@@ -29,6 +29,7 @@ import { generateStages, hasCustomStages, sanitizeStages, stagesOf, stageState, 
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, buildTimeline, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary, stageReminderCounts } from '../lib/reminders.js';
+import { learningOptionsOf, sanitizeLearningOptions, sanitizeMaterials } from '../lib/learningOptions.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
 import { isArchived, archivedConflict, archiveGroup, closeSummary, ARCHIVE_REASON_CLOSED } from '../lib/groupArchive.js';
@@ -423,7 +424,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (groups[idx].coachId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: '無權限' });
     }
-    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, autoRemind, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds, stages } = req.body ?? {};
+    const { name, companyName, assessmentId, memberIds, groupComment, groupTips, focusDimensionIds, targetHeadcount, dimensionNotes, startDate, endDate, exclusive, autoRemind, inviteSubject, inviteBody, maxMembers, joinEmailDomains, extraAssessmentIds, stages, learningOptions, materials } = req.body ?? {};
     if ((name !== undefined && typeof name !== 'string') || (companyName !== undefined && typeof companyName !== 'string')) {
       return res.status(400).json({ error: '名稱格式不正確' });
     }
@@ -436,6 +437,11 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (assessmentId !== undefined && assessmentId !== groups[idx].assessmentId && !isEnabledAssessment(assessmentId)) {
       return res.status(403).json({ code: 'ASSESSMENT_DISABLED', error: '這份評量目前未開放，請先請管理者啟用' });
     }
+    // 學習發展方式與自備教材（S1，見 lib/learningOptions.js）：先驗證，不合格就整筆不存。
+    const nextLearning = learningOptions !== undefined ? sanitizeLearningOptions(learningOptions, groups[idx]) : undefined;
+    if (nextLearning === null) return res.status(400).json({ error: '學習發展方式格式不正確' });
+    const nextMaterials = materials !== undefined ? sanitizeMaterials(materials) : undefined;
+    if (nextMaterials?.error) return res.status(400).json({ code: 'INVALID_MATERIALS', error: nextMaterials.error });
     let invitedIds = [];
     let nextMemberIds;
     if (memberIds !== undefined) {
@@ -486,10 +492,13 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ...(startDate !== undefined && isISODate(startDate) && { startDate: startDate ?? null }),
       ...(endDate !== undefined && isISODate(endDate) && { endDate: endDate ?? null }),
       ...(nextStages !== undefined && { stages: nextStages }),
+      ...(nextLearning && { learningOptions: nextLearning }),
+      ...(nextMaterials && { materials: nextMaterials.materials }),
       updatedAt: new Date().toISOString(),
     };
     if (nextStages?.length) syncDatesFromStages(groups[idx]);
     if (nextStages !== undefined) auditLog(req, 'set_group_stages', { groupId: groups[idx].id, groupName: groups[idx].name, count: nextStages.length });
+    if (nextLearning || nextMaterials) auditLog(req, 'set_group_learning', { groupId: groups[idx].id, groupName: groups[idx].name, options: groups[idx].learningOptions, materials: (groups[idx].materials ?? []).length });
     if (autoRemind !== undefined) auditLog(req, 'set_group_auto_remind', { groupId: groups[idx].id, groupName: groups[idx].name, autoRemind: groups[idx].autoRemind });
     if (extraAssessmentIds !== undefined) auditLog(req, 'set_group_extra_assessments', { groupId: groups[idx].id, groupName: groups[idx].name, extraAssessmentIds: groups[idx].extraAssessmentIds });
     db.persist();
@@ -709,6 +718,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (!isMailConfigured()) {
       return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請聯絡管理員設定 SMTP。' });
     }
+    if (!learningOptionsOf(group).goals) return res.status(409).json({ code: 'GOALS_OFF', error: '這個班沒有開放「發展目標」，不寄這項提醒。' });
     const summary = goalSummaryForGroup(db, group);
     if (summary.hidden) {
       return res.status(409).json({ code: 'TOO_FEW', error: `班級成員少於 ${GOAL_MIN_N} 位，不開放這項提醒（避免等於點名個人）。` });

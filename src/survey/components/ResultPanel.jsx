@@ -6,6 +6,7 @@ import FirstActionCard from './FirstActionCard';
 import OneMinuteSummary from './OneMinuteSummary';
 import PracticePanel from './PracticePanel';
 import LearningResources from './LearningResources';
+import CoachMaterials from './CoachMaterials';
 import { getAssessment } from '../data/assessments/index.js';
 import { buildSuggestions } from '../utils/suggestions';
 import { GUIDES, guidePathFor } from '../data/assessment-guides.js';
@@ -281,6 +282,7 @@ const ResultPanel = forwardRef(function ResultPanel(
 
         {/* 放在整份報告最後——所有章節（雷達圖、強弱項、敘事報告）都看完後，
             最後給一個「接下來可以怎麼學」的收尾，而不是夾在中間打斷報告本身。 */}
+        <CoachMaterials assessmentId={result.assessmentId} dimensions={learningDimensions} />
         <LearningResources assessmentId={result.assessmentId} dimensions={learningDimensions} />
 
         {!readOnly && (

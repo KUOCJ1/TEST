@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { asyncHandler } from '../lib/helpers.js';
 import { getTopicKeyword } from '../lib/learningResourceTopics.js';
 import { toPlainExcerpt } from '../lib/plainText.js';
+import { learningForUser } from '../lib/learningOptions.js';
 
 // 可用環境變數覆寫，主要供本機測試指向假的第二大腦服務；正式站不設定時預設
 // 打真正的 brain.rong-rise.com。
@@ -79,6 +80,15 @@ function normalizeDimensionIds(raw) {
 export function createLearningResourcesRouter({ db, requireAuth }) {
   const router = Router();
 
+  // 這筆結果適用的學習發展方式（依結果所屬班級的設定；見 lib/learningOptions.js）。
+  const scopeOf = (req) => ({
+    assessmentId: typeof req.query.assessmentId === 'string' ? req.query.assessmentId : null,
+    submissionId: typeof req.query.submissionId === 'string' && req.query.submissionId ? req.query.submissionId : null,
+  });
+  router.get('/learning-options', requireAuth, (req, res) => {
+    res.json(learningForUser(db, req.user.id, scopeOf(req)));
+  });
+
   // 支援帶多個 dimensionId（?dimensionId=a&dimensionId=b&...），一次評測結果
   // 常常不只一個值得延伸的構面（如「優先強化」的最多 3 個構面，或 PROFILE_MODE
   // 的主／次要風格），一次查完、伺服器端平行呼叫第二大腦，不必前端發多次請求。
@@ -88,6 +98,9 @@ export function createLearningResourcesRouter({ db, requireAuth }) {
     if (typeof assessmentId !== 'string' || dimensionIds.length === 0) {
       return res.status(400).json({ code: 'VALIDATION_ERROR', error: '缺少 assessmentId 或 dimensionId' });
     }
+
+    // 班級沒勾「延伸閱讀」：不呼叫第二大腦。
+    if (!learningForUser(db, req.user.id, scopeOf(req)).options.reading) return res.json({ byDimension: [] });
 
     const byDimension = await Promise.all(dimensionIds.map(async (dimensionId) => {
       const keyword = getTopicKeyword(assessmentId, dimensionId);

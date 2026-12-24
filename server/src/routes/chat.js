@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { asyncHandler } from '../lib/helpers.js';
+import { createAiQuota } from '../lib/aiQuota.js';
 import { classifyUpstream, studentResponse, safeUpstreamError, recordAiSuccess, recordAiFailure } from '../lib/aiStatus.js';
 
 // ── AI 聊天代理（串流至 OpenRouter）──────────────────────────
@@ -44,7 +45,7 @@ function buildChatSystemPrompt(user, context) {
 }
 
 /** @param {{requireAuth}} deps */
-export function createChatRouter({ requireAuth, db = null }) {
+export function createChatRouter({ requireAuth, db = null, takeQuota = createAiQuota() }) {
   const router = Router();
 
   // Rate limit for AI chat — 20 messages per minute per IP.
@@ -57,22 +58,6 @@ export function createChatRouter({ requireAuth, db = null }) {
     legacyHeaders: false,
     message: { code: 'RATE_LIMIT', error: '請求過於頻繁，請稍後再試。' },
   });
-
-  // 每位使用者每日額度：註冊免審，只靠「每 IP 每分鐘」擋不住用大量帳號燒 AI 額度。
-  // 記憶體內計數（重啟歸零，單機足夠）；管理員額度較高。可用 CHAT_DAILY_LIMIT 調整。
-  const dailyLimit = Number(process.env.CHAT_DAILY_LIMIT) || 100;
-  const daily = new Map();
-  const today = () => new Date().toISOString().slice(0, 10);
-  function takeQuota(user) {
-    const day = today();
-    const e = daily.get(user.id);
-    const used = e && e.day === day ? e.count : 0;
-    const limit = user.role === 'admin' ? dailyLimit * 5 : dailyLimit;
-    if (used >= limit) return false;
-    daily.set(user.id, { day, count: used + 1 });
-    if (daily.size > 5000) for (const [k, v] of daily) if (v.day !== day) daily.delete(k);
-    return true;
-  }
 
   router.post('/chat', requireAuth, chatLimiter, asyncHandler(async (req, res) => {
     // 學員可在個人設定關掉 AI 小幫手；關閉後伺服器也拒絕，避免只靠前端隱藏。

@@ -3,6 +3,7 @@
 import { normalizeSubmission, getGroupPhase } from './helpers.js';
 import { groupWarnings } from './groupConsistency.js';
 import { goalSummaryForGroup } from './goalActivity.js';
+import { learningOptionsOf } from './learningOptions.js';
 import { isStrictPrivacy } from './compassPrivacy.js';
 import { COURSE_SURVEY_ID } from './courseSurvey.js';
 import { pendingReflectionsForGroup } from './coaching.js';
@@ -59,7 +60,7 @@ export function workbenchForGroup(db, group, coachId) {
     ratersLow,
     uncommented,
     warnings: groupWarnings(db.data, group).length,
-    noGoal: goals.hidden ? null : goals.noGoal,
+    noGoal: goals.hidden || !learningOptionsOf(group).goals ? null : goals.noGoal,
     // 會後反思還沒繳的份數（Sprint 40；這是教練自己建立的會談，份數就夠，名單在會談頁）
     reflectionsPending: pendingReflectionsForGroup(db, group.id),
   };

@@ -12,13 +12,14 @@ import MemberInvitesPanel from './MemberInvitesPanel';
 import RosterWorkflow from './RosterWorkflow';
 import { CourseSurveyToggle } from './CourseSurveyPanel';
 import AutoRemindToggle from './AutoRemindToggle';
+import LearningOptionsCard from './LearningOptionsCard';
 import { noGuard } from '../hooks/useUnsavedGuard';
 import { headcountOf } from '../utils/headcount';
 
 // 「成員與設定」分頁（Sprint B2 重組）：原本一頁 11 個區塊（約 4,200px），改成三個子分頁——
 //   報到與名單：報到 QR Code、報到限制、客戶名單（比對、邀請、排除）、目前成員、搜尋加入、學員邀請
 //   施測與提醒：施測時間軸、自動提醒、課後問卷
-//   評量設定：專屬班級、目標人數、重點構面、360° 評分者安排
+//   評量設定：專屬班級、目標人數、重點構面、學習發展方式、360° 評分者安排
 // 儲存方式統一：開關類（專屬班級、自動提醒、課後問卷…）按一下就存並跳 toast；表單類有「尚未儲存」狀態，
 // 切子分頁、切分頁、切班級、關掉頁面前都會先確認（見 hooks/useUnsavedGuard.js），不再默默丟掉改動。
 
@@ -448,6 +449,8 @@ export default function GroupSettingsSection({
       {tab === 'assessment' && (
         <>
           <AssessmentSettings group={group} memberInvites={memberInvites} invites={invites} onGroupUpdated={onGroupUpdated} showToast={showToast} guard={guard} />
+
+          <LearningOptionsCard group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} guard={guard} />
 
           {/* 嚴格隱私題庫（領導力羅盤）：他評必須先有邀請；教練可替班上的人安排評分者。 */}
           {getAssessment(group.assessmentId)?.STRICT_RATER_PRIVACY && (

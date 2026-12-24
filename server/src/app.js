@@ -23,6 +23,9 @@ import { syncRetiredAssessments } from './lib/retired.js';
 import { backfillTemplateStages } from './lib/projectTemplates.js';
 import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
+import { createCoachPrepRouter } from './routes/coachPrep.js';
+import { createAiQuota } from './lib/aiQuota.js';
+import { publicFeatures } from './lib/features.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
 import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
@@ -137,7 +140,10 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createPulse360Router({ db, requireAuth }));
   app.use('/api', createMeRouter({ db, requireAuth }));
   app.use('/api', createLineRouter({ db, requireAuth }));
-  app.use('/api', createChatRouter({ requireAuth, db }));
+  const takeQuota = createAiQuota(); // 小幫手與備課助手共用每日額度
+  app.use('/api', createChatRouter({ requireAuth, db, takeQuota }));
+  app.use('/api', createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota }));
+  app.get('/api/features', requireAuth, (_req, res) => res.json({ features: publicFeatures() }));
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
   app.use('/api', createReadingListRouter({ db, requireAuth }));
   // admin/coach 各自的 router 用 router.use() 統一掛驗證中介層，故須掛在專屬前綴下，

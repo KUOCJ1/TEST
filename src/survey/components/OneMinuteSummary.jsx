@@ -1,8 +1,10 @@
 import { Timer } from 'lucide-react';
 import { buildOneMinute } from '../utils/oneMinute.js';
+import { useLearning } from '../learning/learningContext';
 
 // 結果頁「一分鐘看懂」：三句話＋一個往下的提示。詳細的圖表與敘事都還在下面，這裡只做收斂。
 export default function OneMinuteSummary({ result, config, nextHint = true }) {
+  const goalsOn = useLearning()?.options.goals;
   const s = buildOneMinute(result, config);
   if (!s) return null;
   return (
@@ -16,7 +18,7 @@ export default function OneMinuteSummary({ result, config, nextHint = true }) {
           </div>
         ))}
       </dl>
-      {nextHint && s.focus && <p className="mt-3 text-sm text-slate-500">想看細節？下面有雷達圖、強弱項與完整敘事；或直接從下面「選一件事」開始。</p>}
+      {nextHint && s.focus && <p className="mt-3 text-sm text-slate-500">想看細節？下面有雷達圖、強弱項與完整敘事{goalsOn ? '；或直接從下面「選一件事」開始' : ''}。</p>}
     </section>
   );
 }

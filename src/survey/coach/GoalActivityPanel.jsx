@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Footprints } from 'lucide-react';
 import { api } from '../api/client';
+import { learningFromGroup } from '../learning/learningContext';
 
 /**
  * 班級行動概況（Sprint 26）：已設定目標／近 14 天有回報／還沒設定的人數。只有人數，看不到是哪幾位；
@@ -8,7 +9,7 @@ import { api } from '../api/client';
  */
 export default function GoalActivityPanel({ group, summary, mailConfigured, showToast }) {
   const [busy, setBusy] = useState(false);
-  if (!summary) return null;
+  if (!summary || !learningFromGroup(group).options.goals) return null; // 這個班沒開放「發展目標」
   if (summary.hidden) {
     return (
       <section aria-label="班級行動概況" className="panel">

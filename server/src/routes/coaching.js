@@ -85,12 +85,16 @@ export function createCoachingRouter({ db, requireAuth, requireCoach }) {
     if (ids.length === 0) return res.status(400).json({ error: '請選擇參與的學員' });
     if (type === 'one-on-one' && ids.length !== 1) return res.status(400).json({ error: '一對一會談只能選一位學員' });
     if (ids.some((id) => !(group.memberIds ?? []).includes(id))) return res.status(400).json({ error: '參與者必須是這個班的成員' });
+    // 備課草稿可以在建立會談時一起存成教練筆記（只有教練與管理員看得到）。
+    const notes = checkNotes(req.body?.coachNotes ?? '');
+    if (!notes.ok) return res.status(400).json({ error: notes.error });
     const s = {
       id: randomUUID(), groupId: group.id, coachId: group.coachId ?? req.user.id, createdBy: req.user.id,
       type, title, focus: clean(req.body?.focus, MAX.focus),
       sessionDate: new Date(sessionDate).toISOString(),
       dueAt: dueAt ? new Date(dueAt).toISOString() : defaultDueAt(sessionDate),
       participantIds: ids, remindedIds: [], createdAt: new Date().toISOString(),
+      ...(notes.value && { coachNotes: notes.value, notesUpdatedAt: new Date().toISOString() }),
     };
     sessions().push(s);
     db.persist();

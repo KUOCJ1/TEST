@@ -2,13 +2,15 @@ import { focusDimension } from '../utils/focus';
 import { activitiesFor, focusSubsWithActivities } from '../data/development-activities';
 import Collapsible from './Collapsible';
 import QuickGoalButton from './QuickGoalButton';
+import { useLearning } from '../learning/learningContext';
 
 // 結果頁的「發展活動建議」（Sprint 45）：焦點構面裡分數最低的兩個子能力，各給做中學／向人學／自己學三個活動，
 // 可以一鍵訂成目標。沒有子能力分數或沒有活動資料的評量不顯示。
 export default function DevelopmentActivities({ result, readOnly = false }) {
+  const learning = useLearning();
   const focus = focusDimension(result?.dimensions ?? []);
   const subs = focusSubsWithActivities(focus);
-  if (!focus || subs.length === 0) return null;
+  if (!focus || subs.length === 0 || !learning?.options.goals) return null;
   return (
     <Collapsible
       id="section-activities"

@@ -52,6 +52,9 @@ export default defineConfig({
         HEALTH_CHECK_INTERVAL_MINUTES: '0',
         ADMIN_EMAIL: 'admin@e2e.test',
         ADMIN_PASSWORD: 'E2eTest1234',
+        // 預設關閉的新功能：E2E 要走得到（關閉時的 404 由後端測試驗）。
+        COACH_PREP_ENABLED: 'true',
+        MANAGER_ROLE_ENABLED: 'true',
         PORT: '3001',
         NODE_ENV: 'production',
       },

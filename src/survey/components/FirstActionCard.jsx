@@ -6,6 +6,7 @@ import { dimLabel } from '../utils/dimensionLabel';
 import { focusDimension } from '../utils/focus.js';
 import TrialLock from '../trial/TrialLock';
 import { useIsTrial } from '../trial/useIsTrial';
+import { useLearning } from '../learning/learningContext';
 
 // 結果頁的「選一件事」（Sprint 25）：看完報告離開之前，先留下一個具體的第一步。
 // 沒有進行中的目標：從最弱構面的起手行動挑一個，一鍵建立發展目標（預設只有本人看得到）。
@@ -16,7 +17,7 @@ const PROGRESS = [
   { rating: 1, label: '還沒開始' },
 ];
 
-function FirstActionCardInner({ result }) {
+function FirstActionCardInner({ result, offer }) {
   const dim = useMemo(() => focusDimension(result.dimensions), [result.dimensions]);
   const [goals, setGoals] = useState(null);
   const [picked, setPicked] = useState(0);
@@ -34,8 +35,9 @@ function FirstActionCardInner({ result }) {
 
   if (!dim) return null;
   // 載入目標清單的這一瞬間先佔位，避免卡片突然出現把下面的內容往下推（版面跳動）。
-  if (goals === null) return <div aria-hidden="true" className="mx-5 mt-5 min-h-[14rem] print:hidden sm:mx-7" />;
+  if (goals === null) return !offer ? null : <div aria-hidden="true" className="mx-5 mt-5 min-h-[14rem] print:hidden sm:mx-7" />;
   const active = goals.find((g) => !g.achievedAt);
+  if (!offer && !active) return null; // 班級沒開放「發展目標」：不再推薦；已有的目標照常可以回報
   const starters = startersFor(result.assessmentId, dim.id).slice(0, 3);
 
   const create = async () => {
@@ -110,6 +112,8 @@ function FirstActionCardInner({ result }) {
 // 試用帳號：看得到這個功能的介紹，但不能使用（見 trial/TrialLock.jsx）。
 export default function FirstActionCard(props) {
   const trial = useIsTrial();
-  if (trial) return <TrialLock feature="development" compact />;
-  return <FirstActionCardInner {...props} />;
+  const learning = useLearning();
+  if (!learning) return null;
+  if (trial) return learning.options.goals ? <TrialLock feature="development" compact /> : null;
+  return <FirstActionCardInner {...props} offer={learning.options.goals} />;
 }

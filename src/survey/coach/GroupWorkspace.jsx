@@ -18,6 +18,7 @@ import GroupOverviewSection from './GroupOverviewSection';
 import ClassroomMode from './ClassroomMode';
 import CoachingSessionsSection from './CoachingSessionsSection';
 import GroupSettingsSection from './GroupSettingsSection';
+import { LearningContext, learningFromGroup } from '../learning/learningContext';
 import MemberDrawer from './MemberDrawer';
 import CohortCompare from './CohortCompare';
 import { useToast } from '../components/useToast';
@@ -264,9 +265,11 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   }, [groupStats]);
 
   const commentedCount = memberRows.filter((r) => r.hasMyComment).length;
+  const learning = useMemo(() => learningFromGroup(groupDetail?.group), [groupDetail?.group]);
   const pdfMember = pdfMemberIndex != null ? memberRows[pdfMemberIndex] : null;
 
   return (
+    <LearningContext.Provider value={learning}>
     <div className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
       {/* 班別列表用固定窄欄（Sprint 8）：以前左右 2:3 分，列表大半空白，右側成員比較表
           卻窄到要橫向捲動才看得到「查看」按鈕。 */}
@@ -417,7 +420,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           currentUserId={currentUserId}
           onCommentSaved={handleCommentSaved}
           onExportPdf={() => setPdfMemberIndex(drawerIndex)}
-          onPlanSession={(m) => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}` }); setSection('sessions'); setDrawerIndex(null); }}
+          groupId={groupDetail?.group.id}
+          onPlanSession={(m, coachNotes = '') => { setSessionPrefill({ userId: m.userId, title: `一對一：${m.name}`, coachNotes }); setSection('sessions'); setDrawerIndex(null); }}
         />
       )}
 
@@ -462,5 +466,6 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
         <CohortCompare groups={groups} onClose={() => setShowCohortCompare(false)} />
       )}
     </div>
+    </LearningContext.Provider>
   );
 }

@@ -6,6 +6,7 @@ import { BarChart3, FileText, Users, AlertCircle } from 'lucide-react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
 import ResultPanel from '../components/ResultPanel';
+import LearningScope from '../learning/LearningScope';
 import PrintableReport from '../components/PrintableReport';
 import TrendChart from '../components/charts/TrendChart';
 import JourneyTimeline from '../components/JourneyTimeline';
@@ -205,14 +206,14 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
   return (
     <>
     {reportSub && (
-      <PrintableReport
+      <LearningScope submissionId={reportSub.id}><PrintableReport
         result={reportSub.result}
         benchmark={benchmarkForActive}
         user={user}
         submittedAt={reportSub.createdAt}
         comments={reportSub.comments}
         onClose={closeReport}
-      />
+      /></LearningScope>
     )}
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
 
@@ -268,7 +269,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
       )}
 
       {latest && (
-        <>
+        <LearningScope submissionId={latest.id}>
           {isBenchmarkLoading && (
             <p className="mb-3 text-center text-xs text-slate-400">正在載入母體基準…</p>
           )}
@@ -439,7 +440,7 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
               </div>
             </section>
           )}
-        </>
+        </LearningScope>
       )}
     </main>
     </>

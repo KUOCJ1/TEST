@@ -6,9 +6,9 @@
 
 | Sprint | 狀態 | commit | 測試 |
 |---|---|---|---|
-| S0 盤點與收尾 | 完成 | 見 git log「S0」 | 前端 1336、後端 778、e2e 128 |
-| S1 學習發展方式可選 | 未開始 | | |
-| S2 教練備課助手 | 未開始 | | |
+| S0 盤點與收尾 | 完成 | 869736d | 前端 1336、後端 778、e2e 128 |
+| S1 學習發展方式可選 | 完成 | 「S1、S2」提交 | 前端 1346、後端 794、e2e 134 |
+| S2 教練備課助手 | 完成（開關關閉） | 同上 | 同上 |
 | S3 主管角色 | 未開始 | | |
 | S4 個人發展計畫 IDP | 未開始 | | |
 | S5 提醒與教練端 | 未開始 | | |
@@ -35,3 +35,17 @@
 | **提醒紀錄沒有存檔（盤點時發現）** | **已修** | `reminderLog` 不在資料庫集合清單，每次重啟「每人每週 1 則」歸零，可能重複寄信；`collections-persist.test.js` 會檢查所有集合 |
 
 需人工：Service Worker 與 CSP 的主機指令 CJ哥 已於 12/20、12/23 跑完，**沒有剩下的主機指令**；主機仍待重新開機（系統更新）。
+
+## S1 學習發展方式
+
+- 規則：`server/src/lib/learningOptions.js`（預設、驗證、依「該筆結果所屬班級」取設定）；前端一律讀 `src/survey/learning/learningContext.js` 的 `useLearning()`，學員端由 `LearningScope` 向 `GET /api/learning-options` 取，教練端用 `learningFromGroup(group)`。
+- 班級欄位 `learningOptions`、`materials`（`PUT /api/coach/groups/:id`，封存班 409、稽核 `set_group_learning`）。
+- 發展活動沿用 Sprint 45 的 `DevelopmentActivities`，沒有另做一套。
+- 測試：`server/test/learning-options.test.js`、`src/test/learning-options.test.jsx`、`e2e/learning-options.spec.js`（三種寬度）。
+
+## S2 教練備課助手（`COACH_PREP_ENABLED`）
+
+- `POST /api/coach/groups/:id/prep`（`server/src/routes/coachPrep.js`）；提示詞、送出欄位白名單、草稿檢查在 `server/src/lib/coachPrep.js`。開關在 `server/src/lib/features.js`，前端用 `useFeatures()`（`GET /api/features`）。
+- 每日上限與小幫手共用（`lib/aiQuota.js`）。草稿不存伺服器；建立會談時可一起存成 `coachNotes`。
+- 尚未用正式金鑰實際呼叫過模型（這個環境沒有金鑰）；啟用後要由教練實測草稿品質。
+- 測試：`server/test/coach-prep.test.js`、`src/test/coach-prep.test.jsx`、`e2e/coach-prep.spec.js`（AI 回應用假資料）。

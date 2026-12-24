@@ -9,6 +9,7 @@ import { resultSummaryText, copyToClipboard } from './utils/format';
 import { api } from './api/client';
 import ProgressBar from './components/ProgressBar';
 import QuestionCard from './components/QuestionCard';
+import LearningScope from './learning/LearningScope';
 import ResultPanel from './components/ResultPanel';
 import SubmitBurst from './components/SubmitBurst';
 import RaterSubmittedNotice from './components/RaterSubmittedNotice.jsx';
@@ -233,13 +234,13 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
             {isRatingOthers ? (
               <RaterSubmittedNotice ref={resultRef} rateeName={rateeName} raterType={raterType} assessmentName={config.NAME} />
             ) : (
-              <ResultPanel
+              <LearningScope assessmentId={assessmentId}><ResultPanel
                 ref={resultRef}
                 result={result}
                 onRetake={handleRetake}
                 onCopy={handleCopy}
                 copied={copied}
-              />
+              /></LearningScope>
             )}
             <div className="mt-6 flex justify-center">
               <button type="button" onClick={handleContinue} className="btn-primary px-7 py-3 text-base">

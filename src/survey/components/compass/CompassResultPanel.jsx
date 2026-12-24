@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Copy, Check, RotateCcw, Info } from 'lucide-react';
 import RadarChart from '../RadarChart';
 import LearningResources from '../LearningResources';
+import CoachMaterials from '../CoachMaterials';
 import CompassGapSection from './CompassGapSection.jsx';
 import { buildCompassNarrative, BAND_LABEL } from '../../utils/compassNarrative.js';
 import { badgeBg, dimTextStyle } from '../../utils/color';
@@ -272,6 +273,7 @@ const CompassResultPanel = forwardRef(function CompassResultPanel(
 
         <CompassGapSection gaps={gaps} colors={colors} />
 
+        <CoachMaterials assessmentId={result.assessmentId} dimensions={learningDims} />
         <LearningResources assessmentId={result.assessmentId} dimensions={learningDims} />
 
         {!readOnly && (

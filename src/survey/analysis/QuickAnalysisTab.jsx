@@ -7,6 +7,7 @@ import { aggregateStats, latestPerUser, computePercentile } from '../utils/analy
 import RadarChart from '../components/RadarChart';
 import GroupNarrativeReport from '../components/GroupNarrativeReport';
 import ResultPanel from '../components/ResultPanel';
+import { LearningContext, learningFromGroup } from '../learning/learningContext';
 import PrintableReport from '../components/PrintableReport';
 import GroupPrintableReport from '../components/GroupPrintableReport';
 import PhaseBadge from '../components/PhaseBadge';
@@ -87,7 +88,10 @@ export default function QuickAnalysisTab({ users }) {
     ? computePercentile(selectedMember.total, groupBenchmark.totals)
     : null;
 
+  const learning = useMemo(() => learningFromGroup(groupDetail?.group), [groupDetail?.group]);
+
   return (
+    <LearningContext.Provider value={learning}>
     <div className="grid gap-5 lg:grid-cols-5">
       {/* Left: group list */}
       {/* min-w-0：跟 GroupWorkspace.jsx 同一個成因（F-04）——grid item 預設
@@ -339,5 +343,6 @@ export default function QuickAnalysisTab({ users }) {
         />
       )}
     </div>
+    </LearningContext.Provider>
   );
 }

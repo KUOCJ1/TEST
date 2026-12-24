@@ -28,7 +28,7 @@ export function createGroupsRouter({ db, requireAuth }) {
     // 學員都讀得到其他人登記的 Email。
     const myGroups = (db.data.groups ?? [])
       .filter((g) => g.memberIds.includes(req.user.id) && !g.archivedAt) // 封存班不再出現在學員的班級清單
-      .map(({ pendingMembers, joinCode, joinCodeCreatedAt, lastReminderSentAt, ...g }) => ({ ...g, phase: getGroupPhase(g) }));
+      .map(({ pendingMembers, joinCode, joinCodeCreatedAt, lastReminderSentAt, materials, ...g }) => ({ ...g, phase: getGroupPhase(g) }));
     res.json({ groups: myGroups });
   });
 

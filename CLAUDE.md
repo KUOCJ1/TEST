@@ -68,6 +68,9 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **稽核**：新增敏感操作要呼叫 `auditLog(req, action, extra)`（`server/src/lib/helpers.js`）
 - **AI 營運員**（`/api/operator/*`，`docs/AI_OPERATOR_API.md`）：只認 `aiop_` Bearer 金鑰、不讀 cookie；既有端點遇到 `aiop_` 一律 401。新增營運員端點必須用 `def()` 宣告等級（A 直接做、B 走核准、C 不開放），沒宣告預設 403（`ai-operator-access.test.js` 會列舉檢查）；回應只給彙總、過 `MIN_GROUP`。**金鑰與任何秘密絕不進 repo、日誌、文件或測試快照**（CI 有 `npm run scan:secrets`）
 - **generated 檔勿手改**：`src/survey/data/assessments/compass-items.generated.js`（`scripts/build-compass-config.mjs`）、`server/src/lib/companyMaturitySeed.js`（`scripts/build-company-maturity-seed.py`）；題庫文字以 `docs/企業AI成熟度評測題庫_v1.xlsx` 為準，要改先回報
+- **題庫版本**：任何總分平均、相減、百分位先過 `utils/comparable.js`／`server/src/lib/comparable.js`（滿分或 `ITEM_VERSION` 不同不混算）
+- **新增資料庫集合** 要加進 `server/src/db.js` 的 `COLLECTIONS`，否則重啟就消失（`collections-persist.test.js` 會檢查）
+- **學習發展方式**：結果頁的延伸閱讀、微練習、目標、教材一律讀 `useLearning()`（`src/survey/learning/learningContext.js`），不要自己判斷班級
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`

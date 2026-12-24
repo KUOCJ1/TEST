@@ -3,6 +3,7 @@
 // 共同規則（見 lib/reminders.js）：每人每 7 天最多 1 則；沿用「個人設定 → 通知偏好 → 評測提醒」開關；
 // 只有伺服器看得到「誰被提醒」——教練只看到班級彙總次數（groupReminderSummary），沒有名單。
 // 每個提醒只挑「目前到期的最新節點」，伺服器停機後恢復不會一次補寄好幾封。
+import { learningOptionsOf } from './learningOptions.js';
 import { appBaseUrl, formatTaipeiDate, isMailConfigured } from './mailer.js';
 import { isLineConfigured } from './line.js';
 import { isGroupArchived } from './groupArchive.js';
@@ -152,6 +153,7 @@ export async function sendNoGoalNudges(db, { now = Date.now(), createSender, con
     const user = db.data.users.find((u) => u.id === s.userId);
     if (!wants(user) || user.trial || user.role === 'admin') continue;
     if (isGroupArchived(db, s.groupId)) continue; // 封存班的作答不再提醒（學員自己的目標不受影響）
+    if (!learningOptionsOf(db.data.groups?.find((g) => g.id === s.groupId)).goals) continue; // 這個班沒開放「發展目標」就不催
     const aid = s.assessmentId ?? 'ai-competency';
     if ((db.data.goals ?? []).some((g) => g.userId === user.id && (g.assessmentId ?? 'ai-competency') === aid)) continue;
     const ref = `no-goal:${s.id}`;

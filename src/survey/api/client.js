@@ -70,8 +70,15 @@ export const api = {
   benchmark: (assessmentId) => request(`/assessments/${assessmentId}/benchmark`),
   // dimensionIds 可傳多個（一次評測結果常有不只一個值得延伸的構面），回傳
   // [{ dimensionId, articles }]，跟傳入順序一致。
-  learningResources: (assessmentId, dimensionIds) => {
-    const params = new URLSearchParams({ assessmentId });
+  features: () => request('/features').then((d) => d.features),
+  coachPrep: (groupId, payload) => request(`/coach/groups/${groupId}/prep`, { method: 'POST', body: payload }).then((d) => d.draft),
+  // 這筆結果適用的學習發展方式（依所屬班級設定）與教練自備教材。
+  learningOptions: ({ assessmentId, submissionId } = {}) => {
+    const params = new URLSearchParams({ ...(assessmentId && { assessmentId }), ...(submissionId && { submissionId }) });
+    return request(`/learning-options?${params.toString()}`);
+  },
+  learningResources: (assessmentId, dimensionIds, submissionId = null) => {
+    const params = new URLSearchParams({ assessmentId, ...(submissionId && { submissionId }) });
     dimensionIds.forEach((id) => params.append('dimensionId', id));
     return request(`/learning-resources?${params.toString()}`)
       .then((d) => d.byDimension)

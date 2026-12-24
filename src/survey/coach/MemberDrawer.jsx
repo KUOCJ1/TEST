@@ -5,6 +5,7 @@ import TrendChart from '../components/charts/TrendChart';
 import { CoachCommentPanel } from '../components/CoachCommentPanel';
 import CommentEditor from './CommentEditor';
 import CoachingGuide from './CoachingGuide';
+import CoachPrepPanel from './CoachPrepPanel';
 import CoachPulseSummary from './CoachPulseSummary';
 import { computePercentile } from '../utils/analytics';
 import { buildJourneyNarrative } from '../utils/narrative';
@@ -16,6 +17,7 @@ import { isComparable, benchmarkFor } from '../utils/comparable.js';
  * 評語、寫（或編輯）自己的評語，並可直接切換上一位／下一位，不必關閉重找。
  */
 export default function MemberDrawer({
+  groupId = null,
   members,
   selectedIndex,
   onSelectIndex,
@@ -161,6 +163,7 @@ export default function MemberDrawer({
               )}
               {/* 帶人指南（Sprint 47）：強項、優先陪伴的方向與提問、360° 盲點、可以一起選的活動。 */}
               <div className="mb-5"><CoachingGuide member={member} /></div>
+              {groupId && <CoachPrepPanel key={member.submission.id} groupId={groupId} member={member} onPlanSession={onPlanSession} />}
               <CoachPulseSummary member={member} />
               <ResultPanel
                 result={member.submission.result}

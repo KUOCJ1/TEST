@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { readJSON, writeJSON, removeKey } from '../utils/storage';
 import ProgressBar from '../components/ProgressBar';
 import QuickGoalButton from '../components/QuickGoalButton';
+import LearningScope from '../learning/LearningScope';
 import {
   ID, NAME, NAME_EN, DIMENSIONS, ALL_QUESTIONS, LIKERT_LABELS, SKILL_LABELS,
   SECTION_A, SECTION_C, SECTION_D, SECTION_E,
@@ -340,7 +341,7 @@ function ResultView({ result, preDimensions, fresh, commitment, onBack }) {
         <div className="mt-6 rounded-xl bg-brass-50/60 p-4">
           <p className="mb-1 text-sm font-semibold text-slate-700">你承諾的第一個一週衝刺</p>
           <p className="mb-2 text-sm text-slate-600">{commitment}</p>
-          <QuickGoalButton assessmentId="ai-competency" text={commitment} label="訂成我的發展目標（只有我看得到）" />
+          <LearningScope assessmentId="ai-competency"><QuickGoalButton assessmentId="ai-competency" text={commitment} label="訂成我的發展目標（只有我看得到）" /></LearningScope>
         </div>
       )}
 

@@ -31,7 +31,7 @@ function NewSessionForm({ group, members, prefill, sessions = [], onCreated, onC
   const submit = async () => {
     setBusy(true); setError('');
     try {
-      const s = await api.createSession(group.id, { type, title, focus: focusValue, sessionDate: new Date(`${date}T12:00:00`).toISOString(), participantIds: ids });
+      const s = await api.createSession(group.id, { type, title, focus: focusValue, sessionDate: new Date(`${date}T12:00:00`).toISOString(), participantIds: ids, ...(prefill?.coachNotes && { coachNotes: prefill.coachNotes }) });
       showToast?.(`已建立會談，${s.participants.length} 位學員會收到會後反思`);
       onCreated(s);
     } catch (e) { setError(e.message || '建立失敗'); } finally { setBusy(false); }
@@ -72,6 +72,7 @@ function NewSessionForm({ group, members, prefill, sessions = [], onCreated, onC
           ))}
         </div>
       </fieldset>
+      {prefill?.coachNotes && <p role="note" className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200">備課內容會一起存成這場會談的教練筆記（只有您與管理員看得到）。</p>}
       <p className="mt-3 text-sm text-slate-500">建立後，參與的學員會在「我的學習」看到「會後反思」待填（四題：收穫、行動、需要的支持、對這次會談的回饋），期限是會談後 3 天，第 2 天還沒交會收到一封提醒信。反思全文只有你看得到。</p>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">

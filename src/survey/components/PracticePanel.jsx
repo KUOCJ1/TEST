@@ -7,11 +7,12 @@ import { dimLabel } from '../utils/dimensionLabel';
 import { ConfirmContext } from './useConfirm';
 import TrialLock from '../trial/TrialLock';
 import { useIsTrial } from '../trial/useIsTrial';
+import { useLearning } from '../learning/learningContext';
 
 // 課後四週微練習（Sprint 38）：學員自己開啟；每週一個約 5 分鐘的小練習，做完勾一下。
 // - 結果頁（offerFrom＝這次的結果）：還沒開始時邀請開始；已經在進行時只顯示精簡狀態。
 // - 我的學習（不帶 offerFrom）：顯示四週清單、勾選、結束。
-function PracticePanelInner({ offerFrom = null, compact = false }) {
+function PracticePanelInner({ offerFrom = null, compact = false, offer = true, goalsOn = true }) {
   const [p, setP] = useState(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -38,11 +39,13 @@ function PracticePanelInner({ offerFrom = null, compact = false }) {
 
   // 沒有進行中的一組：結果頁邀請開始；我的學習頁說明怎麼開始。
   if (!p?.active) {
+    // 班級沒開放「四週微練習」：不再邀請開始；做過的紀錄在「我的學習」仍看得到狀態。
+    if (!offer && (offerFrom || !p)) return null;
     if (!offerFrom) {
       return shell(
         <p className="mt-2 text-sm text-slate-600">
           {p?.finished ? '上一組四週微練習已經完成。' : p?.stoppedAt ? '上一組微練習已結束。' : ''}
-          完成一份評量後，在結果頁按「開始四週微練習」：每週一個約 5 分鐘的小練習，針對你最值得先練的構面。
+          {offer && '完成一份評量後，在結果頁按「開始四週微練習」：每週一個約 5 分鐘的小練習，針對你最值得先練的構面。'}
         </p>,
       );
     }
@@ -58,7 +61,7 @@ function PracticePanelInner({ offerFrom = null, compact = false }) {
     return shell(
       <>
         <p className="mt-1 text-slate-700">接下來四週，每週一個約 5 分鐘的小練習，練「{dimLabel(focus)}」。做完勾一下就好，第 2–4 週會寄信提醒本週內容。</p>
-        <p className="mt-1 text-sm text-slate-500">第一週就從你在上面「選一件事」選的那件事開始；還沒選的話，從這件開始：{tasks[0]}</p>
+        <p className="mt-1 text-sm text-slate-500">{goalsOn ? '第一週就從你在上面「選一件事」選的那件事開始；還沒選的話，從這件開始：' : '第一週從這件開始：'}{tasks[0]}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" disabled={busy} className="btn-primary" onClick={() => run(start)}>
             開始四週微練習
@@ -121,7 +124,9 @@ function PracticePanelInner({ offerFrom = null, compact = false }) {
 // 試用帳號：看得到這個功能的介紹，但不能使用（見 trial/TrialLock.jsx）。
 export default function PracticePanel(props) {
   const trial = useIsTrial();
+  const learning = useLearning();
+  if (!learning) return null;
   // 結果頁（有 offerFrom）已由「選一件事」的位置合併說明；這裡只在「我的學習」顯示。
   if (trial) return props.offerFrom ? null : <TrialLock feature="practice" inline />;
-  return <PracticePanelInner {...props} />;
+  return <PracticePanelInner {...props} offer={learning.options.practice} goalsOn={learning.options.goals} />;
 }
