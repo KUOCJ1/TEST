@@ -122,11 +122,11 @@ describe('報表', () => {
     for (const n of ['營運', '業務']) { assert.equal(unit(n).visible, false); assert.ok(!('items' in unit(n)) && !('n' in unit(n))); }
     assert.equal((await ad.get(`${U}/${s.id}/comments`).expect(200)).body.questions[0].hidden, true, '4 則不顯示');
   });
-  test('5 人以上的單位看得到；開放題只給管理員', async () => {
-    const { ad, coach, login, create, approve, launch, answer } = await setup(); await approve(); const s = await create(); const c = await login(coach);
+  test('5 人以上的單位看得到；開放題給管理員與負責的教練，別的教練與一般使用者不行', async () => {
+    const { ad, coach, coach2, user, login, create, approve, launch, answer } = await setup(); await approve(); const s = await create(); const c = await login(coach);
     for (const code of (await launch(s.id, [...people(5, '營運'), ...people(5, '業務')])).values()) await answer(code, 5, { O1: `T${Math.random()}` }).expect(200);
     await c.post(`${U}/${s.id}/close`).expect(200); const r = (await c.get(`${U}/${s.id}/report`).expect(200)).body.report; assert.deepEqual(r.units.filter((u) => u.depth === 1).map((u) => [u.visible, u.n, u.invited]), [[true, 5, 5], [true, 5, 5]]);
-    await c.get(`${U}/${s.id}/comments`).expect(403); assert.equal((await ad.get(`${U}/${s.id}/comments`).expect(200)).body.questions[0].texts.length, 10);
+    assert.equal((await c.get(`${U}/${s.id}/comments`).expect(200)).body.questions[0].texts.length, 10); await (await login(coach2)).get(`${U}/${s.id}/comments`).expect(404); await (await login(user)).get(`${U}/${s.id}/comments`).expect(403); assert.equal((await ad.get(`${U}/${s.id}/comments`).expect(200)).body.questions[0].texts.length, 10);
   });
 });
 
@@ -146,7 +146,7 @@ describe('權限與開關', () => {
     const c = await login(coach); const body = { orgName: '示範公司', title: '教練場', startDate: day(0), endDate: day(7) };
     const s = (await c.post(U).send({ ...body, coachId: coach2.id }).expect(201)).body.survey; assert.equal(s.coachId, coach.id); await c.put(`${U}/${s.id}/roster`).send({ rows: people(6, '業務') }).expect(200); await c.post(`${U}/${s.id}/launch`).expect(200);
     await c.post(U).send({ ...body, previousId: other.id }).expect(400); await (await login(user)).post(U).send(body).expect(403); await (await login(coach2)).get(`${U}/${s.id}`).expect(404);
-    await c.get(`${U}/${s.id}/comments`).expect(403); assert.ok(!('coaches' in (await c.get(U)).body)); assert.equal(db.data.engagementSurveys.length, 2);
+    await c.get(`${U}/${s.id}/comments`).expect(409); assert.ok(!('coaches' in (await c.get(U)).body)); assert.equal(db.data.engagementSurveys.length, 2);
   });
   test('發出後名單鎖定；整場可刪除且不留任何資料', async () => {
     const { db, ad, create, approve, launch, answer } = await setup(); await approve(); const s = await create(); const [code] = [...(await launch(s.id, people(6, '營運'))).values()]; await answer(code, 3, { O1: 'x' });

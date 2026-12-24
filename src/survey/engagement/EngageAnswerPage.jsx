@@ -65,7 +65,7 @@ export default function EngageAnswerPage() {
         {form.items.map((q, i) => <QuestionCard key={q.id} number={i + 1} question={q} value={answers[q.id]} invalid={showMissing && !answers[q.id]} inputRef={(el) => { refs.current[q.id] = el; }} onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: Number(v) }))} />)}
       </div>
       <section aria-label="文字題" className="card mt-6 space-y-4">
-        <p className="text-sm text-slate-600">以下選填。請不要寫自己或別人的姓名。原文只有平台管理員看得到，而且要滿 5 則才會顯示。</p>
+        <p className="text-sm text-slate-600">以下選填。請不要寫自己或別人的姓名。原文只有平台管理員與負責這份調查的教練看得到，你的主管看不到；而且要滿 5 則才會顯示。</p>
         {form.open.map((q) => <label key={q.id} className="block text-sm font-medium text-slate-800">{q.text}<textarea className="input mt-1" rows={3} maxLength={form.commentMax} value={comments[q.id] ?? ''} onChange={(e) => setComments((c) => ({ ...c, [q.id]: e.target.value }))} /></label>)}
       </section>
       {showMissing && missing.length > 0 && <p role="alert" className="mt-4 text-sm text-red-600">還有 {missing.length} 題沒有作答。</p>}

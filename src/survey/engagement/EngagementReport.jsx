@@ -17,7 +17,7 @@ function GroupTable({ title, rows, axes, deltas }) {
 }
 
 /** 截止後的結果。所有遮蔽都在伺服器完成，這裡只顯示收到的內容。 */
-export default function EngagementReport({ survey, isAdmin }) {
+export default function EngagementReport({ survey }) {
   const [report, setReport] = useState(null); const [error, setError] = useState(''); const [who, setWho] = useState('unit:root'); const [comments, setComments] = useState(null); const [exportError, setExportError] = useState('');
   const ready = survey.status === 'closed';
   useEffect(() => { if (!ready) return undefined; let alive = true; api.engagementCall(survey.id, '/report', 'GET').then((d) => alive && setReport(d.report)).catch((e) => alive && setError(e.message)); return () => { alive = false; }; }, [survey.id, ready]);
@@ -51,12 +51,11 @@ export default function EngagementReport({ survey, isAdmin }) {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">{pick('最高的 3 題', items.slice(0, 3))}{pick('最低的 3 題', items.slice(-3).reverse())}</div>
         <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">{items.map((q) => <li key={q.id} className="flex items-start justify-between gap-4 py-2 text-sm"><span className="text-slate-800">{q.text}<span className="block text-slate-600">{bank.axes.find((a) => a.id === q.axis).name}</span></span><span className="shrink-0 text-right text-slate-900"><strong>{q.avg.toFixed(1)}</strong><span className="block text-slate-600">正向 {q.positive}%</span>{itemDelta && <span className="block text-slate-600">較上次 {signed(itemDelta[q.id])}</span>}</span></li>)}</ul>
       </section>
-      {isAdmin && (
-        <section aria-label="文字題" className="card">
-          <h3 className="text-lg font-bold text-slate-900">文字題（只有管理員看得到）</h3>
-          <p className="mt-1 text-sm text-slate-600">順序已打散，不標單位。內容可能讓人認出寫的人，請勿原文轉寄給客戶。</p>
-          {!comments ? <button type="button" className="btn-secondary mt-3" onClick={() => api.engagementCall(survey.id, '/comments', 'GET').then((d) => setComments(d.questions)).catch((e) => setError(e.message))}>看文字題</button>
-            : comments.map((q) => <div key={q.id} className="mt-4"><h4 className="text-sm font-bold text-slate-800">{q.text}</h4>{q.hidden ? <p className="mt-1 text-sm text-slate-600">不到 5 則，不顯示。</p> : <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{q.texts.map((t, i) => <li key={i} className="whitespace-pre-wrap break-words">{t}</li>)}</ul>}</div>)}
-        </section>)}
+      <section aria-label="文字題" className="card">
+        <h3 className="text-lg font-bold text-slate-900">文字題原文</h3>
+        <p className="mt-1 text-sm text-slate-600">順序已打散，不標單位。內容可能讓人認出寫的人，請勿把原文轉給客戶或主管，也不要追問是誰寫的。</p>
+        {!comments ? <button type="button" className="btn-secondary mt-3" onClick={() => api.engagementCall(survey.id, '/comments', 'GET').then((d) => setComments(d.questions)).catch((e) => setError(e.message))}>看文字題</button>
+          : comments.map((q) => <div key={q.id} className="mt-4"><h4 className="text-sm font-bold text-slate-800">{q.text}</h4>{q.hidden ? <p className="mt-1 text-sm text-slate-600">不到 5 則，不顯示。</p> : <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">{q.texts.map((t, i) => <li key={i} className="whitespace-pre-wrap break-words">{t}</li>)}</ul>}</div>)}
+      </section>
     </div>);
 }

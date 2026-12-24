@@ -41,7 +41,7 @@ for (const size of SIZES) {
     for (const { code, unit } of links.slice(1)) await ok(await anon.post(`${U}/answer`, { data: { code, answers: Object.fromEntries(list.bank.items.map((q, i) => [q.id, unit === '營運' ? 4 : 1 + (i % 4)])), comments: { O1: '希望排程早一點公布' } } }));
 
     await cp.reload(); await cp.getByRole('button', { name: '提前截止' }).click(); await cp.getByRole('button', { name: '截止', exact: true }).click();
-    await expect(cp.getByRole('region', { name: '整體結果' })).toContainText('14／14 人'); await expect(cp.getByText('文字題（只有管理員看得到）')).toHaveCount(0);
+    await expect(cp.getByRole('region', { name: '整體結果' })).toContainText('14／14 人');
     await noOverflow(cp, '結果'); await full(cp, `s6-report-${size.w}`);
     const dl = cp.waitForEvent('download'); await cp.getByRole('button', { name: '匯出彙總 Excel' }).click(); const units = await readSheet(new Blob([await (await import('node:fs/promises')).readFile(await (await dl).path())]), '單位'); expect(units.map((r) => [r[0], r[2]]).slice(1)).toEqual([[`示範公司 ${sfx}`, 14], ['營運', 7], ['業務', 7]]);
 
@@ -55,6 +55,6 @@ for (const size of SIZES) {
     if (process.env.SHOTS_DIR) await cp.screenshot({ path: `${process.env.SHOTS_DIR}/s6-print-${size.w}.png` });
     if (!size.mobile) { const pdf = await cp.pdf({ format: 'A4', printBackground: true }); expect((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1); }
 
-    await ap.reload(); await ap.getByRole('button', { name: '看文字題' }).click(); await expect(ap.getByText('希望排程早一點公布').first()).toBeVisible(); await noOverflow(ap, '文字題');
+    for (const p of [ap, cp]) { await p.reload(); await p.getByRole('button', { name: '看文字題' }).click(); await expect(p.getByText('希望排程早一點公布').first()).toBeVisible(); await noOverflow(p, '文字題'); }
   });
 }

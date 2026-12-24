@@ -32,7 +32,7 @@ export default function EngagementDetail() {
         <p className="mt-1 text-sm text-slate-600">{STATUS[s.status]}．{s.startDate} 至 {s.endDate}{s.status !== 'draft' && !s.rosterPurged ? `．已填 ${s.answered}／${s.invited} 人` : ''}</p></header>
       <div role="tablist" aria-label="調查內容" className="mb-5 flex flex-wrap gap-2">{TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={shown === k} className={shown === k ? 'btn-primary btn-sm min-h-[44px]' : 'btn-secondary btn-sm min-h-[44px]'} onClick={() => setTab(k)}>{label}</button>)}</div>
       {shown === 'roster' && <RosterPanel data={data} call={call} confirm={confirm} />}
-      {shown === 'report' && <EngagementReport survey={s} isAdmin={data.isAdmin} />}
+      {shown === 'report' && <EngagementReport survey={s} />}
       {shown === 'actions' && <ActionsPanel data={data} call={call} confirm={confirm} />}
       {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
       {data.isAdmin && <div className="mt-10 border-t border-slate-200 pt-4"><button type="button" className="btn-danger btn-sm" onClick={remove}>刪除整場調查</button></div>}

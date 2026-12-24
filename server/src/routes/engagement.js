@@ -181,7 +181,8 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     return next();
   };
   router.get('/:id/report', closed, (req, res) => res.json({ report: buildReport(db, req.survey) }));
-  router.get('/:id/comments', adminOnly, closed, (req, res) => {
+  // 文字題原文：管理員與負責的教練（2026-12-24 決策）；主管角色不行。
+  router.get('/:id/comments', closed, (req, res) => {
     const all = of('engagementComments', req.survey);
     auditLog(req, 'view_engagement_comments', { surveyId: req.survey.id });
     res.json({ questions: req.survey.bank.open.map((q) => { const texts = all.filter((c) => c.questionId === q.id).map((c) => c.text); return texts.length < MIN_ENGAGEMENT ? { ...q, hidden: true } : { ...q, texts: shuffle(texts) }; }) });
