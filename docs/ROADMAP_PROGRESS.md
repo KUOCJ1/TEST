@@ -9,8 +9,8 @@
 | S0 盤點與收尾 | 完成 | 869736d | 前端 1336、後端 778、e2e 128 |
 | S1 學習發展方式可選 | 完成 | 3f5e35d | 前端 1346、後端 794、e2e 134 |
 | S2 教練備課助手 | 完成（開關關閉） | 同上 | 同上 |
-| S3 主管角色 | 完成（開關關閉） | 5063b94 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 3 種寬度 |
-| S4 個人發展計畫 IDP | 完成（開關關閉） | @@S45 | 後端 `development-plans.test.js` 8 項、前端 3 項、e2e 3 種寬度 |
+| S3 主管角色 | 完成（開關關閉） | 5063b94 | 後端 `manager-role.test.js` 11 項、前端 5 項、e2e 137 |
+| S4 個人發展計畫 IDP | 完成（開關關閉） | 7142efc | 後端 `development-plans.test.js` 8 項、前端 3 項、e2e 3 種寬度 |
 | S5 提醒與教練端 | 完成（開關關閉） | 同上 | 後端 `plan-reminders.test.js` 9 項；e2e 併入 `development-plan.spec.js` |
 | S6 敬業度調查設計說明 | 完成（只有文件） | 同上 | — |
 
@@ -73,3 +73,9 @@
 3. 在 VPS 的 `.env` 先開 `COACH_PREP_ENABLED=true`，教練實測草稿品質。
 4. 用測試班走完主管劇本後，再開 `MANAGER_ROLE_ENABLED=true`。
 5. 要停用：改回 `false` 並重啟；資料保留，畫面與 API 消失。
+
+## 最後一輪驗證
+
+- 前端 1354、後端 822、e2e 140 項全過；lint 0、build、機密掃描通過。
+- `audit:mobile`、`audit:desktop` 各 43 個畫面，沒有整頁水平溢出。走查腳本原本因「要先填會員資料」跑不起來，已更新。
+- `e2e/focus-visible.spec.js` 在其中一輪失敗過一次，重跑與之後的完整驗證都通過；沒有重現出原因，測試沒有改。再出現時要查。

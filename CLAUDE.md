@@ -93,6 +93,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 領導力羅盤、接班準備度 | PLATFORM_MANUAL 5.5；`docs/leadership-new/` |
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
 | 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
+| 敬業度調查（只有設計，未開發） | `docs/ENGAGEMENT_SURVEY_DESIGN.md` |
 | 行銷活動 `/ai-check` | `docs/CAMPAIGN_AI_MATURITY.md` |
 | Google 登入、會員資料 | `docs/GOOGLE_LOGIN.md` |
 | 隱私、保存期限、兩步驟驗證 | `docs/PRIVACY_COMPLIANCE.md` |

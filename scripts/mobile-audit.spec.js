@@ -82,7 +82,7 @@ test('手機介面走查', async ({ browser }) => {
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin login');
   await ok(await admin.post('/api/auth/consent', { data: { accept: true } }), 'admin consent');
   const coach = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, name: '陳教練', email: 'coach@example.com', password: 'abcdef12' } }), 'coach');
+  const reg = await ok(await coach.post('/api/auth/register', { data: { acceptPolicy: true, company: '示範公司', title: '專員', name: '陳教練', email: 'coach@example.com', password: 'abcdef12' } }), 'coach');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/role`, { data: { role: 'coach' } }), 'promote');
   await ok(await coach.post('/api/auth/login', { data: { email: 'coach@example.com', password: 'abcdef12' } }), 'coach login');
   const { group } = await ok(await coach.post('/api/coach/groups', { data: { name: 'AI 職能實戰班 第 1 梯', companyName: '示範股份有限公司', assessmentId: 'ai-competency', targetHeadcount: 12 } }), 'group');
@@ -94,7 +94,7 @@ test('手機介面走查', async ({ browser }) => {
   const ctxs = [];
   for (const [i, [name, value]] of students.entries()) {
     const s = await pwRequest.newContext({ baseURL: API });
-    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, name, email: `s${i}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `student ${i}`);
+    await ok(await s.post('/api/auth/register', { data: { acceptPolicy: true, company: '示範公司', title: '專員', name, email: `s${i}@example.com`, password: 'abcdef12', joinCode: g.joinCode } }), `student ${i}`);
     if (value !== null) await ok(await s.post('/api/submissions', { data: { assessmentId: 'ai-competency', phase: 'pre', result: resultOf(ai, value), answers: {} } }), `submit ${i}`);
     ctxs.push(s);
   }

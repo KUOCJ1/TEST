@@ -10,7 +10,7 @@
 
 ---
 
-> **進行中：2026-12-24 總指令 S0–S6**，原文 `docs/ROADMAP_2026-12.md`，進度 `docs/ROADMAP_PROGRESS.md`。
+> **2026-12-24 總指令 S0–S6 已完成（待部署與啟用）**，原文 `docs/ROADMAP_2026-12.md`，進度 `docs/ROADMAP_PROGRESS.md`。
 
 ## 總覽
 

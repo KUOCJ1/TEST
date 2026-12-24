@@ -16,7 +16,7 @@ test('羅盤與接班評測走查', async ({ browser }) => {
   await ok(await admin.post('/api/auth/login', { data: { email: 'admin@e2e.test', password: 'E2eTest1234' } }), 'admin');
   for (const id of ['leadership-compass', 'succession-intent']) await ok(await admin.patch(`/api/admin/assessments/${id}`, { data: { enabled: true } }), `enable ${id}`);
   const user = await pwRequest.newContext({ baseURL: API });
-  const reg = await ok(await user.post('/api/auth/register', { data: { acceptPolicy: true, name: '羅盤學員', email: `extra-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
+  const reg = await ok(await user.post('/api/auth/register', { data: { acceptPolicy: true, company: '示範公司', title: '專員', name: '羅盤學員', email: `extra-${sfx}@example.com`, password: 'abcdef12' } }), 'register');
   await ok(await admin.patch(`/api/admin/users/${reg.user.id}/trial`, { data: { trial: false } }), 'untrial');
   const view = compass.selectForm('short');
   const answers = Object.fromEntries(view.ALL_QUESTIONS.map((q) => [q.id, 4]));
