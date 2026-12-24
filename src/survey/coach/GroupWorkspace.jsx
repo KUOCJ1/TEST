@@ -15,6 +15,7 @@ import GroupPrintableReport from '../components/GroupPrintableReport';
 import GroupListPanel from './GroupListPanel';
 import { closeGroupFlow } from './closeGroupFlow';
 import GroupOverviewSection from './GroupOverviewSection';
+import ExtraAssessmentView from './ExtraAssessmentView';
 import ClassroomMode from './ClassroomMode';
 import CoachingSessionsSection from './CoachingSessionsSection';
 import GroupSettingsSection from './GroupSettingsSection';
@@ -71,6 +72,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [groupDetail, setGroupDetail] = useState(null);
+  const [extraPick, setExtraPick] = useState(null); // { groupId, id }
   // 從教練後台進來時，看哪一塊由網址（page）決定；單獨使用時（測試）自己記。總覽裡的「組織診斷」仍是頁內分頁。
   const [innerSection, setSection] = useState('overview');
   const section = !page ? innerSection : (page.section === 'overview' ? (innerSection === 'diagnosis' ? 'diagnosis' : 'overview') : page.section);
@@ -274,6 +276,10 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
   const learning = useMemo(() => learningFromGroup(groupDetail?.group), [groupDetail?.group]);
   const pdfMember = pdfMemberIndex != null ? memberRows[pdfMemberIndex] : null;
 
+  // 一班多份問卷：總覽一次看一份。記住是哪個班選的，換班就回到主要評量。
+  const extras = (groupDetail?.group.extraAssessmentIds ?? []).filter((id) => id !== groupDetail.group.assessmentId && getAssessment(id) && !getAssessment(id).CLASS_ONLY);
+  const extraId = extraPick?.groupId === groupDetail?.group.id && extras.includes(extraPick?.id) ? extraPick.id : null;
+
   const compass = getAssessment(groupDetail?.group.assessmentId)?.REPORT === 'compass';
   const allSections = compass ? [SECTIONS[0], DIAGNOSIS_SECTION, ...SECTIONS.slice(1)] : SECTIONS;
   // 有子頁面時，頁內只留「總覽／組織診斷」這一組（其他走左側選單）。
@@ -331,7 +337,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
                   </button>
                 ))}
               </div>}
-              {section === 'overview' && groupStats && groupStats.respondents > 0 && getAssessment(groupDetail.group.assessmentId)?.REPORT !== 'compass' && (
+              {section === 'overview' && !extraId && groupStats && groupStats.respondents > 0 && getAssessment(groupDetail.group.assessmentId)?.REPORT !== 'compass' && (
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <button type="button" onClick={() => setShowClassroom(true)} className="btn-secondary btn-sm">
                     <Presentation className="h-3.5 w-3.5" /> <span aria-hidden="true" className="sm:hidden">課堂</span><span className="sr-only sm:not-sr-only">課堂模式</span>
@@ -354,7 +360,20 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
               )}
             </div>
 
-            {section === 'overview' && (
+            {section === 'overview' && extras.length > 0 && (
+              <div role="group" aria-label="看哪一份問卷" className="mb-4 flex flex-wrap gap-2">
+                {[null, ...extras].map((id) => (
+                  <button key={id ?? 'main'} type="button" aria-pressed={extraId === id} onClick={() => setExtraPick({ groupId: groupDetail.group.id, id })}
+                    className={`min-h-[44px] rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors sm:min-h-[36px] ${extraId === id ? 'bg-ink-700 text-white' : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'}`}>
+                    {getAssessment(id ?? groupDetail.group.assessmentId)?.NAME}{id === null && '（主要）'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {section === 'overview' && extraId && <ExtraAssessmentView key={`${groupDetail.group.id}-${extraId}`} group={groupDetail.group} assessmentId={extraId} />}
+
+            {section === 'overview' && !extraId && (
               <GroupOverviewSection
                 key={`overview-${groupDetail.group.id}`}
                 group={groupDetail.group}

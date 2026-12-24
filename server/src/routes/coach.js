@@ -21,6 +21,7 @@ import { sharedGoalForCoach } from './goals.js';
 import { isMailConfigured, sendMail, appBaseUrl, formatTaipeiDate } from '../lib/mailer.js';
 import { COURSE_SURVEY_ID, summarizeCourseSurvey } from '../lib/courseSurvey.js';
 import { coachScope } from '../lib/coachScope.js';
+import { sanitizeExtras, generalExtras, isExtraSubmission } from '../lib/extraAssessments.js';
 import { groupWarnings } from '../lib/groupConsistency.js';
 import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
@@ -150,11 +151,6 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
   const isClassOnlyAssessment = (id) => (db.data.assessments ?? []).some((a) => a.id === id && a.classOnly);
   const isEnabledAssessment = (id) => (db.data.assessments ?? []).some((a) => a.id === id && a.enabled);
   // 班級可附加的「課後問卷」（classOnly 評量）：只收存在、已啟用、標記為 classOnly 的 id，去重。
-  const sanitizeExtraAssessmentIds = (ids) => {
-    if (!Array.isArray(ids)) return [];
-    return [...new Set(ids)].filter((id) => typeof id === 'string'
-      && (db.data.assessments ?? []).some((a) => a.id === id && a.enabled && a.classOnly)).slice(0, 5);
-  };
 
   // 邀請制入班（Sprint 19）：這個班的邀請（不含已撤銷），含連結，給教練／管理員的畫面使用。
   // 每筆附上「寄給這個人的信」（主旨與內文，含他專屬的連結）：SMTP 還沒設定時，教練可以複製或匯出
@@ -229,7 +225,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       exclusive: exclusive === true,
       // 自動提醒（作答期限、lib/autoReminders.js）：新班級預設開啟；既有班級沒有這個欄位＝關閉，教練自己決定。
       autoRemind: true,
-      ...(template && { templateId: template.id, extraAssessmentIds: sanitizeExtraAssessmentIds(template.extraAssessmentIds) }),
+      ...(template && { templateId: template.id, extraAssessmentIds: sanitizeExtras(db, template.extraAssessmentIds, assessmentId) }),
       focusDimensionIds: sanitizeFocusDimensionIds(focusDimensionIds),
       targetHeadcount: sanitizeTargetHeadcount(targetHeadcount),
       dimensionNotes: sanitizeDimensionNotes(dimensionNotes),
@@ -280,7 +276,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       .filter((n) => n.assessmentId !== COURSE_SURVEY_ID)
       .filter((n) => (n.groupId
         ? n.groupId === group.id
-        : group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId))
+        : !n.surveyGroupId && group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId))
       .map((n) => ({ ...n, answers: undefined }));
     // 班級成員的姓名與 Email（Sprint 11）：取代以前的全站名冊，前端只需要「這個班的人」。
     const members = (group.memberIds ?? [])
@@ -419,6 +415,22 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     res.json({ group: { ...group, phase: getGroupPhase(group) } });
   });
 
+  // 附加問卷（一班多份問卷）：一次只看一份，和主要評量分開，不合併分數。
+  router.get('/groups/:id/extra/:assessmentId', (req, res) => {
+    const group = (db.data.groups ?? []).find((g) => g.id === req.params.id);
+    if (!group) return res.status(404).json({ error: '班別不存在' });
+    if (group.coachId !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: '無權限' });
+    const { assessmentId } = req.params;
+    if (!generalExtras(db, group).includes(assessmentId)) return res.status(404).json({ error: '這個班沒有附加這份問卷' });
+    const learners = new Set(learnerIdsOf(db, group));
+    res.json({
+      assessmentId,
+      members: db.data.users.filter((u) => learners.has(u.id)).map((u) => ({ id: u.id, name: u.name, email: u.email })),
+      submissions: db.data.submissions.filter((s) => learners.has(s.userId) && isExtraSubmission(s, group, assessmentId))
+        .map((s) => ({ ...normalizeSubmission(s), answers: undefined })),
+    });
+  });
+
   router.put('/groups/:id', (req, res) => {
     const groups = db.data.groups ?? [];
     const idx = groups.findIndex((g) => g.id === req.params.id);
@@ -474,7 +486,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ...(assessmentId !== undefined && { assessmentId }),
       ...(exclusive !== undefined && { exclusive: exclusive === true }),
       ...(autoRemind !== undefined && { autoRemind: autoRemind === true }),
-      ...(extraAssessmentIds !== undefined && { extraAssessmentIds: sanitizeExtraAssessmentIds(extraAssessmentIds) }),
+      ...(extraAssessmentIds !== undefined && { extraAssessmentIds: sanitizeExtras(db, extraAssessmentIds, assessmentId ?? groups[idx].assessmentId) }),
       // 邀請信的自訂主旨與內文（見 lib/inviteMail.js）：空字串＝改回預設的信。
       // 報到限制（掃碼報到的保護，見 lib/joinCode.js）：人數上限（null＝不限）與限定 Email 網域（空陣列＝不限）。
       ...(maxMembers !== undefined && { maxMembers: sanitizeMaxMembers(maxMembers) }),
@@ -614,7 +626,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       .map(normalizeSubmission)
       .filter((n) => n.raterType === 'self' && n.assessmentId !== COURSE_SURVEY_ID && (n.groupId
         ? n.groupId === group.id
-        : group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId));
+        : !n.surveyGroupId && group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId));
     const preDone = new Set(selfSubs.filter((n) => (n.phase ?? 'pre') === 'pre').map((n) => n.userId));
     const postDone = new Set(selfSubs.filter((n) => n.phase === 'post').map((n) => n.userId));
     const members = learnerIdsOf(db, group).map((id) => db.data.users.find((u) => u.id === id)); // X2

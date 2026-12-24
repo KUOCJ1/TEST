@@ -8,7 +8,7 @@ const { createSubmission } = vi.hoisted(() => ({ createSubmission: vi.fn() }));
 vi.mock('../survey/api/client', () => ({
   api: {
     createSubmission,
-    myGroups: async () => [],
+    myGroups: async () => [], assessments: async () => [],
     mySubmissions: async () => [],
     learningResources: async () => [],
     myReadingList: async () => [],

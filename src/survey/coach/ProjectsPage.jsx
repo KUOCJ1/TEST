@@ -79,7 +79,7 @@ export default function ProjectsPage({ onOpenGroup }) {
 
           <ul className="mt-3 divide-y divide-slate-100">
             {p.groups.map((g) => (
-              <Row key={g.id} title={g.name} meta={`班級 · 已完成 ${g.completed}／${g.learners} 人${g.coachName ? ` · 負責教練：${g.coachName}` : ''}`}>
+              <Row key={g.id} title={g.name} meta={`班級 · 已完成 ${g.completed}／${g.learners} 人${g.coachName ? ` · 負責教練：${g.coachName}` : ''}${(g.extras ?? []).map((e) => ` · ${e.name} ${e.completed}／${g.learners} 人`).join('')}`}>
                 <button type="button" className={btn} onClick={() => onOpenGroup(g.id)}>開啟班級</button>
                 <button type="button" className={btn} aria-label={`將 ${g.name} 移出專案`} onClick={() => run(() => api.unassignFromProject(p.id, 'groups', g.id), '已移出專案')}>移出</button>
               </Row>

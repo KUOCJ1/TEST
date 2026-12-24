@@ -13,6 +13,7 @@ import RosterWorkflow from './RosterWorkflow';
 import { CourseSurveyToggle } from './CourseSurveyPanel';
 import AutoRemindToggle from './AutoRemindToggle';
 import LearningOptionsCard from './LearningOptionsCard';
+import ExtraAssessmentsCard from './ExtraAssessmentsCard';
 import ManagersPanel from './ManagersPanel';
 import { noGuard } from '../hooks/useUnsavedGuard';
 import { headcountOf } from '../utils/headcount';
@@ -452,6 +453,8 @@ export default function GroupSettingsSection({
       {tab === 'assessment' && (
         <>
           <AssessmentSettings group={group} memberInvites={memberInvites} invites={invites} onGroupUpdated={onGroupUpdated} showToast={showToast} guard={guard} />
+
+          <ExtraAssessmentsCard group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} />
 
           <LearningOptionsCard group={group} onGroupUpdated={onGroupUpdated} showToast={showToast} guard={guard} />
 

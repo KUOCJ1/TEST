@@ -6,6 +6,7 @@ import { auditLog } from '../lib/helpers.js';
 import { isArchived } from '../lib/groupArchive.js';
 import { learnerIdsOf } from '../lib/learners.js';
 import { featureOn } from '../lib/features.js';
+import { generalExtras, isExtraSubmission } from '../lib/extraAssessments.js';
 import { statusOf } from '../lib/engagement.js';
 
 const MAX_NAME = 80;
@@ -29,9 +30,13 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
     const learners = new Set(learnerIdsOf(db, g));
     const assessmentId = g.assessmentId ?? 'ai-competency';
     const done = new Set((db.data.submissions ?? [])
-      .filter((s) => learners.has(s.userId) && s.assessmentId === assessmentId && (s.raterType ?? 'self') === 'self' && (!s.groupId || s.groupId === g.id))
+      .filter((s) => learners.has(s.userId) && s.assessmentId === assessmentId && (s.raterType ?? 'self') === 'self' && !s.surveyGroupId && (!s.groupId || s.groupId === g.id))
       .map((s) => s.userId));
-    return { id: g.id, name: g.name, assessmentId, coachName: userName(g.coachId), learners: learners.size, completed: done.size };
+    const extras = generalExtras(db, g).map((id) => ({
+      assessmentId: id, name: (db.data.assessments ?? []).find((a) => a.id === id)?.name ?? id,
+      completed: (db.data.submissions ?? []).filter((s) => learners.has(s.userId) && isExtraSubmission(s, g, id)).length,
+    }));
+    return { id: g.id, name: g.name, assessmentId, coachName: userName(g.coachId), learners: learners.size, completed: done.size, extras };
   };
   const surveyRow = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, endDate: s.endDate, status: statusOf(s) });
   const view = (req, p) => ({

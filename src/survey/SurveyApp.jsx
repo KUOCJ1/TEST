@@ -63,6 +63,8 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   const [autoPhase, setAutoPhase] = useState(null);
   // 做過這份評量才需要選「課前／課後」；第一次作答一律是課前，不讓新使用者面對看不懂的選項。
   const [hasPrior, setHasPrior] = useState(false);
+  // 班級附加的問卷：這次的結果會提供給哪個班的教練（作答前就要說清楚）。
+  const [requestedBy, setRequestedBy] = useState(null);
   // 360° 他評的開放題（選填，Sprint 46）。
   const [openComments, setOpenComments] = useState({ keep: '', change: '' });
   const [result, setResult] = useState(null);
@@ -88,6 +90,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   useEffect(() => {
     if (raterType && raterType !== 'self') return undefined; // 評測他人與課前/課後無關，維持手動
     let active = true;
+    api.assessments().then((list) => active && setRequestedBy(list.find((a) => a.id === assessmentId)?.requestedBy?.[0] ?? null)).catch(() => {});
     Promise.all([api.myGroups(), api.mySubmissions()])
       .then(([groups, subs]) => {
         if (!active) return;
@@ -263,6 +266,10 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           <p className="mt-4 text-center text-sm text-slate-500">
             第一次作答？<a href={guidePathFor(assessmentId, baseConfig)} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">先看這份評測在看什麼、結果怎麼讀</a>（新分頁開啟）
           </p>
+        )}
+
+        {requestedBy && !result && (
+          <p className="mt-4 rounded-xl bg-brass-50 px-4 py-3 text-sm text-slate-700">「{requestedBy}」請你做這份問卷，送出後教練看得到這次的結果。</p>
         )}
 
         {/* 送出後只留標題與結果：作答說明、課前課後的選項都不再需要（走查：結果頁第一屏全是作答說明）。 */}

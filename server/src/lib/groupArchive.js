@@ -160,7 +160,7 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
 /** 管理員的「封存班級」清單（唯讀）：班名、公司、題庫、人數、封存日期與原因，成員只給作答筆數。 */
 export function archivedGroupsView(db) {
   const countFor = (g, userId) => db.data.submissions.filter((s) => (s.userId === userId || s.rateeId === userId)
-    && (s.groupId === g.id || (!s.groupId && (s.assessmentId ?? 'ai-competency') === (g.assessmentId ?? 'ai-competency')))).length;
+    && (s.groupId === g.id || (!s.groupId && !s.surveyGroupId && (s.assessmentId ?? 'ai-competency') === (g.assessmentId ?? 'ai-competency')))).length;
   return (db.data.groups ?? []).filter(isArchived).map((g) => ({
     id: g.id,
     name: g.name,

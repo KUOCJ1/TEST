@@ -12,7 +12,7 @@ import { DIMENSION_INTRO, TENSION_INTRO, LOOP_INTRO, FRAMEWORK_PATH } from '../s
 
 vi.mock('../survey/api/client', () => ({
   api: {
-    createSubmission: vi.fn(), myGroups: async () => [], mySubmissions: async () => [], learningResources: async () => [],
+    createSubmission: vi.fn(), myGroups: async () => [], assessments: async () => [], mySubmissions: async () => [], learningResources: async () => [],
     myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [],
   },
 }));

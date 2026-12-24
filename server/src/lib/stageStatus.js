@@ -25,7 +25,7 @@ export function buildStageContext(db, group) {
   const own = group.assessmentId ?? 'ai-competency';
   const subs = db.data.submissions.map(normalizeSubmission).filter((s) => s.assessmentId !== COURSE_SURVEY_ID && (s.groupId
     ? s.groupId === group.id
-    : (group.memberIds ?? []).includes(s.userId) && s.assessmentId === own));
+    : !s.surveyGroupId && (group.memberIds ?? []).includes(s.userId) && s.assessmentId === own));
   const self = new Map(); // `${userId}|${phase}` → true
   for (const s of subs) if (s.raterType === 'self') self.set(`${s.userId}|${s.phase ?? 'pre'}`, true);
   const sessions = (db.data.coachingSessions ?? []).filter((x) => x.groupId === group.id);

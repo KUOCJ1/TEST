@@ -61,7 +61,7 @@ describe('教練可見範圍', () => {
     const x = await setup();
     x.db.data.groups[0].extraAssessmentIds = ['disc'];
     assert.ok(!ids((await x.c1.get('/api/coach/overview').expect(200)).body.submissions).includes('private'));
-    x.db.data.submissions.find((s) => s.id === 'private').groupId = 'g1';
+    x.db.data.submissions.find((s) => s.id === 'private').surveyGroupId = 'g1';
     assert.ok(ids((await x.c1.get('/api/coach/overview').expect(200)).body.submissions).includes('private'));
   });
 });

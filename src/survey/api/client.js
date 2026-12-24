@@ -240,6 +240,7 @@ export const api = {
     request(`/admin/users/${userId}/reset-token`, { method: 'POST' }),
 
   coachOverview: () => request('/coach/overview'),
+  groupExtra: (id, assessmentId) => request(`/coach/groups/${id}/extra/${assessmentId}`),
   // 全站名冊已移除（Sprint 11）：教練只能搜尋，至少 2 個字、最多 10 筆。
   coachUserSearch: (q) => request(`/coach/user-search?q=${encodeURIComponent(q)}`).then((d) => d.users),
   coachGroups: () => request('/coach/groups').then((d) => d.groups),

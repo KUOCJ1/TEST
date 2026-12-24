@@ -15,7 +15,7 @@ import { jaccard, longestCommonSubstring, THRESHOLDS } from '../../scripts/leade
 const { createSubmission } = vi.hoisted(() => ({ createSubmission: vi.fn() }));
 vi.mock('../survey/api/client', () => ({
   api: {
-    createSubmission, myGroups: async () => [], mySubmissions: async () => [], learningResources: async () => [],
+    createSubmission, myGroups: async () => [], assessments: async () => [], mySubmissions: async () => [], learningResources: async () => [],
     myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [],
   },
 }));

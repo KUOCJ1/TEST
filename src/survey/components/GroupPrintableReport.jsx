@@ -525,7 +525,7 @@ export default function GroupPrintableReport({ group, submissions, users, goalSu
   const config = getAssessment(group.assessmentId);
   const date = formatDate(new Date().toISOString());
   const [courseSummary, setCourseSummary] = useState(null);
-  const hasCourse = (group.extraAssessmentIds ?? []).length > 0;
+  const hasCourse = (group.extraAssessmentIds ?? []).includes('ai-course-post');
   useEffect(() => {
     if (!hasCourse) return undefined;
     let active = true;

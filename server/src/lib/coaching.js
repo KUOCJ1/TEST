@@ -24,7 +24,7 @@ export function sessionForLearner(db, s, userId) {
   const coach = db.data.users.find((u) => u.id === s.coachId);
   const group = (db.data.groups ?? []).find((g) => g.id === s.groupId);
   const r = reflectionOf(db, s.id, userId);
-  const mySubs = (db.data.submissions ?? []).filter((x) => x.userId === userId && (x.raterType ?? 'self') === 'self' && (x.groupId === s.groupId || (!x.groupId && x.assessmentId === group?.assessmentId)));
+  const mySubs = (db.data.submissions ?? []).filter((x) => x.userId === userId && (x.raterType ?? 'self') === 'self' && (x.groupId === s.groupId || (!x.groupId && !x.surveyGroupId && x.assessmentId === group?.assessmentId)));
   const comment = mySubs
     .flatMap((x) => (x.comments ?? []).filter((c) => c.coachId === s.coachId).map((c) => ({ ...c, at: c.updatedAt ?? c.createdAt })))
     .sort((a, b) => new Date(b.at) - new Date(a.at))[0];

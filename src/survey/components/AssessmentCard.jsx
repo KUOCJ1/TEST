@@ -22,7 +22,10 @@ export default function AssessmentCard({
   // 班級限定的問卷（課後問卷）：做完只能回到問卷頁看結果，沒有分析頁，也不能重做。
   const classOnly = !!config?.CLASS_ONLY;
 
-  let startLabel = hasResult ? '重新作答' : '開始作答';
+  // 班級附加的問卷（還沒交）：作答前就要知道是哪個班指定的、教練看得到結果。
+  const requestedBy = assessment.requestedBy?.[0] ?? null;
+
+  let startLabel = hasResult && !requestedBy ? '重新作答' : '開始作答';
   if (!canStart && !hasResult) startLabel = '尚未開放作答';
 
   // 狀態標籤：跟 startLabel（按鈕文字，偏「接下來要做什麼」）分開，這個是純粹
@@ -61,12 +64,18 @@ export default function AssessmentCard({
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {inGroup && <span className="chip bg-ink-700 text-white">班級指定</span>}
+          {(inGroup || requestedBy) && <span className="chip bg-ink-700 text-white">班級指定</span>}
           <span className={`chip ${statusClass}`}>{statusLabel}</span>
           {supports360 && (
             <span className="chip bg-brass-50 text-brass-600">支援 360° 多元評測</span>
           )}
         </div>
+
+        {requestedBy && (
+          <p className="mt-3 rounded-lg bg-brass-50 px-3 py-2 text-sm text-slate-700">
+            「{requestedBy}」請你做這份問卷，教練看得到這次的結果。{hasResult && '你之前自己做的結果不會提供給教練。'}
+          </p>
+        )}
 
         {hasResult && !classOnly && (
           <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
@@ -93,7 +102,7 @@ export default function AssessmentCard({
           <button type="button" onClick={() => onStart(assessment.id)} className="btn-primary w-full whitespace-nowrap">
             查看我的結果
           </button>
-        ) : hasResult ? (
+        ) : hasResult && !requestedBy ? (
           <button type="button" onClick={() => onViewAnalysis(assessment.id)} className="btn-primary w-full whitespace-nowrap">
             查看分析
           </button>
@@ -109,7 +118,10 @@ export default function AssessmentCard({
         )}
         {!classOnly && (hasResult || (supports360 && onGoTo360)) && (
           <div className="flex flex-wrap gap-2">
-            {hasResult && !alreadySubmitted && canStart && (
+            {hasResult && requestedBy && (
+              <button type="button" onClick={() => onViewAnalysis(assessment.id)} className="btn-secondary btn-sm flex-1 whitespace-nowrap">查看之前的分析</button>
+            )}
+            {hasResult && !requestedBy && !alreadySubmitted && canStart && (
               <button type="button" onClick={() => onStart(assessment.id)} className="btn-secondary btn-sm flex-1 whitespace-nowrap">
                 {startLabel}
               </button>

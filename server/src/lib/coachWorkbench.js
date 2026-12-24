@@ -22,7 +22,7 @@ export function workbenchForGroup(db, group, coachId) {
   const own = group.assessmentId ?? 'ai-competency';
   const subs = db.data.submissions.map(normalizeSubmission).filter((s) => s.assessmentId !== COURSE_SURVEY_ID && (s.groupId
     ? s.groupId === group.id
-    : group.memberIds.includes(s.userId) && s.assessmentId === own));
+    : !s.surveyGroupId && group.memberIds.includes(s.userId) && s.assessmentId === own));
   const selfBy = new Map();
   for (const s of subs) {
     if (s.raterType !== 'self') continue;

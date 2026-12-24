@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { MIN_GROUP } from '../lib/privacyThreshold.js';
 import { isTrialUser, trialAssessmentIds } from '../lib/trial.js';
+import { isAttachable, pendingExtraGroups } from '../lib/extraAssessments.js';
 
 /** @param {{db, requireAuth}} deps */
 export function createAssessmentsRouter({ db, requireAuth }) {
@@ -35,7 +36,12 @@ export function createAssessmentsRouter({ db, requireAuth }) {
     }
     // 試用帳號（推廣期自行註冊）：只看得到開放試用的評量（見 lib/trial.js）。
     if (isTrialUser(db, req.user)) list = list.filter((a) => trialAssessmentIds(req.user).has(a.id));
-    res.json({ assessments: list });
+    // attachable：教練可以附加到班級的評量。requestedBy：哪些班指定這位學員做、還沒交（作答前要讓學員知道教練看得到結果）。
+    const staff = req.user.role !== 'user';
+    res.json({ assessments: list.map((a) => {
+      const requestedBy = pendingExtraGroups(db, req.user.id, a.id).filter((x) => x.phase === 'in_progress').map((x) => x.group.name);
+      return { ...a, ...(staff && isAttachable(a) && { attachable: true }), ...(requestedBy.length > 0 && { requestedBy }) };
+    }) });
   });
 
   // ── 題庫內容覆寫（Sprint 10）──────────────────────────────

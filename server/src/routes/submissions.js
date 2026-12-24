@@ -1,5 +1,6 @@
 import { isGroupArchived, archivedConflict } from '../lib/groupArchive.js';
 import { coachScope, coachHasAssessment } from '../lib/coachScope.js';
+import { pendingExtraGroups } from '../lib/extraAssessments.js';
 import { Router } from 'express';
 import { isRetiredAssessment } from '../lib/retired.js';
 import { randomUUID, createHmac } from 'node:crypto';
@@ -141,7 +142,11 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     // 的那一個——這樣同一學員參加下一梯課程（新班還沒交、舊班已經交過）才能
     // 正確歸到新班，而不是被舊班的重複檢查卡住。都做過或都沒做時退回第一個，
     // 純粹當作 phase guard 用（見下方 403）。
-    const userGroup = matchingGroups.find((g) => !hasSubmittedTo(g.id)) ?? matchingGroups[0];
+    // 附加問卷（lib/extraAssessments.js）：每班每份只算一次，之後重做是學員自己的。
+    const pendingExtras = effectiveRaterType === 'self' ? pendingExtraGroups(db, req.user.id, effectiveAssessmentId) : [];
+    const extraGroup = pendingExtras.find((x) => x.phase === 'in_progress')?.group ?? null;
+    if (!extraGroup && pendingExtras.length > 0) return res.status(403).json({ code: 'PHASE_LOCKED', error: '目前不在開放作答期間' });
+    const userGroup = extraGroup ? null : matchingGroups.find((g) => !hasSubmittedTo(g.id)) ?? matchingGroups[0];
 
     if (userGroup && getGroupPhase(userGroup) !== 'in_progress') {
       return res.status(403).json({ code: 'PHASE_LOCKED', error: '目前不在開放作答期間' });
@@ -163,6 +168,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
       raterType: effectiveRaterType,
       assessmentId: effectiveAssessmentId,
       groupId: userGroup?.id ?? null,
+      ...(extraGroup && { surveyGroupId: extraGroup.id }),
       phase: effectivePhase,
       createdAt: new Date().toISOString(),
       answers: answers && typeof answers === 'object' ? answers : {},
@@ -343,7 +349,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     const { rateeId } = normalizeSubmission(submission);
     const coachesThem = coachScope(db, req.user.id)(submission);
     // 封存班的作答不能再留評語（留評語會寄通知信）。
-    if (isGroupArchived(db, submission.groupId)) return archivedConflict(res);
+    if (isGroupArchived(db, submission.groupId ?? submission.surveyGroupId)) return archivedConflict(res);
     if (req.user.role !== 'admin' && !coachesThem) {
       return res.status(403).json({ error: '只能對自己班上的學員留評語' });
     }

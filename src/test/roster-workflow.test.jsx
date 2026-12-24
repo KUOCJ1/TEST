@@ -9,9 +9,10 @@ import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 import { ToastProvider } from '../survey/components/Toast';
 
 // B2、B3：「客戶名單」流程（比對、勾選、一次送出）、成員與設定的子分頁、未儲存變更的守門。
-const m = vi.hoisted(() => ({ importRoster: vi.fn(), setGroupExclusions: vi.fn(), setGroupExclusion: vi.fn(), updateGroup: vi.fn(), coachUserSearch: vi.fn() }));
+const m = vi.hoisted(() => ({ importRoster: vi.fn(), setGroupExclusions: vi.fn(), setGroupExclusion: vi.fn(), updateGroup: vi.fn(), coachUserSearch: vi.fn(), assessments: vi.fn() }));
 vi.mock('../survey/api/client', () => ({ api: m }));
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset()));
+beforeEach(() => m.assessments.mockResolvedValue([]));
 
 const group = { id: 'g1', name: '客戶乙班', assessmentId: 'ai-competency', memberIds: ['u1', 'u2', 'u3'], targetHeadcount: 5, phase: 'in_progress' };
 const members = [

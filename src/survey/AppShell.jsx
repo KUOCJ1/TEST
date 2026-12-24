@@ -158,7 +158,8 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
   // 「進行中」標籤，學員要自己找「我這個班要做哪一份」。其餘維持原本順序。
   const orderedAssessments = [
     ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] != null),
-    ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] == null),
+    ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] == null && a.requestedBy),
+    ...assessments.filter((a) => groupPhaseByAssessmentId[a.id] == null && !a.requestedBy),
   ];
   // T6：「我的旅程」也要讓還沒開始、評測已截止（報告整理中）的班看得到自己在第幾站；只有已開放閱覽（結案）的班不顯示。
   const statusGroup = myGroups.find((g) => g.id === nextStep?.groupId)

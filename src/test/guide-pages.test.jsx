@@ -10,7 +10,7 @@ import { REGISTRY, getAssessment } from '../survey/data/assessments/index.js';
 import { GUIDES, CUSTOM_GUIDES, guidePathFor } from '../survey/data/assessment-guides.js';
 
 vi.mock('../survey/api/client', () => ({
-  api: { createSubmission: vi.fn(), myGroups: async () => [], mySubmissions: async () => [], learningResources: async () => [], myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [] },
+  api: { createSubmission: vi.fn(), myGroups: async () => [], assessments: async () => [], mySubmissions: async () => [], learningResources: async () => [], myReadingList: async () => [], addToReadingList: async () => ({}), trackArticleClick: async () => {}, myGoals: async () => [] },
 }));
 
 const renderGuide = (id) => render(

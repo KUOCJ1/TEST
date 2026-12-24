@@ -122,7 +122,7 @@ export async function sendGroupDeadlineReminders(db, { now = Date.now(), createS
       if (!wants(user, 'remindDeadline') || user.role === 'admin' || user.role === 'coach') continue; // X2：非受測帳號不提醒
       if (logHas(db, id, ref)) continue;
       const submitted = db.data.submissions.some((s) => s.userId === id && (s.raterType ?? 'self') === 'self'
-        && (s.groupId === group.id || (!s.groupId && (s.assessmentId ?? 'ai-competency') === (group.assessmentId ?? 'ai-competency'))));
+        && (s.groupId === group.id || (!s.groupId && !s.surveyGroupId && (s.assessmentId ?? 'ai-competency') === (group.assessmentId ?? 'ai-competency'))));
       if (submitted) continue;
       const res = await send({ ...groupMail(user, group, moment), to: user.email, ref });
       if (res.ok) sent += 1; else if (res.deferred) deferred += 1; else failed += 1;

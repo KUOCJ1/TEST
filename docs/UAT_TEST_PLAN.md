@@ -142,6 +142,8 @@
 | CCH-26 | P0 | L P | 在 G3（只有 2 人完成）對某位學員按「專業報告」「批次個人報告」；再在 G1（5 人）做同樣的事 | G3：個人報告**沒有**百分位、構面對照班級平均、「常模樣本：N 人」；G1：照常有。學員端「我的分析」在全站樣本少於 3 人時（用全新評量或 L 站）同樣不顯示百分位與常模 |
 | CCH-27 | P1 | L P | 下載班級成績 CSV 與前後測明細 CSV | 檔名都含「教練內部」；日期是當地日期（凌晨設定也不會少一天）；欄位與順序沒變 |
 | CCH-28 | P1 | L | 已下架評量（L9D）的目標到期時，複測提醒排程跑一次（L 站難造資料，可用 `server/test/notifications.test.js` 代驗） | 已下架評量**不寄**複測提醒，也不標記「已寄」；一般評量照寄（DEF-008） |
+| CCH-29 | P0 | L | 學員另外做了本班沒用的評量，教練看總覽與個人結果 | 教練看不到那一份；開班前做的同一份評量看得到 |
+| CCH-30 | P0 | L | 「評量設定 → 附加問卷」勾選一份一般評量；一位學員在勾選前已自己做過，勾選後再做一次 | 學員首頁與作答頁標明是哪個班請他做；總覽切到那一份只看到勾選後那次；主要評量的完成率與分數不變；清單沒有領導力羅盤、接班準備度與已下架評量 |
 
 ## 7. 管理者劇本（ADM）
 
@@ -382,7 +384,8 @@
 | CCH-25、CCH-26 | `privacy-threshold.test.jsx`、e2e `group-report-zh`（教練版標示截圖） |
 | CCH-27、SEC-10 | `csv-export-injection.test.js`、`pre-post-analysis.test.jsx` |
 | CCH-28 | 後端 `notifications.test.js` |
-| CCH-99 | P0 |
+| CCH-29 | 後端 `coach-scope.test.js` |
+| CCH-30 | 後端 `extra-assessments.test.js`；e2e `extra-assessments` |
 | ADM-17 | `admin-audit-reveal.test.jsx` |
 | SEC-18 | 後端 `api.test.js`、`compass-privacy.test.js` |
 
