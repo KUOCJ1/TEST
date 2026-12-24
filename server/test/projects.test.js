@@ -70,7 +70,9 @@ describe('專案層', () => {
     assert.deepEqual(mine.groups.map((g) => [g.id, g.learners, g.completed]), [['g1', 2, 1]]);
     assert.equal(mine.surveys.length, 0);
     assert.ok(!JSON.stringify(await list(x.c1)).includes('祕密'));
-    assert.ok(!JSON.stringify(await list(x.c1)).includes('61'), '不帶分數');
+    const leaked = [];
+    JSON.stringify(await list(x.c1), (k, v) => { if (['result', 'total', 'score', 'average', 'dimensions'].includes(k) || v === 61) leaked.push(k); return v; });
+    assert.deepEqual(leaked, [], '不帶分數');
     const all = (await list(x.a)).projects[0];
     assert.equal(all.groups.length, 2); assert.equal(all.surveys.length, 1);
     await x.c2.delete(`/api/coach/projects/${id}/groups/g1`).expect(404);
