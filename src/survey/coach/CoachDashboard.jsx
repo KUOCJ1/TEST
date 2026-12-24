@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth';
 import GroupWorkspace from './GroupWorkspace';
 import CoachWorkbench from './CoachWorkbench';
 import MultiRaterTab from './MultiRaterTab';
+import ProjectsPage from './ProjectsPage';
 import OnboardingBanner from '../components/OnboardingBanner';
 import { showCoachOnboarding } from '../utils/onboarding';
 import LoadingState from '../components/LoadingState';
@@ -92,6 +93,8 @@ export default function CoachDashboard() {
             <GroupWorkspace key={openRequest?.n ?? 'initial'} users={overview.users} currentUserId={user.id} initialGroupId={openRequest?.id ?? null} initialOpenReport={Boolean(openRequest?.report)}
               page={page} onGoPage={(id) => goPage(id ? `/coach/${id}` : '/coach')} />
           </>
+        ) : page.id === 'projects' ? (
+          <ProjectsPage onOpenGroup={(id) => { setOpenRequest({ id, n: Date.now() }); goPage('/coach'); }} />
         ) : (
           <MultiRaterTab users={overview.users} submissions={overview.submissions} />
         )}

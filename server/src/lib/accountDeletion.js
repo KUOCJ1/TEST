@@ -161,6 +161,7 @@ export function purgeUser(db, user) {
   }
   db.data.engagementInvitees = (db.data.engagementInvitees ?? []).filter((i) => !isInviteeOf(user)(i));
   for (const s of db.data.engagementSurveys ?? []) if (s.coachId === id) s.coachId = null;
+  for (const p of db.data.projects ?? []) p.coachIds = p.coachIds.filter((c) => c !== id);
   dropEntryLinks(db, user);
   db.data.users = db.data.users.filter((u) => u.id !== id);
   pruneFunnelStates(db); // 他的企業作答不在了：只剩他的名單帳戶（含備註）也一併清掉
@@ -203,6 +204,7 @@ export function exportUserData(db, user) {
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
+    projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),
     engagementInvitations: all('engagementInvitees').filter(isInviteeOf(user)).map((i) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === i.surveyId)?.orgName ?? null, name: i.name, email: i.email, dept: i.dept, team: i.team, level: i.level })),
     // 分享羅盤時固定給主管看的他評平均：只列時間，不含數字（和你自己的報告相減可能推出個別評分者）。
     managerOthersAverages: all('managerOthersSnapshots').filter((x) => x.learnerId === id && x.dims).map((x) => ({ assessmentId: x.assessmentId, group: groupName(x.groupId), fixedAt: x.takenAt })),

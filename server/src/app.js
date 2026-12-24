@@ -29,6 +29,7 @@ import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
 import { createEngagementRouter } from './routes/engagement.js';
+import { createProjectsRouter } from './routes/projects.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
 import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
@@ -163,6 +164,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api/admin', createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createFunnelAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createAdminRouter({ db, requireAuth, requireAdmin }));
+  app.use('/api/coach/projects', createProjectsRouter({ db, requireAuth, requireCoach }));
   app.use('/api/coach', createCoachRouter({ db, requireAuth, requireCoach }));
 
   // ── 前端靜態檔（選用）──────────────────────────────────────

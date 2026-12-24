@@ -44,3 +44,24 @@ for (const size of SIZES) {
     await expect(page).toHaveURL(/\/coach$/);
   });
 }
+
+for (const size of SIZES) {
+  test(`專案：建立、放班級、開啟班級 ${size.w}px`, async ({ browser }) => {
+    test.setTimeout(120000);
+    const { coach, group } = await seedClass(`prj${size.w}`, ['林學員']);
+    const page = await openAs(browser, coach, size);
+    await page.goto('/coach/projects');
+    const form = page.getByRole('form', { name: '新增專案' });
+    const name = `客戶甲年度專案 ${size.w} ${group.id.slice(0, 6)}`;
+    await form.getByLabel('專案名稱').fill(name);
+    await form.getByRole('button', { name: '建立專案' }).click();
+    const card = page.getByRole('region', { name, exact: true });
+    await card.getByLabel(`加入 ${name}`).selectOption(`groups:${group.id}`);
+    await expect(card).toContainText(group.name);
+    await expect(card).toContainText('已完成 0／1 人');
+    await noOverflow(page, '專案'); await shot(page, `nav-projects-${size.w}`);
+    await card.getByRole('button', { name: '開啟班級' }).click();
+    await expect(page).toHaveURL(/\/coach$/);
+    await expect(page.getByRole('heading', { level: 3, name: group.name })).toBeVisible({ timeout: 20000 });
+  });
+}
