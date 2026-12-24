@@ -28,12 +28,16 @@ for (const [label, size, mobile] of [['桌機', { width: 1280, height: 900 }, fa
     await noOverflow(page, `${label}工作台`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/d-workbench-${label}.png`, fullPage: false });
 
+    // 桌機（lg 以上）用左側深色選單；平板用頁面裡的分組選單。兩者只會出現一個。
+    const desktop = size.width >= 1024;
+    const navName = desktop ? '側邊導覽' : '管理功能';
+    if (!mobile) await expect(page.getByRole('navigation', { name: desktop ? '管理功能' : '側邊導覽' })).toBeHidden();
     const go = async (name) => {
       if (mobile) await page.getByRole('combobox', { name: '管理分頁' }).selectOption({ label: name });
-      else await page.getByRole('navigation', { name: '管理功能' }).getByRole('button', { name, exact: true }).click();
+      else await page.getByRole('navigation', { name: navName }).getByRole('button', { name, exact: true }).click();
     };
     if (!mobile) {
-      const nav = page.getByRole('navigation', { name: '管理功能' });
+      const nav = page.getByRole('navigation', { name: navName });
       for (const g of ['營運', '名單', '題庫與資料', '帳號與安全']) await expect(nav.getByText(g, { exact: true }).first()).toBeVisible();
       for (const b of await nav.getByRole('button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
@@ -55,9 +59,9 @@ for (const [label, size, mobile] of [['桌機', { width: 1280, height: 900 }, fa
     await expect(page.getByRole('region', { name: '名單' })).toBeVisible({ timeout: 15000 });
     await noOverflow(page, `${label}名單`);
     if (!mobile) {
-      const nav = page.getByRole('navigation', { name: '管理功能' });
+      const nav = page.getByRole('navigation', { name: navName });
       await expect(nav.getByRole('button', { name: '名單', exact: true })).toHaveAttribute('aria-current', 'page');
-      await expect(nav.getByRole('button', { name: '工作台', exact: true })).not.toHaveAttribute('aria-current', 'page');
+      await expect(nav.getByRole('button', { name: desktop ? '管理後台' : '工作台', exact: true })).not.toHaveAttribute('aria-current', 'page');
       await page.mouse.move(900, 600); // 滑鼠移開，截圖不要帶到上一個按鈕的 hover 底色
       await page.waitForTimeout(400); // 等 transition-colors 結束
     }

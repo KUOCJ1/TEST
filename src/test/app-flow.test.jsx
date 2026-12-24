@@ -261,8 +261,25 @@ describe('App 流程', () => {
     expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
     // 預設分頁是「工作台」（D1／D2）；統計數字在「各評量統計」。
     expect(await screen.findByRole('region', { name: '新名單' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '各評量統計' }));
+    const menu = () => within(screen.getByRole('navigation', { name: '管理功能' }));
+    fireEvent.click(menu().getByRole('button', { name: '各評量統計' }));
     expect(screen.getByText('註冊人數')).toBeInTheDocument();
+  });
+
+  it('剛登入、選單一出現就點「管理後台」：不會被登入後的自動導頁蓋掉', async () => {
+    renderApp();
+    await navigateToLogin();
+    fillLogin('admin@demo.tw', 'admin1234');
+    const clicked = new Promise((resolve) => {
+      const mo = new MutationObserver(() => {
+        const b = screen.queryAllByRole('button', { name: '管理後台' })[0];
+        if (b) { mo.disconnect(); fireEvent.click(b); resolve(); }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    });
+    fireEvent.click(screen.getByRole('button', { name: '登入帳號' }));
+    await clicked;
+    expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
   });
 
   it('管理後台分頁依用途命名並附說明：班級分析／各評量統計；切換後說明跟著換', async () => {
@@ -272,13 +289,14 @@ describe('App 流程', () => {
     fireEvent.click(screen.getByRole('button', { name: '登入帳號' }));
     fireEvent.click((await screen.findAllByRole('button', { name: '管理後台' }))[0]);
     expect(await screen.findByRole('heading', { name: '管理後台' }, { timeout: 15000 })).toBeInTheDocument();
-    ['工作台', '班級分析', '各評量統計', '名單', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '系統狀態'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeInTheDocument());
+    const menu = () => within(screen.getByRole('navigation', { name: '管理功能' }));
+    ['工作台', '班級分析', '各評量統計', '名單', '用戶管理', '班別與發佈', '專案範本', '題庫內容', '批次上傳', '系統狀態'].forEach((n) => expect(menu().getByRole('button', { name: n })).toBeInTheDocument());
     expect(screen.getByText(/今天要處理什麼/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '各評量統計' }));
+    fireEvent.click(menu().getByRole('button', { name: '各評量統計' }));
     expect(screen.queryByRole('button', { name: '快速分析' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '數據分析' })).not.toBeInTheDocument();
     expect(screen.getByText(/選一份評量，看所有填答者的整體分佈/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '班級分析' }));
+    fireEvent.click(menu().getByRole('button', { name: '班級分析' }));
     expect(screen.getByText(/選一個班級，看這一班的分數/)).toBeInTheDocument();
     expect(screen.getByText(/題庫啟用狀態/)).toBeInTheDocument();
   });

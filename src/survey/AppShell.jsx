@@ -31,6 +31,7 @@ import ChatBot from './components/ChatBot';
 import UserMenu from './components/UserMenu';
 import OfflineBanner from './components/OfflineBanner';
 import SideNav from './components/SideNav';
+import { ADMIN_NAV_CHILDREN } from './admin/adminTabs';
 import { COACH_PAGES } from './coach/coachPages';
 import { confirmLeaveCurrent } from './hooks/useUnsavedGuard';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -57,6 +58,11 @@ const PAGE_TITLES = [
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
   ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '敬業度調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
+// 左側選單用的目前位置：管理後台的子頁面放在 ?tab=（工作台就是上層的「管理後台」）。
+const sideNavPath = ({ pathname, search }) => {
+  const tab = pathname === '/admin' ? new URLSearchParams(search).get('tab') : null;
+  return tab && tab !== 'home' ? `/admin?tab=${tab}` : pathname;
+};
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
@@ -360,7 +366,7 @@ function AppShellInner() {
     ...(isCoach && !isAdmin ? [coachTab] : []),
     ...(isAdmin ? [
       coachTab,
-      { id: 'admin', label: '管理後台', shortLabel: '管理', path: '/admin', Icon: Shield },
+      { id: 'admin', label: '管理後台', shortLabel: '管理', path: '/admin', Icon: Shield, children: ADMIN_NAV_CHILDREN },
     ] : []),
     ...(engagementOn ? [{ id: 'engagement', label: '敬業度調查', shortLabel: '敬業度', path: '/engagement', Icon: Gauge }] : []),
     // 「個人設定」收進右上角使用者選單（Sprint 8）：分頁只放功能頁，桌機不再折成兩行、
@@ -457,7 +463,7 @@ function AppShellInner() {
     // 內容才不會被它們蓋住（Sprint 8 驗收條件 8.6）。
     <div className={`min-h-screen ${showBottomNav ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-20' : ''} ${showBottomNav ? 'lg:pl-60' : ''}`}>
       {/* 桌機左側導覽（lg 以上）；作答／選擇受評者時不顯示，讓使用者專心填答。 */}
-      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={goTo} currentPath={location.pathname} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
+      {showBottomNav && <SideNav tabs={tabs} badges={navBadges} isTabActive={isTabActive} onNavigate={goTo} currentPath={sideNavPath(location)} logoSrc={`${import.meta.env.BASE_URL}favicon.svg`} />}
       <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-1 sm:px-6 sm:py-2.5">
           {/* 點名稱回到「我的評量」。作答進度會自動儲存在瀏覽器，離開不會遺失。 */}

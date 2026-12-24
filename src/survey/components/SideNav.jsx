@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { badgeText } from '../utils/navBadges';
 
@@ -31,7 +32,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
             <div key={g.label} className="mb-3">
               <p className="px-3 pb-1 pt-2 text-xs font-semibold tracking-wide" style={{ color: '#c5cec9' }}>{g.label}</p>
               {items.map((t) => {
-                // 有子頁面的項目（教練後台）：停在子頁面時，只標示子項目。
+                // 有子頁面的項目（教練後台、管理後台）：停在子頁面時只標示子項目；子項目只在進到那一區才展開。
                 const active = t.children ? currentPath === t.path : isTabActive(t.path);
                 return (
                   <div key={t.id}>
@@ -40,7 +41,7 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
                     aria-current={active ? 'page' : undefined}
                     title={t.hint}
                     onClick={() => onNavigate(t.path)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors"
+                    className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors"
                     style={active ? { background: 'rgba(212,162,76,.22)', color: '#ffffff' } : undefined}
                   >
                     <t.Icon className="h-5 w-5 shrink-0" style={{ color: active ? '#d4a24c' : undefined }} aria-hidden="true" />
@@ -52,14 +53,17 @@ export default function SideNav({ tabs, badges = {}, isTabActive, onNavigate, lo
                       </span>
                     )}
                   </button>
-                  {t.children?.map((c) => {
+                  {isTabActive(t.path) && t.children?.map((c) => {
                     const on = currentPath === c.path;
                     return (
-                      <button key={c.path} type="button" aria-current={on ? 'page' : undefined} onClick={() => onNavigate(c.path)}
-                        className="flex w-full items-center rounded-lg py-2 pl-11 pr-3 text-left text-sm font-medium transition-colors"
+                      <Fragment key={c.path}>
+                      {c.group && <p className="pb-0.5 pl-11 pt-2 text-xs font-semibold" style={{ color: '#9fada6' }}>{c.group}</p>}
+                      <button type="button" aria-current={on ? 'page' : undefined} onClick={() => onNavigate(c.path)}
+                        className="flex min-h-[44px] w-full items-center rounded-lg py-2 pl-11 pr-3 text-left text-sm font-medium transition-colors"
                         style={on ? { background: 'rgba(212,162,76,.22)', color: '#ffffff' } : { color: '#d9dfdb' }}>
                         {c.label}
                       </button>
+                      </Fragment>
                     );
                   })}
                   </div>

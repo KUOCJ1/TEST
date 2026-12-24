@@ -108,6 +108,7 @@ function AppRoutes() {
   const [joinInfo, setJoinInfo] = useState(null);
   const [joinResolved, setJoinResolved] = useState(false);
   const [managerCode, setManagerCode] = useState(readManagerCode);
+  const [openedByManagerLink] = useState(() => Boolean(readManagerCode())); // 接受邀請後 managerCode 會清掉，這個不會
   const [managerInfo, setManagerInfo] = useState(null);
   useEffect(() => {
     if (user || !managerCode) return undefined;
@@ -342,6 +343,14 @@ function AppRoutes() {
     return <Suspense fallback={<LoadingState fullScreen />}><CompanyCheckPage /></Suspense>;
   }
   // 已登入的人開到登入入口網址（例如從舊書籤、返回鍵）：回到系統首頁。報到碼／邀請碼已在上面處理完才會走到這裡。
+  // 帶代碼的連結（報到、邀請、主管、風格對照、追蹤 360°）登入後各有自己的目的地，這裡不能搶先導走。
+  const hasOwnDestination = Boolean(joinCode || inviteCode || compareCode || pulseId || openedByManagerLink);
+  // 一般登入：外框等到了目的頁才出現。以前先在 / 顯示選單再轉去 /home，使用者若剛好在那一瞬間點選單，
+  // 會被隨後的自動導頁蓋掉。
+  if (user && !hasOwnDestination && (authRoute || location.pathname === '/')) {
+    const defaultAid = user.preferences?.defaultAssessmentId;
+    return <Navigate to={defaultAid ? `/survey/${defaultAid}` : '/home'} replace />;
+  }
   if (user && authRoute) return <Navigate to="/" replace />;
   if (user) {
     return (

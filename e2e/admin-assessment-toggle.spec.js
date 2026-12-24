@@ -14,7 +14,7 @@ test('管理者停用題庫後，學員看不到該評量；重新啟用後恢�
   await page.getByRole('button', { name: '管理後台' }).click();
   // 管理後台預設是「工作台」；題庫啟用／停用的開關在「各評量統計」分頁最上方。
   await expect(page.getByRole('region', { name: '題庫啟用狀態' })).toBeVisible({ timeout: 15000 });
-  await page.getByRole('navigation', { name: '管理功能' }).getByRole('button', { name: '各評量統計', exact: true }).click();
+  await page.getByRole('navigation', { name: '側邊導覽' }).getByRole('button', { name: '各評量統計', exact: true }).click();
   await page.waitForSelector('text=題庫啟用狀態', { timeout: 10000 });
 
   // 無障礙檢查：管理後台（含 Sprint 3 新增的延伸閱讀使用情形面板）。

@@ -46,7 +46,7 @@ test('手機：免註冊作答 → 留資料 → 完整報告；管理員看得�
   await acceptConsentIfAsked(ap);
   // 預設進「工作台」（D1／D2）；網址帶 ?tab= 可直接分享。
   await expect(ap.getByRole('region', { name: '新名單' })).toBeVisible({ timeout: 20000 });
-  await ap.getByRole('navigation', { name: '管理功能' }).getByRole('button', { name: '名單', exact: true }).click();
+  await ap.getByRole('navigation', { name: '側邊導覽' }).getByRole('button', { name: '名單', exact: true }).click();
   await expect(ap).toHaveURL(/tab=leads/);
   await showTestData(ap);
   const funnel = ap.getByRole('region', { name: '名單' });
