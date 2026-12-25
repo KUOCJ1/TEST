@@ -41,7 +41,7 @@
 | `/company-check` 走登入限流 | 講座現場同一個 Wi-Fi 約 5 人就會被擋 | BACKLOG R08 |
 | 360° 他評頁沒有寫教練看得到評分者姓名與分數 | 評分者可能以為對教練也匿名 | BACKLOG M02 |
 | npm audit 1 個 moderate（後端 `semver`） | 目前未見可直接利用的路徑，仍應更新 | BACKLOG R09 |
-| 偶發 e2e（`focus-visible`、主管分享 1280px） | 只影響 CI，偶爾要重跑 | BACKLOG C07 |
+| 偶發 e2e（`focus-visible`、主管分享 1280px） | 主管分享的根因是邀請連結限流，已修好、待部署；焦點測試再觀察 | BACKLOG C07 |
 
 ## 需要 CJ哥 做的事
 

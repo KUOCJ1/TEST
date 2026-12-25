@@ -20,6 +20,8 @@ const BAD_INVITE = { code: 'INVITE_INVALID', error: '這個主管邀請連結無
 export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }) {
   const router = Router();
   const on = requireFeature('manager');
+  // 邀請連結：只算查不到或被拒的次數。同公司的主管常共用一個對外 IP，成功的也算會讓後面的人看到「邀請無法使用」。
+  const inviteLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', error: '嘗試次數過多，請一分鐘後再試' } });
   const lookup = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: '請求過於頻繁，請稍後再試' } });
   const nameOf = (id) => db.data.assessments.find((a) => a.id === id)?.name ?? id;
   const groupInfo = (g) => ({ id: g.id, name: g.name, startDate: g.startDate ?? null, endDate: g.endDate ?? null });
@@ -60,14 +62,14 @@ export function createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }
   });
 
   // ── 主管邀請 ──
-  router.get('/team/invite/:code', on, lookup, (req, res) => {
+  router.get('/team/invite/:code', on, inviteLimiter, (req, res) => {
     const found = findManagerInvite(db, req.params.code);
     if (!found) return res.status(404).json(BAD_INVITE);
     const { invite, group } = found;
     res.json({ groupName: group.name, name: invite.name, email: invite.email, accountExists: db.data.users.some((u) => u.email === invite.email), expiresAt: invite.expiresAt, pledgeVersion: PLEDGE_VERSION });
   });
 
-  router.post('/team/invite/:code/accept', on, requireAuth, lookup, (req, res) => {
+  router.post('/team/invite/:code/accept', on, requireAuth, inviteLimiter, (req, res) => {
     const found = findManagerInvite(db, req.params.code);
     if (!found) return res.status(404).json(BAD_INVITE);
     if (found.invite.email !== normalizeEmail(req.user.email)) return res.status(403).json({ code: 'INVITE_EMAIL_MISMATCH', error: `這個邀請是寄給另一個 Email（${maskEmail(found.invite.email)}），請改用那個帳號登入。` });
