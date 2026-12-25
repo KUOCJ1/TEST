@@ -82,6 +82,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
   const [goals, setGoals] = useState([]);
   const [groupInvites, setGroupInvites] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [raterInvites, setRaterInvites] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -91,15 +92,16 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
     const optional = (p, fallback) => p.catch(() => fallback);
     Promise.all([
       api.assessments(), api.mySubmissions(), api.myGroups(),
-      optional(api.groupMembers(), []), optional(api.myGoals(), []), optional(api.groupInvites(), []),
+      optional(api.groupMembers(), []), optional(api.myGoals(), []), optional(api.groupInvites(), []), optional(Promise.resolve(api.raterInvitesMine?.()), null),
     ])
-      .then(([aList, sList, gList, mList, goalList, inviteList]) => {
+      .then(([aList, sList, gList, mList, goalList, inviteList, raterInviteList]) => {
         setAssessments(aList.filter((a) => !getAssessment(a.id)?.RETIRED)); // 伺服器沒設下架清單時，也不列出沒有題目的題庫
         setMySubmissions(sList);
         setMyGroups(gList);
         setGroupMembers(mList);
         setGoals(goalList);
         setGroupInvites(inviteList);
+        setRaterInvites(raterInviteList?.toRate ?? []);
         setLoadError('');
       })
       .catch((e) => setLoadError(e?.message || '載入失敗'))
@@ -147,7 +149,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
     );
   }
 
-  const nextStep = computeNextStep({ assessments, mySubmissions, myGroups, groupMembers, goals });
+  const nextStep = computeNextStep({ assessments, mySubmissions, myGroups, groupMembers, goals, raterInvites });
   // 班級狀態條優先顯示「下一步」正在講的那個班；沒有的話（例如下一步是 360°
   // 他評或看報告）退回顯示第一個進行中的班別，讓使用者至少知道自己現在的
   // 班級狀態，而不是完全不顯示。
@@ -313,6 +315,7 @@ function RaterSetupRoute({ onConfirm, onCancel }) {
       onCancel={onCancel}
       initialRateeId={preset?.rateeId ?? null}
       initialRaterType={preset?.raterType ?? ''}
+      assessmentId={assessmentId}
       strictAssessmentId={getAssessment(assessmentId)?.STRICT_RATER_PRIVACY ? assessmentId : null}
     />
   );

@@ -91,8 +91,30 @@ describe('computeNextStep', () => {
       { assessmentId: 'leadership-9d', rateeId: 'u2', raterType: 'peer' },
     ];
     const groupMembers = [{ id: 'u2', name: '小華' }, { id: 'u3', name: '小美' }];
-    const result = computeNextStep({ assessments, mySubmissions, myGroups: [], groupMembers });
+    const result = computeNextStep({ assessments, mySubmissions, myGroups: [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed' }], groupMembers });
     expect(result).toMatchObject({ kind: 'rate-others', count: 1 });
+  });
+
+  it('班級指定的評量不支援 360° 時，不因為平台上有別的 360° 題庫就催人評同事', () => {
+    const groups = [{ id: 'g1', assessmentId: 'ai-competency', phase: 'closed' }];
+    const mySubmissions = [{ assessmentId: 'ai-competency', groupId: 'g1', phase: 'pre', raterType: 'self' }, { assessmentId: 'ai-competency', groupId: 'g1', phase: 'post', raterType: 'self' }];
+    expect(computeNextStep({ assessments, mySubmissions, myGroups: groups, groupMembers: [{ id: 'u2', name: '小華', groupIds: ['g1'] }] }).kind).toBe('view-report');
+  });
+
+  it('同時在兩個班：只算 360° 那一班的同學；另一份評量評過他不算評過', () => {
+    const myGroups = [{ id: 'g1', assessmentId: 'ai-competency', phase: 'closed' }, { id: 'g2', assessmentId: 'leadership-9d', phase: 'closed' }];
+    const groupMembers = [{ id: 'u2', groupIds: ['g1'] }, { id: 'u3', groupIds: ['g2'] }, { id: 'u4', groupIds: ['g1', 'g2'] }];
+    const base = [{ assessmentId: 'leadership-9d', groupId: 'g2', phase: 'pre', raterType: 'self' }];
+    expect(computeNextStep({ assessments, mySubmissions: base, myGroups, groupMembers })).toMatchObject({ kind: 'rate-others', count: 2 });
+    expect(computeNextStep({ assessments, mySubmissions: [...base, { assessmentId: 'disc', rateeId: 'u3', raterType: 'peer' }], myGroups, groupMembers }).count).toBe(2);
+  });
+
+  it('羅盤要被邀請才能評：看還沒填的邀請，不看同學人數', () => {
+    const list = [{ id: 'leadership-compass', name: '領導力羅盤' }]; const myGroups = [{ id: 'g1', assessmentId: 'leadership-compass', phase: 'closed' }];
+    const mySubmissions = [{ assessmentId: 'leadership-compass', groupId: 'g1', phase: 'pre', raterType: 'self' }]; const groupMembers = [{ id: 'u2', groupIds: ['g1'] }];
+    const step = (raterInvites) => computeNextStep({ assessments: list, mySubmissions, myGroups, groupMembers, raterInvites });
+    expect(step([]).kind).toBe('view-report');
+    expect(step([{ id: 'i1', assessmentId: 'leadership-compass', usedPhases: [] }, { id: 'i2', assessmentId: 'leadership-compass', usedPhases: ['pre'] }])).toMatchObject({ kind: 'rate-others', assessmentId: 'leadership-compass', count: 1 });
   });
 
   it('不支援 360° 的題庫不會觸發「還有同事等你評分」', () => {
@@ -139,7 +161,7 @@ describe('computeNextStep', () => {
       assessmentId: 'leadership-9d', text: '目標', achievedAt: null,
       reviewDate: new Date(Date.now() - 1000).toISOString(),
     }];
-    const result = computeNextStep({ assessments, mySubmissions, myGroups: [], groupMembers, goals });
+    const result = computeNextStep({ assessments, mySubmissions, myGroups: [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed' }], groupMembers, goals });
     expect(result.kind).toBe('rate-others');
   });
 

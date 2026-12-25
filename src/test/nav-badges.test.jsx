@@ -29,11 +29,13 @@ describe('computeNavBadges', () => {
   it('360°：同學裡還沒評過的人數', () => {
     const b = computeNavBadges({
       now,
-      assessments: [{ id: 'leadership-9d' }],
+      assessments: [{ id: 'leadership-9d' }], myGroups: [group('g1', { phase: 'closed' })],
       groupMembers: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
-      mySubmissions: [{ id: 'x', raterType: 'peer', rateeId: 'a' }],
+      mySubmissions: [{ id: 'x', assessmentId: 'leadership-9d', raterType: 'peer', rateeId: 'a' }],
     });
     expect(b['360']).toBe(2);
+    // 班級的評量不支援 360°：沒有要評的人
+    expect(computeNavBadges({ now, assessments: [{ id: 'leadership-9d' }], myGroups: [group('g1', { phase: 'closed', assessmentId: 'ai-competency' })], groupMembers: [{ id: 'a' }] })['360']).toBe(0);
   });
 
   it('學習：本週微練習未做、待填反思、檢視日已到的目標；進行中但還沒到檢視日的目標不算', () => {

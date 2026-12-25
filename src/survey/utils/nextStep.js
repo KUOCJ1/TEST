@@ -1,6 +1,7 @@
 import { getAssessment } from '../data/assessments/index.js';
 import { postOpensAt } from './stages.js';
 import { isSelf } from './ownSubmissions.js';
+import { pendingRatings } from './pendingRatings.js';
 
 // 跟 SurveyApp.jsx 判斷「這個班現在該做課前還是課後」用的是同一套推導方式：
 // 只看「自評」提交、且 groupId 對得上目前這個班，避免不同梯次/舊資料互相污染。
@@ -56,11 +57,12 @@ export function selfDonePhases(mySubmissions, groupId) {
  * @param {Array} data.mySubmissions GET /submissions/me 的結果
  * @param {Array} data.myGroups      GET /groups/mine 的結果（含 phase/coachName/…）
  * @param {Array} data.groupMembers  GET /groups/mine/members 的結果（跨所有班別的同學名單）
+ * @param {Array} data.raterInvites GET /rater-invites/mine 的 toRate（羅盤的他評邀請）
  * @param {Array} data.goals         GET /goals 的結果（用於④的複測提醒）
  * @returns {null | {kind: 'pre'|'post'|'rate-others'|'retest-reminder'|'view-report'|'start-any',
  *   assessmentId, assessmentName, groupId?, count?, goalText?}}
  */
-export function computeNextStep({ assessments = [], mySubmissions = [], myGroups = [], groupMembers = [], goals = [] }) {
+export function computeNextStep({ assessments = [], mySubmissions = [], myGroups = [], groupMembers = [], goals = [], raterInvites = [] }) {
   const nameOf = (id) => assessments.find((a) => a.id === id)?.name ?? id;
 
   // ① / ②：逐一檢查目前「進行中」的班別，看自己還缺課前還是課後。
@@ -95,28 +97,9 @@ export function computeNextStep({ assessments = [], mySubmissions = [], myGroups
     }
   }
 
-  // ③：支援 360° 的題庫裡，還有沒有同學一次都還沒評過（任何關係皆可，跟
-  // MultiRaterHome 現有的「評測他人」邏輯採同一種寬鬆判定——系統不指派特定
-  // 對象與關係，由使用者自行選擇要評誰、評什麼關係）。
-  if (groupMembers.length > 0) {
-    const ratedMemberIds = new Set(
-      mySubmissions
-        .filter((s) => !isSelf(s))
-        .map((s) => s.rateeId),
-    );
-    const supported360 = assessments.filter((a) => getAssessment(a.id)?.SUPPORTS_360);
-    for (const a of supported360) {
-      const pendingCount = groupMembers.filter((m) => !ratedMemberIds.has(m.id)).length;
-      if (pendingCount > 0) {
-        return {
-          kind: 'rate-others',
-          assessmentId: a.id,
-          assessmentName: a.name,
-          count: pendingCount,
-        };
-      }
-    }
-  }
+  // ③：班上還有同學沒評（羅盤是收到邀請還沒填）。規則見 pendingRatings.js，和導覽列的數字同一套。
+  const [toRate] = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers, raterInvites });
+  if (toRate) return { kind: 'rate-others', ...toRate };
 
   // ④：有目標設定了複測日、而且已經到期（且目標還沒達成）——提醒回來複測，
   // 而不是靜靜等使用者自己想起來。
