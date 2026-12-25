@@ -4,6 +4,7 @@ import PhaseBadge from './PhaseBadge';
 import { STATUS_LABEL, currentJourneyStage, daysLeft, journeyStages } from '../utils/journey.js';
 import { thisWeekLine } from '../utils/nextStepText.js';
 import { hasCustomStages, toYmd } from '../utils/stages.js';
+import { getAssessment } from '../data/assessments/index.js';
 
 const md = (ymd) => (ymd ? `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}` : '');
 const TONE = {
@@ -14,6 +15,13 @@ const TONE = {
   upcoming: 'bg-white text-ink-50 ring-1 ring-slate-200',
 };
 
+/** 教練看不看得到評分者：一般 360° 題庫看得到，羅盤看不到，沒有他評的班不提。同時有兩種時以看得到為準，不多承諾。 */
+function raterVisibility(group) {
+  const with360 = [group.assessmentId, ...(group.extraAssessmentIds ?? [])].map(getAssessment).filter((a) => a?.SUPPORTS_360);
+  if (!with360.length) return null;
+  return with360.every((a) => a.STRICT_RATER_PRIVACY) ? 'hidden' : 'shown';
+}
+
 /**
  * 首頁的班級狀態條，Sprint T6 起是可展開的「我的旅程」：
  *  - 收合時（第一屏）：班名、目前第幾站、這站還有幾天，以及「這週要做的」一句話（與上方「下一步」卡片同一個來源）；
@@ -23,6 +31,7 @@ const TONE = {
 export default function GroupStatusBar({ group, nextStep = null, mySubmissions = [], goals = [], now = new Date() }) {
   const [open, setOpen] = useState(false);
   if (!group) return null;
+  const raters = raterVisibility(group);
   const stages = journeyStages(group, { mySubmissions, goals }, now);
   const current = currentJourneyStage(stages);
   // 沒有階段的舊班：倒數沿用原本的「班級整體評測結束」；有階段的班倒數「目前這一站」的截止日
@@ -76,7 +85,7 @@ export default function GroupStatusBar({ group, nextStep = null, mySubmissions =
             ))}
           </ol>
           <p className="mt-2 text-xs leading-snug text-ink-50" data-testid="journey-privacy">
-            教練看得到：你有沒有完成課前、課後評測，以及你的評測結果。教練看不到：你有沒有設定發展目標（教練只看到全班人數）、誰給你的他評與每個人的分數、其他班或其他評量的結果。
+            教練看得到：你有沒有完成課前、課後評測，以及你的評測結果{raters === 'shown' && '、誰給你他評、每個人給的分數'}。教練看不到：你有沒有設定發展目標（教練只看到全班人數）{raters === 'hidden' && '、誰給你他評、每個人給的分數'}、其他班或其他評量的結果。
           </p>
         </div>
       )}

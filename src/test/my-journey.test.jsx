@@ -82,9 +82,22 @@ describe('GroupStatusBar（我的旅程）', () => {
     const text = screen.getByTestId('journey-privacy').textContent;
     expect(text).toMatch(/教練看得到：你有沒有完成課前、課後評測/);
     expect(text).toMatch(/教練看不到：你有沒有設定發展目標/);
-    expect(text).toMatch(/誰給你的他評與每個人的分數/);
+    expect(text).not.toMatch(/誰給你他評/); // 這個班的評量沒有他評
     fireEvent.click(screen.getByRole('button', { name: /我的旅程/ }));
     expect(screen.queryByTestId('journey-stage')).toBeNull();
+  });
+
+  it('隱私說明依班級評量：一般 360° 題庫教練看得到評分者；羅盤看不到；附加評量也算', () => {
+    const textOf = (extra) => {
+      const { unmount } = render(<GroupStatusBar {...props} group={group(STAGES, extra)} />);
+      fireEvent.click(screen.getByRole('button', { name: /我的旅程/ }));
+      const t = screen.getByTestId('journey-privacy').textContent; unmount(); return t.split('教練看不到：');
+    };
+    const [see, hide] = textOf({ assessmentId: 'disc' });
+    expect(see).toMatch(/誰給你他評、每個人給的分數/); expect(hide).not.toMatch(/誰給你他評/);
+    expect(textOf({ assessmentId: 'ai-competency', extraAssessmentIds: ['disc'] })[0]).toMatch(/誰給你他評/);
+    const compass = textOf({ assessmentId: 'leadership-compass' });
+    expect(compass[0]).not.toMatch(/誰給你他評/); expect(compass[1]).toMatch(/誰給你他評、每個人給的分數/);
   });
 
   it('班級還沒開始：顯示哪天開始；沒有下一步時不顯示「這週要做的」；沒有班不顯示', () => {

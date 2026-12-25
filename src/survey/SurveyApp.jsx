@@ -14,6 +14,7 @@ import QuestionCard from './components/QuestionCard';
 import LearningScope from './learning/LearningScope';
 import ResultPanel from './components/ResultPanel';
 import SubmitBurst from './components/SubmitBurst';
+import RaterPrivacyNote from './components/RaterPrivacyNote';
 import RaterSubmittedNotice from './components/RaterSubmittedNotice.jsx';
 import { useConfirm } from './components/useConfirm';
 import { badgeBg } from './utils/color';
@@ -324,6 +325,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           </div>
         )}
 
+        {rater === 'other' && !result && <RaterPrivacyNote assessmentId={assessmentId} className="mt-4" />}
         {raterType && raterType !== 'self' && rateeName && (
           <div className="mt-4 rounded-xl border border-brass-200 bg-brass-50 px-4 py-3 text-sm">
             <span className="font-semibold text-brass-600">你正在評估「{rateeName}」</span>
@@ -470,7 +472,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           {isLastPage && (
             <p className="mt-4 text-center text-xs text-slate-400">
               {isRatingOthers
-                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，回饋會依匿名規則呈現給被評者。`
+                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，對方看不到是誰評的。`
                 : autoPhase
                   ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
                   : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}
@@ -578,7 +580,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
           {isLastPage && (
             <p className="mt-4 text-center text-xs text-slate-400">
               {isRatingOthers
-                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，回饋會依匿名規則呈現給被評者。`
+                ? `將以「${RATER_LABEL[raterType] ?? '他評'}」身份送出，對方看不到是誰評的。`
                 : autoPhase
                   ? `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出。`
                   : `將以「${phase === 'post' ? '課後複測' : '課前評測'}」身份送出，如需變更請至上方調整。`}

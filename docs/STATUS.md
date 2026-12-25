@@ -41,7 +41,7 @@
 |---|---|---|
 | git 歷史與 `gh-pages` 舊提交仍有 L9D 原文（repo 公開） | 會翻歷史的人看得到 | `RETIRE_L9D.md`「風險與提醒」，要不要改寫歷史由 CJ哥 決定 |
 | `/company-check` 走登入限流 | 講座現場同一個 Wi-Fi 約 5 人就會被擋。已修好，待部署 | BACKLOG R08 |
-| 360° 他評頁沒有寫教練看得到評分者姓名與分數 | 評分者可能以為對教練也匿名 | BACKLOG M02 |
+| 360° 他評頁沒有寫教練看得到評分者姓名與分數 | 評分者可能以為對教練也匿名。已修好，待部署 | BACKLOG M02 |
 | npm audit 1 個 moderate（後端 `semver`） | 目前未見可直接利用的路徑，仍應更新 | BACKLOG R09 |
 | 偶發 e2e（`focus-visible`、主管分享 1280px） | 只影響 CI，偶爾要重跑 | BACKLOG C07 |
 
