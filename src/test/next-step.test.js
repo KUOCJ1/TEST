@@ -64,7 +64,7 @@ describe('computeNextStep', () => {
 
   it('先練習的提示比「評測他人」「目標複測」晚：他評與到期的目標比較急', () => {
     const groupMembers = [{ id: 'u2', name: '小華' }];
-    expect(computeNextStep({ assessments, mySubmissions: preAt(0), myGroups: inProgress(), groupMembers }).kind).toBe('rate-others');
+    expect(computeNextStep({ assessments, mySubmissions: preAt(0), myGroups: inProgress({ memberIds: ['me', 'u2'] }), groupMembers }).kind).toBe('rate-others');
   });
 
   it('班級「尚未開始」時不會被當成①或②的候選', () => {
@@ -75,7 +75,7 @@ describe('computeNextStep', () => {
   });
 
   it('③：課前課後都做完了，但還有同學的 360° 他評沒做', () => {
-    const myGroups = [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed' }];
+    const myGroups = [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed', memberIds: ['me', 'u2', 'u3'] }];
     const mySubmissions = [
       { assessmentId: 'leadership-9d', groupId: 'g1', phase: 'pre', raterType: 'self' },
       { assessmentId: 'leadership-9d', groupId: 'g1', phase: 'post', raterType: 'self' },
@@ -91,7 +91,7 @@ describe('computeNextStep', () => {
       { assessmentId: 'leadership-9d', rateeId: 'u2', raterType: 'peer' },
     ];
     const groupMembers = [{ id: 'u2', name: '小華' }, { id: 'u3', name: '小美' }];
-    const result = computeNextStep({ assessments, mySubmissions, myGroups: [], groupMembers });
+    const result = computeNextStep({ assessments, mySubmissions, myGroups: [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed', memberIds: ['me', 'u2', 'u3'] }], groupMembers });
     expect(result).toMatchObject({ kind: 'rate-others', count: 1 });
   });
 
@@ -139,7 +139,7 @@ describe('computeNextStep', () => {
       assessmentId: 'leadership-9d', text: '目標', achievedAt: null,
       reviewDate: new Date(Date.now() - 1000).toISOString(),
     }];
-    const result = computeNextStep({ assessments, mySubmissions, myGroups: [], groupMembers, goals });
+    const result = computeNextStep({ assessments, mySubmissions, myGroups: [{ id: 'g1', assessmentId: 'leadership-9d', phase: 'closed', memberIds: ['me', 'u2'] }], groupMembers, goals });
     expect(result.kind).toBe('rate-others');
   });
 
