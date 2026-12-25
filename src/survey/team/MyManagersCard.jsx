@@ -6,7 +6,7 @@ import { useFeatures } from '../hooks/useFeatures';
 export default function MyManagersCard() {
   const { manager: on } = useFeatures();
   const [managers, setManagers] = useState([]);
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState([]);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!on) return undefined;
@@ -16,11 +16,14 @@ export default function MyManagersCard() {
   }, [on]);
   if (!on || !managers.length) return null;
   const toggle = async (m, a) => {
-    setBusy(`${m.id}${a.id}`); setError('');
+    const key = `${m.id}${a.id}`;
+    setBusy((list) => [...list, key]); setError('');
     try {
       const next = await api.setManagerShare(m.id, a.id, !a.shared);
-      setManagers((list) => list.map((x) => (x.id === m.id ? next : x)));
-    } catch (e) { setError(e.message || '儲存失敗，請再試一次'); } finally { setBusy(''); }
+      // 只更新這一份：連續勾兩份時回應可能前後顛倒，整筆蓋掉會把另一份顯示成相反的狀態。
+      const shared = Boolean(next.assessments.find((x) => x.id === a.id)?.shared);
+      setManagers((list) => list.map((x) => (x.id === m.id ? { ...x, assessments: x.assessments.map((y) => (y.id === a.id ? { ...y, shared } : y)) } : x)));
+    } catch (e) { setError(e.message || '儲存失敗，請再試一次'); } finally { setBusy((list) => list.filter((k) => k !== key)); }
   };
   return (
     <section id="my-manager" className="card" aria-label="主管可以看到什麼">
@@ -31,7 +34,7 @@ export default function MyManagersCard() {
           <legend className="text-sm font-semibold text-slate-700">{m.managerName}（{m.groupName}）</legend>
           {m.assessments.map((a) => (
             <label key={a.id} className="flex min-h-[44px] items-center gap-3 text-sm text-slate-700">
-              <input type="checkbox" checked={a.shared} disabled={busy === `${m.id}${a.id}`} onChange={() => toggle(m, a)} className="h-5 w-5 shrink-0 accent-ink-700" />分享「{a.name}」的摘要
+              <input type="checkbox" checked={a.shared} disabled={busy.includes(`${m.id}${a.id}`)} onChange={() => toggle(m, a)} className="h-5 w-5 shrink-0 accent-ink-700" />分享「{a.name}」的摘要
             </label>
           ))}
         </fieldset>

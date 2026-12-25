@@ -12,8 +12,10 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
 
 test('鍵盤 Tab 到按鈕：焦點外框 2px 實線，對頁面底 ≥ 3:1', async ({ page }) => {
   await page.goto('/welcome');
+  await page.getByRole('button', { name: '登入平台' }).first().waitFor({ timeout: 20000 }); // 畫面出來才按 Tab
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
+  await expect(page.locator(':focus')).toHaveCSS('outline-width', '2px'); // 有 transition 的元件要等動畫跑完
   const info = await page.evaluate(() => {
     const el = document.activeElement;
     const cs = getComputedStyle(el);
@@ -35,8 +37,8 @@ test('登入頁輸入框：邊框對底色 ≥ 3:1，聚焦時有外框', async 
   await input.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  const o = await input.evaluate((el) => ({ w: getComputedStyle(el).outlineWidth, s: getComputedStyle(el).outlineStyle }));
-  expect(o).toEqual({ w: '2px', s: 'solid' });
+  await expect(input).toHaveCSS('outline-width', '2px');
+  await expect(input).toHaveCSS('outline-style', 'solid');
 });
 
 test('作答量表：用鍵盤選到的那一格，外框畫在整格（label）上', async ({ page }) => {
@@ -48,11 +50,8 @@ test('作答量表：用鍵盤選到的那一格，外框畫在整格（label）
   await radio.waitFor({ timeout: 20000 });
   await radio.focus();
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(400); // 等 transition-all 跑完，避免讀到動畫中間值
-  const label = await page.evaluate(() => {
-    const el = document.activeElement;
-    const l = el.closest('label');
-    return l ? { w: getComputedStyle(l).outlineWidth, s: getComputedStyle(l).outlineStyle } : null;
-  });
-  expect(label).toEqual({ w: '2px', s: 'solid' });
+  // 會重試的檢查：transition-all 跑完前讀到的是動畫中間值
+  const label = page.locator('label:has(:focus)');
+  await expect(label).toHaveCSS('outline-width', '2px');
+  await expect(label).toHaveCSS('outline-style', 'solid');
 });
