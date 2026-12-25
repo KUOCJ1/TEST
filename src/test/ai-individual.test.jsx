@@ -73,10 +73,10 @@ describe('個人報告', () => {
 describe('班級報告（客戶版）', () => {
   const subs = (n) => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, userId: `u${i}`, userName: `員工${i}號`, assessmentId: ID, raterType: 'self', phase: 'pre', createdAt: '2026-12-01T00:00:00Z', result: buildResult(byDim({ A: 2 }), cfg) }));
   const show = (n) => wrap(<GroupPrintableReport group={{ id: 'g', name: '員工班', assessmentId: ID, memberIds: subs(n).map((s) => s.userId) }} submissions={subs(n)} users={subs(n).map((s) => ({ id: s.userId, name: s.userName, email: 'x@x' }))} onClose={() => {}} />);
-  it('4 人不給任何分數；5 人給構面平均、需求與資料安全比例，沒有個人', async () => {
+  it('4 人不給任何分數；5 人給構面平均、需求與資料安全的區間，沒有個人', async () => {
     api.aiGroupSummary.mockResolvedValue({ hidden: true, min: 5 }); const a = show(4); expect(portal.textContent).toContain('完成人數少於 5 位'); expect(portal.textContent).not.toMatch(/員工\d號|方向與共識/); a.unmount();
-    api.aiGroupSummary.mockResolvedValue({ n: 5, jobs: [{ label: '業務', n: 5 }], frequency: [{ label: '幾乎每天', percent: 100 }], needs: [{ label: '行銷內容', percent: 80 }], pastedPercent: 40 }); show(5);
-    await waitFor(() => expect(portal.textContent).toContain('40% 的人')); expect(portal.textContent).toContain('方向與共識'); expect(portal.textContent).toContain('行銷內容 80%'); expect(portal.textContent).not.toMatch(/員工\d號/);
+    api.aiGroupSummary.mockResolvedValue({ n: 5, jobs: [{ label: '業務', n: 5 }], frequency: [{ label: '幾乎每天', percent: 100 }], needs: [{ label: '行銷內容', percent: 80 }], pastedBand: '25–49%' }); show(5);
+    await waitFor(() => expect(portal.textContent).toContain('比例落在「25–49%」')); expect(portal.textContent).toContain('方向與共識'); expect(portal.textContent).toContain('行銷內容 80%'); expect(portal.textContent).not.toMatch(/員工\d號/);
   });
 });
 

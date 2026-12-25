@@ -1,5 +1,5 @@
 // 個人 AI 應用力自評（ai-individual）的隱私規則與彙總，全部集中在這裡（docs/AI_INDIVIDUAL.md）。
-//   - F4（曾把公司內部資料貼進個人 AI 帳號）的個人作答，任何端點都不回傳；只有 5 人以上的整體比例，不分部門、不分職務。
+//   - F4（曾把公司內部資料貼進個人 AI 帳號）的個人作答，任何端點都不回傳；5 人以上只給整體比例的區間（pastedBand），不給精確比例，不分部門、不分職務。
 //   - 客戶端（客戶版報告、公司對照）只有 5 人以上的彙總。職務別只給人數，每類 5 人以上才列；不給各職務的分數，免得相減推回。
 //   - 主管角色拿不到這份評量（lib/managerSummary.js 的白名單不含它）。
 import { clientMinOf } from './clientThreshold.js';
@@ -51,6 +51,9 @@ function classSubmissions(db, g) {
 
 const HIDDEN = { hidden: true, min: AI_MIN };
 const pct = (k, n) => Math.round((k / n) * 100);
+/** F4 的比例只給四級區間。5 人以上時，「全部都有」和「差一個人」同一級、「全部沒有」和「只有一個人」同一級；
+ *  級距改細（例如 5% 一級）就會在 100% 時揭露每一個人，不要改。 */
+export const pastedBand = (k, n) => (k * 4 >= n * 3 ? '75% 以上' : k * 2 >= n ? '50–74%' : k * 4 >= n ? '25–49%' : '未滿 25%');
 const share = (options, subs, pick) => options.map((label) => ({ label, percent: pct(subs.filter((s) => pick(s).includes(label)).length, subs.length) }));
 const needsShare = (subs) => share(NEEDS, subs, (s) => s.answers?.N1 ?? []);
 
@@ -62,7 +65,7 @@ export function classSummary(db, group) {
   const answered = subs.filter((s) => Number.isInteger(s.answers?.F4));
   return {
     n: subs.length, jobs, frequency: share(FREQUENCY, subs, (s) => [s.answers?.P2]), needs: needsShare(subs),
-    pastedPercent: answered.length >= AI_MIN ? pct(answered.filter((s) => s.answers.F4 >= 4).length, answered.length) : null,
+    pastedBand: answered.length >= AI_MIN ? pastedBand(answered.filter((s) => s.answers.F4 >= 4).length, answered.length) : null,
   };
 }
 

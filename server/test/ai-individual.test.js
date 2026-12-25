@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
-import { AI_ID, JOBS, FREQUENCY, NEEDS, cleanAiAnswers } from '../src/lib/aiIndividual.js';
+import { AI_ID, JOBS, FREQUENCY, NEEDS, cleanAiAnswers, pastedBand } from '../src/lib/aiIndividual.js';
 import { COMPANY_MATURITY_SEED as SEED } from '../src/lib/companyMaturitySeed.js';
 import { SHAREABLE } from '../src/lib/managerSummary.js';
 import { PREP_EXCLUDED } from '../src/lib/coachPrep.js';
@@ -54,10 +54,16 @@ describe('F4 不外流、客戶端 5 人門檻', () => {
     noF4(groupReportSummary(db, group)); assert.ok(!SHAREABLE.includes(AI_ID)); await me.get('/api/ai-individual/groups/g1/summary').expect(404);
     assert.ok(JSON.stringify(exportUserData(db, users[0])).includes('"F4":5'));
   });
-  test('4 人：班級彙總與營運員彙總都不給數字；5 人才給 F4 整體比例', async () => {
+  test('4 人：班級彙總與營運員彙總都不給數字；5 人才給 F4，而且只有區間', async () => {
     const four = await setup(4); const c4 = await login4(four); assert.deepEqual((await c4.get('/api/ai-individual/groups/g1/summary')).body, { hidden: true, min: 5 }); assert.equal(groupReportSummary(four.db, four.group).phases.pre.available, false);
     const five = await setup(5, () => 3, (i) => ({ F4: i < 2 ? 4 : 1 })); const c5 = await login4(five); const { body } = await c5.get('/api/ai-individual/groups/g1/summary').expect(200);
-    assert.equal(body.n, 5); assert.equal(body.pastedPercent, 40); assert.deepEqual(body.frequency.at(-1), { label: '幾乎每天', percent: 100 });
+    assert.equal(body.n, 5); assert.equal(body.pastedBand, '25–49%'); assert.equal(body.pastedPercent, undefined); assert.deepEqual(body.frequency.at(-1), { label: '幾乎每天', percent: 100 });
+  });
+  test('F4 區間：全部都有和差一個人分不出來，全部沒有和只有一個人也分不出來（5 人以上任何人數）', async () => {
+    for (let n = 5; n <= 60; n += 1) { assert.equal(pastedBand(n, n), '75% 以上'); assert.equal(pastedBand(n - 1, n), '75% 以上'); assert.equal(pastedBand(0, n), '未滿 25%'); assert.equal(pastedBand(1, n), '未滿 25%'); }
+    assert.deepEqual([[1, 4], [249, 1000], [1, 2], [499, 1000], [3, 4], [749, 1000]].map(([k, n]) => pastedBand(k, n)), ['25–49%', '未滿 25%', '50–74%', '25–49%', '75% 以上', '50–74%']);
+    const bodyOf = async (k) => { const s = await setup(5, () => 3, (i) => ({ F4: i < k ? 5 : 1 })); return (await (await login4(s)).get('/api/ai-individual/groups/g1/summary').expect(200)).body; };
+    assert.deepEqual(await bodyOf(5), await bodyOf(4)); assert.deepEqual(await bodyOf(0), await bodyOf(1));
   });
   test('職務別每類 5 人以上才列，只有人數、沒有分數', async () => {
     const s = await setup(9, () => 3, (i) => ({ P1: i < 5 ? '業務' : '品保' })); const { body } = await (await login4(s)).get('/api/ai-individual/groups/g1/summary');
