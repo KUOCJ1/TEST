@@ -7,13 +7,21 @@ import {
   createLead, notifyNewLead, sendLeadReport, postLeadWebhook, publicReport, bookingConfig, LEAD_STATUSES,
 } from '../lib/aiMaturity.js';
 
+// 每個 IP 每 15 分鐘可以送出幾筆名單。講座現場多人共用同一個對外 IP，所以預設放到 60；
+// 可用 CAMPAIGN_SUBMIT_LIMIT 調整。填錯（0、負數、非整數）一律用預設，不會變成全擋或不限。
+const DEFAULT_SUBMIT_LIMIT = 60;
+const submitLimit = () => {
+  const n = Number(process.env.CAMPAIGN_SUBMIT_LIMIT);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_SUBMIT_LIMIT;
+};
+
 // 行銷活動：中小企業 AI 成熟度快速評估（見 lib/aiMaturity.js）。
 // 公開端點掛在 /api/public/ai-maturity；管理端點掛在 /api/admin/campaign-leads（只有管理員）。
 export function createCampaignPublicRouter({ db }) {
   const router = Router();
   const submitLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: process.env.AUTH_RATE_LIMIT ? 10000 : 10,
+    limit: process.env.AUTH_RATE_LIMIT ? 10000 : submitLimit(),
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: '送出次數過多，請稍後再試' },

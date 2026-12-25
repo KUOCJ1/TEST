@@ -76,6 +76,7 @@
 |---|---|
 | `JWT_SECRET`、`PORT`、`DB_PATH`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`、`NODE_ENV=production` | 必填；`ADMIN_PASSWORD` 只在資料庫還沒有管理員時用來建立帳號 |
 | `TRUST_PROXY` | 本站為 `2` |
+| `CAMPAIGN_SUBMIT_LIMIT` | 選填：`/ai-check` 每個 IP 每 15 分鐘可送出幾筆名單，不設是 `60`（見 `CAMPAIGN_AI_MATURITY.md`） |
 | `TOTP_ENC_KEY` | 兩步驟驗證密鑰的加密金鑰；沒設才借用 `JWT_SECRET`（之後輪替 `JWT_SECRET` 會讓所有人的 2FA 失效） |
 | `SMTP_HOST`／`SMTP_USER`／`SMTP_PASS`（`SMTP_PORT`、`SMTP_FROM`） | 三者齊全才啟用寄信（驗證信、提醒、告警、活動通知、忘記密碼） |
 | `OPENROUTER_API_KEY`（`OPENROUTER_MODEL`） | AI 小幫手；失效時學員看到「小幫手暫時無法使用」，原因看「管理後台 → 系統狀態 → AI 服務狀態」與日誌 `[ai-chat]` |

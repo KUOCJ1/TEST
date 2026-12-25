@@ -4,6 +4,12 @@
 [`docs/SPRINT_PLAN.md`](docs/SPRINT_PLAN.md)（Sprint 1–5 在 [`docs/archive/`](docs/archive/sprints-1-5.md)）；
 逐筆程式碼變更請看 `git log`。每個 Sprint 結束時要在最上面補一段。
 
+## `/ai-check` 講座現場可用（2026-12-25）
+
+- 免費量表的送出上限從每個網路 15 分鐘 10 筆放寬到 60 筆，講座現場大家共用同一個 Wi-Fi 時不會被擋；可用 `CAMPAIGN_SUBMIT_LIMIT` 調整。
+- 自動測試補上兩個對外入口（`/ai-check`、`/company-check`）的完整流程，包含信裡的連結、名單通知與預約按鈕，手機與桌機各一輪。
+- 新增上線走查表 `docs/uat/UAT_2026-12-26.md` 與回滾手冊 `docs/ROLLBACK_2026-12-26.md`。
+
 ## 導覽重新設計（2026-12-24）
 
 - 教練與管理員的選單改成「學習／教練／管理」工作區切換，選單一次只列目前工作區的功能，不再把三種功能疊在一起。只有學員身分的人，選單內容不變。
