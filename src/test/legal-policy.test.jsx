@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-24.1');
+    expect(POLICY_VERSION).toBe('2026-12-29.1');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -97,6 +97,22 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
   it('AI 成熟度活動（2026-12-17.1）：揭露報名欄位、用途、Google、保存 2 年與行銷同意', () => {
     const t = textOf(PRIVACY_SECTIONS);
     for (const k of ['活動報名資料（AI 成熟度評估）', '電話或 LINE ID', '只作答、沒有留資料時', '另外勾選同意', 'Google 日曆的預約頁', '保存 2 年']) expect(t).toContain(k);
+  });
+
+  // 律師 2026-12-25 看過（CJ哥 轉達）：依目前漏斗補上實際的資料流向，條款不再點名已下架題庫的品牌。
+  it('活動漏斗與條款品牌（2026-12-29.1）：定稿文字在正確章節，舊說法不再出現', () => {
+    const sec = (list, id) => textOf(list.find((x) => x.id === id));
+    const expected = {
+      collect: ['聯絡進度（狀態、備註、下次聯絡日）', '聯絡進度由我們記錄'],
+      purpose: ['不做也可以預約', '依公司名稱或 Email 把兩邊的資料併在同一家公司底下'],
+      visibility: ['拿到你的報告連結的人，看得到報告上的公司名稱與評估結果'],
+      'third-parties': ['即使你沒有預約，Google 也會收到你的 IP', '不含 18 題的逐題作答', '通知信給我們的聯絡窗口'],
+      retention: ['聯絡進度在同一家公司已沒有任何名單資料時一併刪除'],
+    };
+    for (const [id, list] of Object.entries(expected)) for (const k of list) expect(sec(PRIVACY_SECTIONS, id), `${id}：${k}`).toContain(k);
+    expect(sec(TERMS_SECTIONS, 'service')).toContain('免費 AI 成熟度量表');
+    expect(sec(TERMS_SECTIONS, 'ip')).toContain('你的作答資料屬於你');
+    expect(textOf([PRIVACY_SECTIONS, TERMS_SECTIONS])).not.toMatch(/診斷聊|經贏|九大構面/);
   });
 
   // 律師 2026-12-24 確認的文字：逐句比對，放錯章節或改字都會失敗。
