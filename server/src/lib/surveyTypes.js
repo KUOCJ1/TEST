@@ -2,8 +2,10 @@
 // 題庫、功能開關、受邀人數下限、開放題規則、信件文字。場次沒有 surveyType（舊資料）一律是敬業度。
 import { currentBank as engagementBank } from './engagementBank.js';
 import { currentBank as wpvBank } from './wpvBank.js';
+import { currentBank as psysafeBank } from './psysafeBank.js';
 import { featureOn } from './features.js';
 import { MIN_OPEN_INVITED, MIN_WPV_INVITED } from './wpv.js';
+import { LEADER_NOTE, MEMBER_TIPS } from './psysafe.js';
 
 export const MIN_ENGAGEMENT = 5;
 export const SURVEY_TYPES = {
@@ -16,6 +18,12 @@ export const SURVEY_TYPES = {
     openOptional: true, minOpenInvited: MIN_OPEN_INVITED, needsContact: true, experience: true,
     // 主旨會出現在信箱列表與通知上，不寫「霸凌」「不法侵害」。
     mail: { subject: '匿名職場互動問卷', body: '匿名的職場互動問卷', minutes: 7 },
+  },
+  psysafe: {
+    label: '團隊心理安全感盤點', feature: 'psysafe', bank: psysafeBank, minInvited: MIN_ENGAGEMENT, commentMax: 100,
+    // 只分團隊（名單的部門欄當作團隊），每隊可以設一位負責人（lib/psysafeLeaders.js）。
+    teamOnly: true, leaders: true, tips: MEMBER_TIPS, leaderNote: LEADER_NOTE,
+    mail: { subject: '匿名團隊互動問卷', body: '匿名的團隊互動問卷', minutes: 5 },
   },
 };
 export const isSurveyType = (t) => typeof t === 'string' && Object.hasOwn(SURVEY_TYPES, t);

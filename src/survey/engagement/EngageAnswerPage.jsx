@@ -44,7 +44,7 @@ export default function EngageAnswerPage() {
   const box = (children) => <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">{children}</main>;
   if (error) return box(<div role="alert" className="card"><h1 className="text-xl font-bold text-slate-900">無法開啟調查</h1><p className="mt-2 text-sm text-slate-700">{error}</p></div>);
   if (step === 'done') return box(<div role="status" className="card"><h1 className="text-xl font-bold text-slate-900">已經送出，謝謝你</h1><p className="mt-2 text-sm text-slate-700">你的答案已併入合計，系統沒有記錄是誰填的。現在可以關閉這個頁面。</p>
-    {form.tips && <><h2 className="mt-5 text-base font-bold text-slate-800">你可以怎麼保護自己</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-slate-700">{form.tips.map((t) => <li key={t}>{t}</li>)}</ul></>}<Notice text={form.notice} /></div>);
+    {form.tips && <><h2 className="mt-5 text-base font-bold text-slate-800">{wording.tipsTitle ?? '你可以怎麼保護自己'}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-slate-700">{form.tips.map((t) => <li key={t}>{t}</li>)}</ul></>}<Notice text={form.notice} /></div>);
   if (!form) return <LoadingState fullScreen />;
   if (step === 'intro') {
     return box(
@@ -53,7 +53,7 @@ export default function EngageAnswerPage() {
         <h1 className="mt-1 text-2xl font-bold text-slate-900">{wording.title}</h1>
         <p className="mt-2 text-sm text-slate-700">共 {form.items.length + (form.experience?.length ?? 0)} 題{form.open.length > 0 && `，加 ${form.open.length} 題選填的文字題`}，大約 {form.minutes ?? 5} 分鐘。截止日 {form.endDate}。</p>
         <h2 className="mt-5 text-base font-bold text-slate-800">填答前請先知道</h2>
-        <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">{NOTES.map((n) => <li key={n}>{n}</li>)}</ul>
+        <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">{[...NOTES, ...(form.leaderNote ? [form.leaderNote] : [])].map((n) => <li key={n}>{n}</li>)}</ul>
         <Notice text={form.notice} />
         <button type="button" className="btn-primary mt-6 w-full sm:w-auto" onClick={() => { setStep('form'); window.scrollTo(0, 0); }}>我了解，開始填答</button>
       </div>);

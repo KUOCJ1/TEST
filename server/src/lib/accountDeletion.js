@@ -8,6 +8,7 @@
 // 匿名門檻而整份他評消失）。所以它留在原處，到期時「去識別化」——拿掉與帳號的連結、姓名與逐題作答，
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
 import { isInviteeOf } from './engagement.js';
+import { isLeaderOf } from './psysafeLeaders.js';
 import { exportScenarioAnswers } from './wpvLeader.js';
 import { randomUUID } from 'node:crypto';
 import { pruneFunnelStates } from './funnel.js';
@@ -65,6 +66,8 @@ export function requestDeletion(db, user, now = Date.now()) {
     developmentPlans: take('developmentPlans', (p) => p.learnerId === id),
     // 敬業度調查：只有邀請名單對得到本人（作答匿名，查不到也刪不掉）。
     engagementInvitees: take('engagementInvitees', isInviteeOf(user)),
+    // 心理安全感盤點的團隊負責人：設定與本人的主管版作答（記名）。
+    psysafeLeaders: take('psysafeLeaders', isLeaderOf(user)),
     companyMeetingNotes: take('companyMeetingNotes', (n) => companyResponseIds.has(n.responseId)),
   };
   // 本人是主管的指派：關係結束（學員資料不動），取消刪除也不恢復，要由教練重新指派。
@@ -80,7 +83,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'managerOthersSnapshots', 'developmentPlans', 'engagementInvitees', 'wpvScenarioAnswers']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'managerOthersSnapshots', 'developmentPlans', 'engagementInvitees', 'wpvScenarioAnswers', 'psysafeLeaders']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -163,6 +166,7 @@ export function purgeUser(db, user) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
   }
   db.data.engagementInvitees = (db.data.engagementInvitees ?? []).filter((i) => !isInviteeOf(user)(i));
+  db.data.psysafeLeaders = (db.data.psysafeLeaders ?? []).filter((l) => !isLeaderOf(user)(l));
   for (const s of db.data.engagementSurveys ?? []) if (s.coachId === id) s.coachId = null;
   for (const p of db.data.projects ?? []) p.coachIds = p.coachIds.filter((c) => c !== id);
   dropEntryLinks(db, user);
@@ -209,6 +213,7 @@ export function exportUserData(db, user) {
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),
+    psysafeLeadership: all('psysafeLeaders').filter(isLeaderOf(user)).map((l) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === l.surveyId)?.orgName ?? null, team: l.team, email: l.email, answers: l.answers ?? null, submittedAt: l.submittedAt ?? null })),
     engagementInvitations: all('engagementInvitees').filter(isInviteeOf(user)).map((i) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === i.surveyId)?.orgName ?? null, name: i.name, email: i.email, dept: i.dept, team: i.team, level: i.level })),
     // 分享羅盤時固定給主管看的他評平均：只列時間，不含數字（和你自己的報告相減可能推出個別評分者）。
     managerOthersAverages: all('managerOthersSnapshots').filter((x) => x.learnerId === id && x.dims).map((x) => ({ assessmentId: x.assessmentId, group: groupName(x.groupId), fixedAt: x.takenAt })),

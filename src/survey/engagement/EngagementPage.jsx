@@ -6,7 +6,7 @@ import LoadingState from '../components/LoadingState';
 import { toDateInputValue } from '../utils/format';
 import { useFeatures } from '../hooks/useFeatures';
 import { GROUP_BY, STATUS } from './engagementText';
-import { SURVEY_KINDS, enabledKinds, kindOf } from './surveyKinds';
+import { SURVEY_KINDS, enabledKinds, groupLabelOf, kindOf } from './surveyKinds';
 import { OpenToggle } from './WpvOptions';
 import WpvSettings from './WpvSettings';
 
@@ -30,9 +30,9 @@ function CreateForm({ type, surveys, coaches, onCancel }) {
       <label className={label}>場次名稱<input className="input mt-1" required maxLength={60} placeholder="例如：2027 上半年" value={f.title} onChange={set('title')} /></label>
       <label className={label}>開始日<input type="date" className="input mt-1" required value={f.startDate} onChange={set('startDate')} /></label>
       <label className={label}>截止日<input type="date" className="input mt-1" required value={f.endDate} onChange={set('endDate')} /></label>
-      <fieldset className="sm:col-span-2" disabled={Boolean(f.previousId)}><legend className={label}>結果怎麼分</legend>
+      {kindOf(type).teamOnly ? <p className="text-sm text-slate-600 sm:col-span-2">結果固定分團隊看。少於 5 人的團隊不顯示，只計入全公司。</p> : <fieldset className="sm:col-span-2" disabled={Boolean(f.previousId)}><legend className={label}>結果怎麼分</legend>
         <div className="mt-1 flex flex-wrap gap-x-6">{Object.entries(GROUP_BY).map(([k, name]) => <label key={k} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-800"><input type="radio" name="groupBy" value={k} checked={f.groupBy === k} onChange={set('groupBy')} />{name}</label>)}</div>
-        <p className="text-xs text-slate-500">只能選一種，發出後不能改。兩種都看，就可能用相減推出單一個人的答案。</p></fieldset>
+        <p className="text-xs text-slate-500">只能選一種，發出後不能改。兩種都看，就可能用相減推出單一個人的答案。</p></fieldset>}
       {coaches && <label className={label}>指派教練（選填）<select className="input mt-1" value={f.coachId} onChange={set('coachId')}><option value="">不指派，由管理員處理</option>{coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {type === 'wpv' && <><label className={`${label} sm:col-span-2`}>公司申訴窗口（必填，填答頁會顯示給每一位同仁）<textarea className="input mt-1" rows={2} required maxLength={200} placeholder="例如：人力資源部 申訴專線與信箱" value={f.companyContact} onChange={set('companyContact')} /></label>
         <div className="sm:col-span-2"><OpenToggle checked={f.openEnabled} onChange={(v) => setF((x) => ({ ...x, openEnabled: v }))} /></div></>}
@@ -87,8 +87,8 @@ function SurveyList({ type }) {
       {creating && <CreateForm type={type} surveys={data.surveys} coaches={data.coaches} onCancel={() => setCreating(false)} />}
       {data.surveys.length === 0 ? <div className="card text-sm text-slate-600">{data.bank.approved ? '還沒有調查，請按「建立調查」。' : `還沒有調查。可以先建立場次與名單，${data.isAdmin ? '您' : '管理員'}核可題庫後才能發出。`}</div> : (
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="調查場次">{data.surveys.map((s) => (
-          <li key={s.id}><Link to={`/engagement/${s.id}`} className="card flex h-full items-center justify-between gap-3"><span className="min-w-0"><span className="block text-sm text-slate-600">{s.orgName}</span><span className="block font-semibold text-slate-900">{s.title}</span><span className="mt-1 block text-sm text-slate-600">{STATUS[s.status]}．{GROUP_BY[s.groupBy]}．{s.startDate} 至 {s.endDate}</span>{s.coachName && <span className="block text-sm text-slate-600">教練：{s.coachName}</span>}{s.previousTitle && <span className="block text-sm text-slate-600">複測，對照「{s.previousTitle}」</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul>)}
+          <li key={s.id}><Link to={`/engagement/${s.id}`} className="card flex h-full items-center justify-between gap-3"><span className="min-w-0"><span className="block text-sm text-slate-600">{s.orgName}</span><span className="block font-semibold text-slate-900">{s.title}</span><span className="mt-1 block text-sm text-slate-600">{STATUS[s.status]}．{groupLabelOf({ ...s, surveyType: type })}．{s.startDate} 至 {s.endDate}</span>{s.coachName && <span className="block text-sm text-slate-600">教練：{s.coachName}</span>}{s.previousTitle && <span className="block text-sm text-slate-600">複測，對照「{s.previousTitle}」</span>}</span><ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul>)}
       <BankCard type={type} bank={data.bank} isAdmin={data.isAdmin} onApproved={(bank) => setData((d) => ({ ...d, bank }))} />
-      {type === 'wpv' && data.isAdmin && <WpvSettings />}
+      {type !== 'engagement' && data.isAdmin && <WpvSettings type={type} />}
     </>);
 }

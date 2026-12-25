@@ -51,6 +51,7 @@ import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
 import { useFeatures } from './hooks/useFeatures';
+import LeaderSafetyCard from './psysafe/LeaderSafetyCard';
 import { enabledKinds } from './engagement/surveyKinds';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
@@ -59,12 +60,14 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '匿名調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '匿名調查'], ['/team-safety', '團隊心理安全感盤點'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
 const TeamMemberPage = lazy(() => import('./team/TeamMemberPage'));
+const LeaderSafetyPage = lazy(() => import('./psysafe/LeaderSafetyPage'));
+const LeaderSafetyList = lazy(() => import('./psysafe/LeaderSafetyPage').then((m) => ({ default: m.LeaderSafetyList })));
 const EngagementPage = lazy(() => import('./engagement/EngagementPage'));
 const EngagementDetail = lazy(() => import('./engagement/EngagementDetail'));
 const CompanyMaturityApp = lazy(() => import('./companyMaturity/CompanyMaturityApp'));
@@ -513,13 +516,13 @@ function AppShellInner() {
         <Route
           path="/home"
           element={
-            <AssessmentHome
+            <><LeaderSafetyCard /><AssessmentHome
               key={refreshKey}
               refreshKey={refreshKey}
               onStartSurvey={handleStartSurvey}
               onViewAnalysis={handleViewAnalysis}
               onGoTo360={handleGoTo360}
-            />
+            /></>
           }
         />
 
@@ -581,6 +584,8 @@ function AppShellInner() {
         {isCoach && <Route path="/engagement" element={<Suspense fallback={<DashboardFallback />}><EngagementPage /></Suspense>} />}
         {isCoach && <Route path="/engagement/:id" element={<Suspense fallback={<DashboardFallback />}><EngagementDetail /></Suspense>} />}
 
+        <Route path="/team-safety" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyList /></Suspense>} />
+        <Route path="/team-safety/:id" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyPage /></Suspense>} />
         <Route path="/team" element={<Suspense fallback={<DashboardFallback />}><TeamPage /></Suspense>} />
         <Route path="/team/:learnerId" element={<Suspense fallback={<DashboardFallback />}><TeamMemberPage /></Suspense>} />
 

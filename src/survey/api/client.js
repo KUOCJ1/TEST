@@ -362,8 +362,12 @@ export const api = {
   leaderGroupScenarios: (groupId) => request(`/wpv-leader/groups/${groupId}/scenarios`),
   leaderSettings: () => request('/admin/wpv-leader'),
   leaderSaveSettings: (body) => request('/admin/wpv-leader', { method: 'PUT', body }),
-  engagementSettings: () => request('/engagement/settings/wpv').then((d) => d.settings),
-  engagementSaveSettings: (settings) => request('/engagement/settings/wpv', { method: 'PUT', body: { settings } }).then((d) => d.settings),
+  engagementSettings: (type = 'wpv') => request(`/engagement/settings/${type}`).then((d) => d.settings),
+  engagementSaveSettings: (settings, type = 'wpv') => request(`/engagement/settings/${type}`, { method: 'PUT', body: { settings } }).then((d) => d.settings),
+  // 團隊負責人（心理安全感主管版，docs/PSYSAFE_SURVEY.md）
+  psysafeMine: () => request('/psysafe/mine').then((d) => d.surveys),
+  psysafeGet: (id) => request(`/psysafe/${id}`),
+  psysafeAnswer: (id, answers) => request(`/psysafe/${id}/answers`, { method: 'PUT', body: { answers } }),
   engagementGet: (id) => request(`/engagement/${id}`),
   engagementCall: (id, path, method = 'POST', body = {}) => request(`/engagement/${id}${path}`, { method, body: method === 'GET' ? undefined : body }),
   revokeJoinCode: (groupId) =>
