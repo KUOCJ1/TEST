@@ -704,6 +704,7 @@ L9D（`leadership-9d`）與八大構面 70 題（`leadership-360-70`）2026-12-0
     `AUTH_RATE_LIMIT` 環境變數可改預設額度，**只給 E2E 用**（幾支測試共用同一個
     後端與來源 IP），正式環境不要設
     （整班同時掃碼註冊不會互相卡到），仍有上限且綁定「持有教練發出的代碼」。
+  - 專用入口 `/company-check` 的登入：每個 IP 每 15 分鐘 60 次（`ENTRY_LOGIN_LIMIT`），寄信與完成登入各一份。
   - AI 聊天：每分鐘 20 次／IP。
   - 公開查詢（`/public/join/:code`）：獨立 rate limit，避免被拿來掃碼枚舉。
 - **`trust proxy` 與真實 IP**：正式站是 Traefik → Nginx → Express 兩層反向
