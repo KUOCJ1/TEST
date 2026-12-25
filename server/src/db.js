@@ -82,6 +82,8 @@ export function createDb(file) {
     { id: 'archetype', name: '識己®性格原型評測', description: '4 組性格光譜、40 題，16 種原創性格原型', enabled: true },
     // 領導力羅盤：預設停用，管理者在後台驗收後再啟用（enabled 只對「資料庫還沒有這筆」時作為初值）
     { id: 'leadership-compass', name: '領導力羅盤八向評測', renamedFrom: ['雙環領導羅盤', '雙環領導羅盤八大構面評測'], description: '8 構面、精簡版 32 題／完整版 69 題，含人機協作與張力指標', enabled: false },
+    // 主管處理準備度自評（WO-05）：預設停用，管理員驗收後再啟用；情境判讀另有開關（lib/wpvLeader.js）
+    { id: 'wpv-leader', name: '職場霸凌防治：主管處理準備度自評', description: '5 構面、21 題，主管自評；課前課後可比較', enabled: false },
     // 接班補充問卷：預設停用；涉及職涯與去留意向，啟用前須完成隱私政策更新與重新同意（見 docs/leadership-new/06）
     { id: 'succession-intent', name: '接班準備度評測', renamedFrom: ['接班補充問卷'], description: '4 面向、20 題，整理升任企圖、準備程度、可接受條件與長期意向（自評）', enabled: false },
     // 八大構面（70 題）：客戶專案專用（hidden）。2026-11 曾短暫公開，題目來源的授權與歸屬待確認，先改回專案專用：

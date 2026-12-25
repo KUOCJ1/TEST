@@ -1,3 +1,4 @@
+import { previousOf } from '../utils/focusReport.js';
 import { useEffect, useMemo, useState } from 'react';
 import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, X, Eye } from 'lucide-react';
@@ -309,6 +310,8 @@ export default function QuickAnalysisTab({ users }) {
 
             <ResultPanel
               result={selectedMember.submission.result}
+              submissionId={selectedMember.submission.id}
+              previous={previousOf(groupDetail?.submissions, selectedMember.submission)}
               percentile={selectedMemberPercentile}
               benchmarkDims={groupStats?.dimensionAverages ?? null}
               focusDimensionIds={groupDetail?.group.focusDimensionIds ?? []}
@@ -324,6 +327,8 @@ export default function QuickAnalysisTab({ users }) {
       {showMemberReport && selectedMember && (
         <PrintableReport
           result={selectedMember.submission.result}
+          submissionId={selectedMember.submission.id}
+          previous={previousOf(groupDetail?.submissions, selectedMember.submission)}
           benchmark={benchmarkIfEnough(groupBenchmark)}
           user={{ name: selectedMember.name, email: selectedMember.email }}
           submittedAt={selectedMember.submission.createdAt}
