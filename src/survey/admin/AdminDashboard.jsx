@@ -1,3 +1,4 @@
+import AssessmentTogglePanel from './AssessmentTogglePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
@@ -105,37 +106,7 @@ export default function AdminDashboard() {
   const group = adminGroupOf(tab);
   const enabledCount = adminAssessments.filter((a) => a.enabled).length;
   const togglePanel = adminAssessments.length > 0 && (
-    <section className="mb-5 rounded-2xl bg-white px-4 py-4 shadow-sm ring-1 ring-slate-100 sm:px-5">
-      <h3 className="mb-1 text-sm font-semibold text-slate-500">題庫啟用狀態</h3>
-      <p className="mb-3 text-xs text-slate-400">
-        停用後，學員將無法在「選擇評量」看到並開始作答此題庫；既有作答紀錄與報告不受影響。
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
-        {adminAssessments.map((a) => (
-          <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-1.5 sm:justify-start">
-            <span className="text-sm font-medium text-slate-700">{a.name}</span>
-            {a.retired ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500" title="已下架：資料保留，不能再啟用（伺服器 .env 的 RETIRED_ASSESSMENT_IDS）">已下架</span>
-            ) : (
-            <button
-              type="button"
-              disabled={toggling}
-              onClick={() => handleToggleAssessment(a)}
-              title={a.enabled ? '點擊停用此題庫' : '點擊啟用此題庫'}
-              className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                a.enabled
-                  ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-              }`}
-            >
-              {a.enabled ? '啟用中' : '已停用'}
-            </button>
-            )}
-          </div>
-        ))}
-      </div>
-      {toggleError && <p className="mt-2 text-xs text-red-600">{toggleError}</p>}
-    </section>
+    <AssessmentTogglePanel assessments={adminAssessments} busy={toggling} error={toggleError} onToggle={handleToggleAssessment} />
   );
 
   return (

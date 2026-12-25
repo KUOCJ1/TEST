@@ -1,3 +1,4 @@
+import AssessmentOptions from '../components/AssessmentOptions';
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { api } from '../api/client';
@@ -91,7 +92,7 @@ export default function ProjectTemplatesTab() {
           </label>
           <label className="block text-xs font-semibold text-slate-600">評量（固定）
             <select className="input mt-1" value={form.assessmentId} onChange={(e) => setForm({ ...form, assessmentId: e.target.value })}>
-              {mainAssessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              <AssessmentOptions items={mainAssessments} />
             </select>
           </label>
           <label className="flex items-start gap-2 text-sm text-slate-600">

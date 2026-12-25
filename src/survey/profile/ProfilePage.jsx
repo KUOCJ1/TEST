@@ -1,3 +1,4 @@
+import AssessmentOptions from '../components/AssessmentOptions';
 import { useEffect, useState } from 'react';
 import MemberProfileCard from './MemberProfileCard';
 import LinkGoogleCard from './LinkGoogleCard';
@@ -287,9 +288,7 @@ export default function ProfilePage() {
             onChange={(e) => savePref({ defaultAssessmentId: e.target.value || null })}
           >
             <option value="">不指定（顯示評量列表）</option>
-            {assessments.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
+            <AssessmentOptions items={assessments} />
           </select>
         </div>
         {prefMsg && <p className="mt-2 text-sm text-brass-600">{prefMsg}</p>}

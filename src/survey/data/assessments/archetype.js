@@ -1,4 +1,5 @@
 export const ID = 'archetype';
+export const CATEGORY = 'personality'; // 類別見 categories.js
 // 題庫結構版本（結構一變就要升版，見 utils/assessmentFingerprint.js）。
 export const ITEM_VERSION = '2026-06';
 export const NAME = '識己®性格原型評測';

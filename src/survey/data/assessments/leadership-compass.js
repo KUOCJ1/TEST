@@ -8,6 +8,7 @@ import { MIN_GROUP } from '../../utils/privacyThreshold.js';
 // 題目由 scripts/build-compass-config.mjs 從 docs/leadership-new/items-candidates-*.json 產生，
 // 不要在這裡手寫題目。計分在 utils/compassScoring.js（純函式，不影響其他題庫）。
 export const ID = 'leadership-compass';
+export const CATEGORY = 'management'; // 類別見 categories.js
 export const ITEM_VERSION = 'compass-0.3';
 export const SUPPORTS_360 = true;
 export const NAME = '領導力羅盤八向評測';

@@ -16,7 +16,7 @@ export default function CompanyMaturityCard({ onOpen }) {
       <div className="flex items-start gap-3">
         <Building2 className="mt-1 h-6 w-6 shrink-0 text-ink-700" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold text-slate-900">{cfg.copy.title}</h2>
+          <h3 className="text-lg font-bold text-slate-900">{cfg.copy.title}</h3>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">{cfg.copy.subtitle}</p>
           <p className="mt-2 text-sm">
             <a href={`${import.meta.env.BASE_URL}guide/company-ai-maturity`} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">先了解這份評測</a>

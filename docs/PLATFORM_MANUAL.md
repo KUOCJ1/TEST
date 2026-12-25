@@ -334,6 +334,10 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 | `disc` | DISC 行為風格評測 | **PROFILE_MODE** | 4 大構面（互相獨立） | 32 題（含反向題） | 是 | 風格輪廓，6 種主流組合 + default，中性用語（無優劣） |
 | `archetype` | 識己®性格原型評測 | **PROFILE_MODE** | 4 組性格光譜（二元對立） | 40 題（含反向題） | **否**（見下） | 16 種原創原型，自陳偏好量表 |
 
+### 5.000 題庫類別（WO-04）
+
+四類：AI 相關、管理職能、性格與性向、組織與團隊。每份題庫在設定檔用 `CATEGORY` 標明；名稱與順序在 `data/assessments/categories.js`，分組一律用 `utils/assessmentGroups.js`。學員「我的評量」先列「班級指定」，其餘依類別；管理後台、開班、附加問卷、專案範本、批次上傳與題庫內容的選單也依類別。已下架的放最後。獨立題組（`/ai-check`、企業 AI 成熟度、敬業度）登記在 `standalone.js`。
+
 ### 5.00 已下架與隱藏題庫
 
 L9D（`leadership-9d`）與八大構面 70 題（`leadership-360-70`）2026-12-08 下架，平台不再提供；程式碼只留名稱與簡稱，題目與規格書都不在 repo，見 `docs/RETIRE_L9D.md`。

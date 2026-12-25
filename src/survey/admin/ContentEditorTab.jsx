@@ -1,3 +1,4 @@
+import AssessmentOptions from '../components/AssessmentOptions';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { REGISTRY } from '../data/assessments/index.js';
@@ -45,7 +46,7 @@ export default function ContentEditorTab({ retiredIds = new Set() }) {
         <div className="mt-3 max-w-md">
           <label htmlFor="content-assessment" className="mb-1 block text-xs font-semibold text-slate-600">選擇題庫</label>
           <select id="content-assessment" className="input" value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)}>
-            {ids.map((id) => <option key={id} value={id}>{REGISTRY[id].NAME}</option>)}
+            <AssessmentOptions items={ids.map((id) => ({ id, name: REGISTRY[id].NAME }))} />
           </select>
         </div>
       </div>

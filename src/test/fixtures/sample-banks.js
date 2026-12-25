@@ -72,7 +72,7 @@ function buildBank(retired, blocks, itemVersion) {
     id, min: from === 0 ? n : n * from + 1, max: n * to, badge, badgeEn, color, desc: `範例等級說明 ${id}。${LEVEL_DESC}`, advice: `範例等級建議 ${id}。${LEVEL_ADVICE}`,
   });
   return {
-    ID: retired.ID, NAME: retired.NAME, NAME_EN: retired.NAME_EN, ABBR: retired.ABBR, ITEM_VERSION: itemVersion,
+    ID: retired.ID, CATEGORY: retired.CATEGORY, NAME: retired.NAME, NAME_EN: retired.NAME_EN, ABBR: retired.ABBR, ITEM_VERSION: itemVersion,
     DESCRIPTION: '測試用的範例題庫。', SUPPORTS_360: true, LIBRARY_HIDDEN: true, RATER_PROMPT: '的領導力行為表現',
     LAYERS: Object.entries(LAYER_NAMES).map(([id, name]) => ({ id, name, desc: `範例圈層：${name}包含哪些構面？`, dimensions: DIMENSIONS.filter((d) => d.layer === id).map((d) => d.id) })),
     SCALE_MIN: 1, SCALE_MAX: 5,

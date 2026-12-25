@@ -7,6 +7,7 @@
 import { DIMENSIONS as AI_DIMENSIONS } from './ai-competency.js';
 
 export const ID = 'ai-course-post';
+export const CATEGORY = 'ai'; // 類別見 categories.js
 export const NAME = 'AI 深度整合工作坊｜課後學習成效問卷';
 export const NAME_EN = 'Post-Workshop Learning Survey';
 export const ABBR = 'PWS';

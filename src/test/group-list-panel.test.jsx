@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import GroupListPanel from '../survey/coach/GroupListPanel';
 import { REGISTRY } from '../survey/data/assessments/index.js';
+import { sortIdsByCategory } from '../survey/utils/assessmentGroups.js';
 
 // 建立班別時，評量下拉選單要能選到所有（已啟用的）題庫——以前只會列出「現有班別
 // 用過的題庫」，教練第一次建班或只用過 AI 職能時，其他題庫永遠選不到。
@@ -10,7 +11,8 @@ const { assessments, createGroup } = vi.hoisted(() => ({ assessments: vi.fn(), c
 vi.mock('../survey/api/client', () => ({ api: { assessments, createGroup, deleteGroup: vi.fn() } }));
 
 // 班級限定的問卷（CLASS_ONLY）不能當班級的主要評量，不在建班選項裡。
-const ALL = Object.keys(REGISTRY).filter((id) => !REGISTRY[id].CLASS_ONLY);
+// 順序依類別（AI 相關、管理職能、性格與性向），和畫面的分組一致。
+const ALL = sortIdsByCategory(Object.keys(REGISTRY).filter((id) => !REGISTRY[id].CLASS_ONLY));
 const asList = (ids) => ids.map((id) => ({ id, name: id, enabled: true }));
 const group = (over = {}) => ({ id: 'g1', name: '現有班', assessmentId: 'ai-competency', memberIds: [], phase: 'not_started', ...over });
 
@@ -68,10 +70,10 @@ describe('GroupListPanel：建立班別的評量選項', () => {
     assessments.mockResolvedValue(asList(['disc', 'leadership-9d']));
     createGroup.mockResolvedValue(group({ id: 'new' }));
     renderPanel([]);
-    await waitFor(() => expect(options()).toEqual(['disc', 'leadership-9d']));
-    expect(screen.getByLabelText('評量題庫')).toHaveValue('disc');
+    await waitFor(() => expect(options()).toEqual(['leadership-9d', 'disc']));
+    expect(screen.getByLabelText('評量題庫')).toHaveValue('leadership-9d');
     fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: '建立' }));
-    await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ assessmentId: 'disc' })));
+    await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ assessmentId: 'leadership-9d' })));
   });
 });

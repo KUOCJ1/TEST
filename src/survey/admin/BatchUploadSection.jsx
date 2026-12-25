@@ -1,3 +1,4 @@
+import AssessmentOptions from '../components/AssessmentOptions';
 import { useRef, useState } from 'react';
 import { useConfirm } from '../components/useConfirm';
 import { ChevronUp, ChevronDown, Download, Check, X } from 'lucide-react';
@@ -353,9 +354,7 @@ export default function BatchUploadSection({ retiredIds = new Set() }) {
                 }}
                 className="input w-auto max-sm:w-full"
               >
-                {importableIds.map((id) => (
-                  <option key={id} value={id}>{/題\s*[）)]/.test(REGISTRY[id].NAME) ? REGISTRY[id].NAME : `${REGISTRY[id].NAME}（${REGISTRY[id].TOTAL_QUESTIONS} 題）`}</option>
-                ))}
+                <AssessmentOptions items={importableIds.map((id) => ({ id, name: /題\s*[）)]/.test(REGISTRY[id].NAME) ? REGISTRY[id].NAME : `${REGISTRY[id].NAME}（${REGISTRY[id].TOTAL_QUESTIONS} 題）` }))} />
               </select>
             </div>
             <button

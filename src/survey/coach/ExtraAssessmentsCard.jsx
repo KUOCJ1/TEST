@@ -1,3 +1,4 @@
+import { groupByCategory } from '../utils/assessmentGroups.js';
 import { useEffect, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import { api } from '../api/client';
@@ -34,12 +35,19 @@ export default function ExtraAssessmentsCard({ group, onGroupUpdated, showToast 
     <section aria-label="附加問卷" className="panel-secondary">
       <h3 className="mb-1 flex items-center gap-1.5 font-semibold text-slate-700"><ClipboardList className="h-4 w-4 text-ink-700" aria-hidden="true" /> 附加問卷</h3>
       <p className="mb-3 text-sm text-slate-500">除了主要評量，還要請這個班做哪些（按一下就儲存）。作答期間和班級相同，每人每份算一次。您只看得到學員以這個班名義交的結果，他們以前自己做的不會顯示。</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {choices.map((a) => (
-          <label key={a.id} className="flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200">
-            <input type="checkbox" checked={current.includes(a.id)} disabled={saving} className="h-4 w-4 shrink-0 accent-ink-700" onChange={(e) => toggle(a, e.target.checked)} />
-            {a.name}
-          </label>
+      <div className="space-y-3">
+        {groupByCategory(choices).map((g) => (
+          <div key={g.id} role="group" aria-label={g.label}>
+            <p className="mb-1.5 text-sm font-semibold text-slate-600">{g.label}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {g.items.map((a) => (
+                <label key={a.id} className="flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200">
+                  <input type="checkbox" checked={current.includes(a.id)} disabled={saving} className="h-4 w-4 shrink-0 accent-ink-700" onChange={(e) => toggle(a, e.target.checked)} />
+                  {a.name}
+                </label>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}

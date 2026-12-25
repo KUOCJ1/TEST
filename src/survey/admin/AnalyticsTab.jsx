@@ -1,3 +1,5 @@
+import AssessmentOptions from '../components/AssessmentOptions';
+import { groupByCategory } from '../utils/assessmentGroups.js';
 import { useMemo, useState } from 'react';
 import { Download, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { getAssessment } from '../data/assessments/index.js';
@@ -144,10 +146,13 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
             onChange={(e) => setSelectedId(e.target.value)}
             className="input sm:hidden"
           >
-            {adminAssessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            <AssessmentOptions items={adminAssessments} />
           </select>
-          <div className="hidden flex-wrap gap-3 sm:flex">
-            {adminAssessments.map((a) => (
+          <div className="hidden space-y-3 sm:block">
+            {groupByCategory(adminAssessments).map((g) => (
+            <div key={g.id} role="group" aria-label={g.label} className="flex flex-wrap items-center gap-3">
+            <span className="w-24 shrink-0 text-sm text-slate-500">{g.label}</span>
+            {g.items.map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -161,6 +166,8 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
               >
                 {a.name}
               </button>
+            ))}
+            </div>
             ))}
           </div>
         </section>

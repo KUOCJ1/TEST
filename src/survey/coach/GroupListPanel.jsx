@@ -1,3 +1,5 @@
+import AssessmentOptions from '../components/AssessmentOptions';
+import { sortIdsByCategory } from '../utils/assessmentGroups.js';
 import { useEffect, useState } from 'react';
 import { learnerCountOf } from '../utils/learnerCount.js';
 import { Archive, Plus, Star, Scale, ChevronDown, MoreHorizontal, Check } from 'lucide-react';
@@ -57,7 +59,7 @@ export default function GroupListPanel({
       .catch(() => {});
     return () => { active = false; };
   }, []);
-  const assessmentIds = Object.keys(REGISTRY).filter((id) => !REGISTRY[id].CLASS_ONLY && (!enabledIds || enabledIds.includes(id)));
+  const assessmentIds = sortIdsByCategory(Object.keys(REGISTRY).filter((id) => !REGISTRY[id].CLASS_ONLY && (!enabledIds || enabledIds.includes(id))));
   // 預設的 ai-competency 若被管理者停用就不在選項裡，改用第一個可選的，避免畫面顯示 A、實際送出 B。
   const template = templates.find((t) => t.id === templateId) ?? null;
   const selectedId = template ? template.assessmentId : (assessmentIds.includes(newAssessmentId) ? newAssessmentId : (assessmentIds[0] ?? newAssessmentId));
@@ -251,9 +253,7 @@ export default function GroupListPanel({
           <select aria-label="評量題庫" value={selectedId} disabled={!!template}
             onChange={(e) => { setNewAssessmentId(e.target.value); setNewFocusDims([]); }}
             className="input disabled:cursor-not-allowed disabled:opacity-70">
-            {(template ? [template.assessmentId] : assessmentIds).map((id) => (
-              <option key={id} value={id}>{getAssessment(id)?.NAME ?? id}</option>
-            ))}
+            <AssessmentOptions items={(template ? [template.assessmentId] : assessmentIds).map((id) => ({ id, name: getAssessment(id)?.NAME ?? id }))} />
           </select>
           {template && <p className="text-xs text-brass-600">使用專案範本「{template.name}」：評量已鎖定{template.exclusive ? '，學員只會看到本班評量' : ''}{template.extraAssessmentIds.length ? '，並附加課後問卷' : ''}。</p>}
           <div>
