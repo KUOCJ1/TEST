@@ -1,6 +1,7 @@
 import { getAssessment } from '../data/assessments/index.js';
 import { postOpensAt } from './stages.js';
 import { isSelf } from './ownSubmissions.js';
+import { pendingRatings } from './pendingRatings.js';
 
 // 跟 SurveyApp.jsx 判斷「這個班現在該做課前還是課後」用的是同一套推導方式：
 // 只看「自評」提交、且 groupId 對得上目前這個班，避免不同梯次/舊資料互相污染。
@@ -43,7 +44,7 @@ export function selfDonePhases(mySubmissions, groupId) {
  *   ① 所屬班級課前未作答 → 開始課前評測
  *   ② 課前已完成、班級進行中，且課前滿 21 天（或班級結束前 7 天）→ 開始課後複測；
  *      還沒到 → 'keep-going'（先練習，之後再複測），排在 ③④ 之後
- *   ③ 360° 他評邀請未完成 → 還有 N 位同事等你評分
+ *   ③ 所屬班級的評量（含附加）支援 360°、還有同學沒評 → 還有 N 位同事等你評分
  *   ④ 有目標的建議複測日已到 → 提醒回來複測看看有沒有變化
  *   ⑤ 都完成 → 看看你的成長報告
  *   （完全沒有任何班級/評量可做 → 回傳 null，卡片不顯示）
@@ -95,27 +96,15 @@ export function computeNextStep({ assessments = [], mySubmissions = [], myGroups
     }
   }
 
-  // ③：支援 360° 的題庫裡，還有沒有同學一次都還沒評過（任何關係皆可，跟
-  // MultiRaterHome 現有的「評測他人」邏輯採同一種寬鬆判定——系統不指派特定
-  // 對象與關係，由使用者自行選擇要評誰、評什麼關係）。
-  if (groupMembers.length > 0) {
-    const ratedMemberIds = new Set(
-      mySubmissions
-        .filter((s) => !isSelf(s))
-        .map((s) => s.rateeId),
-    );
-    const supported360 = assessments.filter((a) => getAssessment(a.id)?.SUPPORTS_360);
-    for (const a of supported360) {
-      const pendingCount = groupMembers.filter((m) => !ratedMemberIds.has(m.id)).length;
-      if (pendingCount > 0) {
-        return {
-          kind: 'rate-others',
-          assessmentId: a.id,
-          assessmentName: a.name,
-          count: pendingCount,
-        };
-      }
-    }
+  // ③：所屬班級的評量支援 360°，而且還有同學一次都還沒評過（算法見 pendingRatings.js，和導覽徽章共用）。
+  const toRate = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers });
+  if (toRate.count > 0) {
+    return {
+      kind: 'rate-others',
+      assessmentId: toRate.assessment.id,
+      assessmentName: toRate.assessment.name,
+      count: toRate.count,
+    };
   }
 
   // ④：有目標設定了複測日、而且已經到期（且目標還沒達成）——提醒回來複測，

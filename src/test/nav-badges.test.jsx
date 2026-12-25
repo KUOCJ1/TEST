@@ -30,6 +30,7 @@ describe('computeNavBadges', () => {
     const b = computeNavBadges({
       now,
       assessments: [{ id: 'leadership-9d' }],
+      myGroups: [group('g1', { phase: 'closed', memberIds: ['me', 'a', 'b', 'c'] })],
       groupMembers: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
       mySubmissions: [{ id: 'x', raterType: 'peer', rateeId: 'a' }],
     });
