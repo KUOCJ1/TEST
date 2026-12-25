@@ -20,9 +20,28 @@ export function FocusExtraPrint({ config, submissionId }) {
 }
 
 /** 班級報告的附加彙總：情境判讀的平均答對題數。伺服器 5 人以上才給，鎖住時沒有。 */
-export function GroupExtra({ group, config }) {
+function ScenarioGroup({ group, config }) {
   const [sc, setSc] = useState(null);
   useEffect(() => { if (!config.HAS_SCENARIOS) return undefined; let alive = true; api.leaderGroupScenarios(group.id).then((d) => alive && setSc(d)).catch(() => {}); return () => { alive = false; }; }, [config, group.id]);
   if (!sc?.enabled) return null;
   return <p><strong>情境判讀：</strong>{sc.hidden ? `作答不到 ${sc.min} 人，不顯示。` : `${sc.n} 人作答，平均答對 ${sc.averageCorrect.toFixed(1)}／${sc.total} 題（和構面分數分開計）。`}</p>;
+}
+
+const list = (rows) => rows.filter((x) => x.percent > 0).sort((a, b) => b.percent - a.percent).map((x) => `${x.label} ${x.percent}%`).join('、');
+/** 班級報告的附加彙總：個人 AI 應用力自評的職務、頻率、需求與 F4 整體比例（F4 只有區間）。伺服器 5 人以上才給。 */
+function AiIndividualGroup({ group, config }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { if (config.ID !== 'ai-individual') return undefined; let alive = true; api.aiGroupSummary(group.id).then((x) => alive && setD(x)).catch(() => {}); return () => { alive = false; }; }, [config.ID, group.id]);
+  if (!d || d.hidden) return null;
+  return (<>
+    <p><strong>最希望 AI 先改善的工作：</strong>{list(d.needs)}</p>
+    <p><strong>過去一個月的使用頻率：</strong>{d.frequency.map((x) => `${x.label} ${x.percent}%`).join('、')}</p>
+    {d.jobs.length > 0 && <p><strong>職務類別（5 人以上才列）：</strong>{d.jobs.map((x) => `${x.label} ${x.n} 人`).join('、')}</p>}
+    {d.pastedBand && <p><strong>資料安全：</strong>表示曾為了趕時間，把公司內部資料貼進個人 AI 帳號的人，占全體的比例落在「{d.pastedBand}」。只給區間，不分部門與職務，請用來安排宣導，不要用來追查個人。</p>}
+  </>);
+}
+
+/** 班級報告的附加彙總：依題庫各自判斷要不要顯示。 */
+export function GroupExtra(props) {
+  return <><ScenarioGroup {...props} /><AiIndividualGroup {...props} /></>;
 }

@@ -34,6 +34,7 @@ import { createWpvLeaderRouter, createWpvLeaderAdminRouter } from './routes/wpvL
 import { createProjectsRouter } from './routes/projects.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
+import { createAiIndividualRouter } from './routes/aiIndividual.js';
 import { createCompanyMaturityRouter, createCompanyMaturityAdminRouter } from './routes/companyMaturity.js';
 import { createFunnelAdminRouter } from './routes/funnel.js';
 import { setMailObserver } from './lib/mailer.js';
@@ -142,6 +143,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createGroupsRouter({ db, requireAuth }));
   app.use('/api', createGoalsRouter({ db, requireAuth }));
   app.use('/api', createPracticeRouter({ db, requireAuth }));
+  app.use('/api/ai-individual', createAiIndividualRouter({ db, requireAuth }));
   app.use('/api', createCompanyMaturityRouter({ db, requireAuth }));
   app.use('/api', createStyleCompareRouter({ db, requireAuth }));
   app.use('/api', createPulse360Router({ db, requireAuth }));

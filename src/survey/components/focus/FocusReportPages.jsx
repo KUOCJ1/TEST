@@ -3,12 +3,14 @@ import { formatDate } from '../../utils/format';
 import { focusModel, signedDelta } from '../../utils/focusReport.js';
 import { getAssessment } from '../../data/assessments/index.js';
 import { HBar, PageFooter, PageMeta, SectionTitle } from '../printable-report/primitives.jsx';
+import { useClassAverage } from '../../hooks/useClassAverage.js';
 import { FocusExtraPrint } from './focusExtra.jsx';
 
 const box = { border: '1px solid #d3dad4', borderRadius: 8, padding: '12px 14px', breakInside: 'avoid' };
 /** 「以構面為主」的 A4 個人報告（REPORT = 'focus'）。手機閱讀版用 FocusResultPanel，兩邊內容要一致。 */
-export default function FocusReportPages({ result, user, submittedAt, previous = null, submissionId = null, benchmarkDims = null, comments = [] }) {
-  const config = getAssessment(result.assessmentId); const { rows, weakest, hasPrevious, hasBench } = focusModel(result, { previous, benchmarkDims });
+export default function FocusReportPages({ result, user, submittedAt, previous = null, submissionId = null, benchmarkDims: benchmark = null, comments = [] }) {
+  const config = getAssessment(result.assessmentId); const benchmarkDims = useClassAverage(config.CLASS_AVERAGE ? submissionId : null, benchmark);
+  const { rows, weakest, hasPrevious, hasBench } = focusModel(result, { previous, benchmarkDims });
   const byLevel = config.HEADLINE === 'level';
   return (
     <div style={{ background: '#fff', fontFamily: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif', padding: '32px 52px', color: '#1c2824' }}>
@@ -17,7 +19,7 @@ export default function FocusReportPages({ result, user, submittedAt, previous =
       {byLevel && <p style={{ fontSize: 11.5, lineHeight: 1.8, marginBottom: 12 }}>{result.level.desc}</p>}
       {config.PRIVACY_NOTE && <p style={{ ...box, fontSize: 11, lineHeight: 1.7, marginBottom: 12 }}>{config.PRIVACY_NOTE}</p>}
       <div style={{ display: 'flex', gap: 20, alignItems: 'center', breakInside: 'avoid' }}>
-        <div style={{ width: 330, flexShrink: 0 }}><RadarChart dimensions={rows} compare={benchmarkDims} compareLabel="平均" size={240} zhLabels /></div>
+        <div style={{ width: 330, flexShrink: 0 }}><RadarChart dimensions={rows} compare={benchmarkDims} compareLabel={config.CLASS_AVERAGE ? '班級平均' : '平均'} size={240} zhLabels /></div>
         <div style={{ flex: 1 }}>{rows.map((d) => (
           <div key={d.id} style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11.5 }}><strong>{d.name}</strong><span><strong>{d.average.toFixed(1)}</strong> {config.dimensionRating(d.average).label}{d.delta !== null && `．較上次 ${signedDelta(d.delta)}`}{d.bench !== null && `．平均 ${d.bench.toFixed(1)}`}</span></div>

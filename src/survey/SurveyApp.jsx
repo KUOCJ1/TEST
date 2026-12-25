@@ -1,3 +1,5 @@
+import BackgroundQuestions from './components/BackgroundQuestions.jsx';
+import { missingBackground } from './utils/background.js';
 import SinceLastCard from './components/SinceLastCard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -134,8 +136,8 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
 
   const handleSubmit = useCallback(async () => {
     if (!config) return;
-    if (!scoring.isComplete(answers, config)) {
-      const missing = scoring.unansweredQuestionIds(answers, config);
+    const missing = [...scoring.unansweredQuestionIds(answers, config), ...missingBackground(baseConfig, answers)];
+    if (!scoring.isComplete(answers, config) || missing.length > 0) {
       setInvalidIds(missing);
       const firstMissingId = missing[0];
       if (paginated) {
@@ -171,7 +173,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     } finally {
       setSubmitting(false);
     }
-  }, [answers, config, scoring, assessmentId, phase, rateeId, raterType, onSubmitted, user.id, paginated, pageIndex, focusQuestion, storageKey, showOpenComments, openComments]);
+  }, [answers, config, baseConfig, scoring, assessmentId, phase, rateeId, raterType, onSubmitted, user.id, paginated, pageIndex, focusQuestion, storageKey, showOpenComments, openComments]);
 
   const handleRetake = useCallback(async () => {
     if (!(await confirm('確定要重新作答嗎？目前畫面上的作答內容將被清空（先前已送出的紀錄不受影響）。'))) return;
@@ -447,6 +449,10 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
             </section>
           ))}
 
+          {baseConfig.BACKGROUND && isLastPage && (
+            <BackgroundQuestions questions={baseConfig.BACKGROUND} answers={answers} onChange={handleChange} invalidIds={invalidIds} refs={questionRefs} />
+          )}
+
           {invalidIds.length > 0 && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
               還有 {invalidIds.length} 題尚未作答，已為你標示並捲動至第一題，請補齊後再送出。
@@ -550,6 +556,10 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
               </div>
             </section>
           ))}
+
+          {baseConfig.BACKGROUND && isLastPage && (
+            <BackgroundQuestions questions={baseConfig.BACKGROUND} answers={answers} onChange={handleChange} invalidIds={invalidIds} refs={questionRefs} />
+          )}
 
           {invalidIds.length > 0 && (
             <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">

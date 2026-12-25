@@ -54,4 +54,5 @@
 - [ ] 主機顯示「System restart required」，找離峰時間重開
 - [ ] WO-05：請律師看職場健檢的政策草稿（`POLICY_CHANGES_2026-12.md`）；決定何時輸入情境判讀答案
 - [ ] WO-06：請律師看團隊心理安全感盤點的政策草稿（`POLICY_CHANGES_2026-12.md`）
+- [ ] WO-07：請律師看個人 AI 應用力自評的政策草稿（`POLICY_CHANGES_2026-12.md`）；題庫預設停用，未合併、未部署
 - [x] 回覆 [DECISIONS.md](DECISIONS.md) 的 24 項待確認（2026-12-25 全部定案）

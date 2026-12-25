@@ -102,7 +102,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
     if (!isAdmin(req)) return res.status(403).json({ error: '只有管理員可以刪除專案' });
     const p = findProject(req);
     if (!p) return notFound(res);
-    for (const item of [...(db.data.groups ?? []), ...(db.data.engagementSurveys ?? [])]) if (item.projectId === p.id) delete item.projectId;
+    for (const item of [...(db.data.groups ?? []), ...(db.data.engagementSurveys ?? []), ...(db.data.companyMaturityResponses ?? [])]) if (item.projectId === p.id) delete item.projectId;
     db.data.projects = projects().filter((x) => x.id !== p.id);
     db.persist();
     auditLog(req, 'delete_project', { projectId: p.id, projectName: p.name });

@@ -31,6 +31,8 @@
 | WO-05 | 匿名組織調查通用化＋職場不法侵害風險健檢（員工版、主管版） | 新評量 | P1 | 程式完成，在 `claude/wo-05-wpv`，未合併、未部署。待：律師看政策草稿、輸入情境答案 | 工單 | `work-orders/WO-05-07.md`、`WPV_SURVEY.md` |
 | WO-05b | 職場健檢與主管自評的切點校準（累積 150 份以上） | 題庫校準 | P2 | 待做（要先有真實資料） | WO-05 | `WPV_SURVEY.md` |
 | WO-06 | 團隊心理安全感盤點（成員匿名版、主管記名版） | 新評量 | P2 | 程式完成，在 `claude/wo-06-psysafe`（接在 WO-05 之後），未合併、未部署。待：律師看政策草稿 | 工單 | `work-orders/WO-05-07.md`、`PSYSAFE_SURVEY.md` |
+| WO-07 | 個人 AI 應用力自評＋公司與員工對照報告 | 新評量 | P1 | 程式完成，在 `claude/wo-07-ai-literacy`，未合併、未部署。待：律師看政策草稿 | 工單 | `work-orders/WO-05-07.md`、`AI_INDIVIDUAL.md` |
+| WO-07b | 個人 AI 應用力自評的等級切點校準 | 題庫校準 | P2 | 待做（要先有真實資料） | WO-07 | `AI_INDIVIDUAL.md` |
 
 ## 已完成
 

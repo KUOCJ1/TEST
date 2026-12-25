@@ -77,6 +77,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **團隊心理安全感盤點 `psysafe`**（`docs/PSYSAFE_SURVEY.md`）：固定分團隊，不足 5 人的團隊不併隊、只計入全公司；團隊負責人的身分與可見範圍只在 `lib/psysafeLeaders.js`（自己團隊、截止後、看得到時的構面平均；其他人一律 404，不回人數、逐題、文字題）；客戶版只用團隊代號、不放主管落差
 - **情境判讀答案不進 repo**（`wpv-leader`）：答案與理由只存資料庫、由管理員輸入，`scenarioConfirmed` 預設 false；不要在程式、測試、文件、提交或對話寫出或推測答案（`npm run check:scenario`）
 - **客戶端 5 人門檻**：`wpv-leader` 給客戶的彙總（客戶版報告、課堂投影、營運員）用 `clientMinOf`（`utils/clientThreshold.js` 與 `server/src/lib/clientThreshold.js` 同步），不要直接用 `MIN_GROUP`
+- **個人 AI 應用力自評**（`ai-individual`，`docs/AI_INDIVIDUAL.md`）：F4 的個人作答任何端點都不回傳，只給 5 人以上的整體比例、不分部門；客戶端彙總用 `clientMinOf`（5 人，`utils/clientThreshold.js` 與 `server/src/lib/clientThreshold.js` 同步）；規則集中在 `server/src/lib/aiIndividual.js`。公司與員工對照只走 `/api/admin/company-maturity/*`，不帶企業版的旗標、燈號、追問、預備單
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`
@@ -99,6 +100,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 自動提醒與 LINE | PLATFORM_MANUAL 10.4；`docs/LINE_SETUP.md` |
 | 領導力羅盤、接班準備度 | PLATFORM_MANUAL 5.5；`docs/leadership-new/` |
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
+| 個人 AI 應用力自評、公司與員工對照 | `docs/AI_INDIVIDUAL.md` |
 | 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
 | 敬業度調查（匿名、門檻 5 人） | `docs/ENGAGEMENT_SURVEY.md` |
 | 匿名組織調查通用機制、職場不法侵害健檢 | `docs/ORG_SURVEY.md`、`docs/WPV_SURVEY.md` |

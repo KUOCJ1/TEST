@@ -8,11 +8,13 @@ import { dimTextStyle } from '../../utils/color';
 import { focusModel, signedDelta } from '../../utils/focusReport.js';
 import { getAssessment } from '../../data/assessments/index.js';
 import { guidePathFor } from '../../data/assessment-guides.js';
+import { useClassAverage } from '../../hooks/useClassAverage.js';
 import { FocusExtra } from './focusExtra.jsx';
 
 /** 「以構面為主」的結果頁（REPORT = 'focus'）：等級與總分的呈現方式由題庫的 HEADLINE 決定。A4 版見 FocusReportPages.jsx，兩邊要一起改。 */
-const FocusResultPanel = forwardRef(function FocusResultPanel({ result, previous = null, submissionId = null, benchmarkDims = null, onRetake, onCopy, copied, readOnly = false }, ref) {
-  const config = getAssessment(result.assessmentId); const { rows, weakest, hasPrevious, hasBench } = focusModel(result, { previous, benchmarkDims });
+const FocusResultPanel = forwardRef(function FocusResultPanel({ result, previous = null, submissionId = null, benchmarkDims: benchmark = null, onRetake, onCopy, copied, readOnly = false }, ref) {
+  const config = getAssessment(result.assessmentId); const benchmarkDims = useClassAverage(config.CLASS_AVERAGE ? submissionId : null, benchmark);
+  const { rows, weakest, hasPrevious, hasBench } = focusModel(result, { previous, benchmarkDims });
   const byLevel = config.HEADLINE === 'level';
   return (
     <section ref={ref} aria-live="polite" className="mt-8 scroll-mt-20 overflow-clip rounded-md bg-paper-50 shadow-card ring-1 ring-paper-300">
@@ -24,7 +26,7 @@ const FocusResultPanel = forwardRef(function FocusResultPanel({ result, previous
       <div className="space-y-6 px-5 py-6 sm:px-7">
         {config.PRIVACY_NOTE && <p className="rounded-xl bg-white p-4 text-sm leading-relaxed text-slate-700 ring-1 ring-paper-300">{config.PRIVACY_NOTE}</p>}
         <p className="text-sm text-slate-600">不確定怎麼讀？<a href={guidePathFor(result.assessmentId, config)} target="_blank" rel="noreferrer" className="tap font-semibold text-brass-600 underline">看這份評測怎麼讀</a>（新分頁開啟）</p>
-        <div className="flex flex-col items-center"><RadarChart dimensions={rows} compare={benchmarkDims} compareLabel="平均" friendly /></div>
+        <div className="flex flex-col items-center"><RadarChart dimensions={rows} compare={benchmarkDims} compareLabel={config.CLASS_AVERAGE ? '班級平均' : '平均'} friendly /></div>
         <section aria-label="各構面">
           <h3 className="mb-2 text-base font-bold text-slate-700">各構面</h3>
           <ul className="space-y-3">{rows.map((d) => (
