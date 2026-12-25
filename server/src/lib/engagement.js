@@ -8,6 +8,7 @@ import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { sendMail, appBaseUrl } from './mailer.js';
 import { MIN_ENGAGEMENT, openQuestionsOf, specOf, surveyTypeOf } from './surveyTypes.js';
 import { DEFAULT_WPV_SETTINGS, SELF_CARE_TIPS, experienceReport, lightOf, noticeOf, overallOf, preventionList, pruneExperience, readExperience, validateWpvSettings } from './wpv.js';
+import { DEFAULT_PSYSAFE_SETTINGS, leaderGaps, rateUnit, teamCodes, validatePsysafeSettings } from './psysafe.js';
 
 export { MIN_ENGAGEMENT, surveyTypeOf };
 export const ROSTER_RETENTION_DAYS = 30;
@@ -128,11 +129,15 @@ export function storageGroups(rows) {
 
 // ── 名單 ──
 const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-export function parseRoster(rows) {
+/** 單位名稱的清理方式（名單與團隊負責人要一致）。 */
+export const cleanUnit = (v) => clean(v, 40).replaceAll('/', '／');
+/** teamOnly：只分團隊的種類，部門欄就是團隊，必填，其他分組欄位不留。 */
+export function parseRoster(rows, { teamOnly = false } = {}) {
   const errors = []; const out = []; const seen = new Set();
   rows.forEach((raw, i) => {
-    const r = { name: clean(raw?.name, 60), email: normEmail(raw?.email), dept: clean(raw?.dept, 40).replaceAll('/', '／'), team: clean(raw?.team, 40).replaceAll('/', '／'), level: clean(raw?.level, 30).replaceAll('/', '／') };
+    const r = { name: clean(raw?.name, 60), email: normEmail(raw?.email), dept: cleanUnit(raw?.dept), team: teamOnly ? '' : cleanUnit(raw?.team), level: teamOnly ? '' : clean(raw?.level, 30).replaceAll('/', '／') };
     const bad = !r.name ? '缺少姓名'
+      : teamOnly && !r.dept ? '缺少團隊'
       : r.email && (r.email.length > 200 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(r.email)) ? 'Email 格式不正確'
         : r.email && seen.has(r.email) ? 'Email 重複'
           : r.team && !r.dept ? '有填課別就要填部門'
@@ -283,6 +288,7 @@ export function openForm(db, code, now = Date.now()) {
     ...(surveyTypeOf(r.survey) === 'engagement' ? {} : { surveyType: surveyTypeOf(r.survey), minutes: spec.mail.minutes }),
     // 求助資訊對所有人顯示，不看作答內容：依作答觸發會讓旁人從畫面推出答案。
     ...(spec.needsContact ? { notice: noticeOf(r.survey.companyContact), tips: SELF_CARE_TIPS } : {}),
+    ...(spec.tips ? { tips: spec.tips, leaderNote: spec.leaderNote } : {}),
     ...(spec.experience ? { naLabel: bank.naLabel, experience: bank.experience, frequency: bank.frequency, skipLabel: bank.skipLabel, source: bank.source } : {}),
   } };
 }
@@ -365,6 +371,8 @@ export function finalizeSurvey(db, s, now = Date.now()) {
     const mine = (c) => c.surveyId === s.id && c.questionId === q.id;
     if (list(db, 'engagementComments').filter(mine).length < MIN_ENGAGEMENT) db.data.engagementComments = db.data.engagementComments.filter((c) => !mine(c));
   }
+  // 客戶版的團隊代號：只編看得到的，才不會因為跳號看出有團隊沒列出。
+  if (specOf(s).leaders) s.teamCodes = teamCodes(Object.values(root.children).filter((c) => c.visible).map((c) => c.id), list(db, 'engagementSurveys').find((x) => x.id === s.previousId)?.teamCodes);
   s.finalized = true;
   return true;
 }
@@ -387,6 +395,10 @@ export function wpvSettings(db) {
   const v = validateWpvSettings(list(db, 'orgSurveyConfig').find((c) => c.id === 'wpv')?.settings);
   return v.ok ? v.settings : { ...DEFAULT_WPV_SETTINGS };
 }
+export function psysafeSettings(db) {
+  const v = validatePsysafeSettings(list(db, 'orgSurveyConfig').find((c) => c.id === 'psysafe')?.settings);
+  return v.ok ? v.settings : { ...DEFAULT_PSYSAFE_SETTINGS };
+}
 const AXIS_REASON = { red: '紅燈', yellow: '黃燈' };
 /** 健檢報告多出來的部分：經歷（區間）、整體判讀與理由、預防措施、切點。 */
 function wpvExtras(db, s, total, cfg) {
@@ -407,7 +419,8 @@ function wpvExtras(db, s, total, cfg) {
 export function buildReport(db, s, { compare = true } = {}) {
   const { bank } = s;
   const cfg = specOf(s).experience ? wpvSettings(db) : null;
-  const units = [];
+  const psy = specOf(s).leaders ? psysafeSettings(db) : null;
+  let units = [];
   const walk = (node) => {
     units.push({ id: node.id, name: node.id === ROOT ? s.orgName : node.name, parentId: node.parentId, depth: node.depth, invited: node.invited, visible: node.visible, ...(node.visible ? { n: node.n, ...stats(bank, node, cfg) } : {}) });
     Object.values(node.children).forEach(walk);
@@ -420,8 +433,9 @@ export function buildReport(db, s, { compare = true } = {}) {
     const tree = levelTree(db, s, shown);
     for (const l of s.groups.levels) { const node = tree.children[l.id]; units.push({ ...l, parentId: ROOT, depth: 1, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: node.n, ...stats(bank, node, cfg) } : {}) }); }
   }
+  if (psy) units = units.map((u) => ({ ...rateUnit(u, psy), ...(s.teamCodes?.[u.id] ? { code: s.teamCodes[u.id] } : {}) }));
   const [total] = units;
-  return { bank, minGroup: MIN_ENGAGEMENT, groupBy, invited: s.invited, total: total.visible ? total : null, units, ...(cfg ? { surveyType: surveyTypeOf(s), ...wpvExtras(db, s, total.visible ? total : null, cfg) } : {}), ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
+  return { bank, minGroup: MIN_ENGAGEMENT, groupBy, invited: s.invited, total: total.visible ? total : null, units, ...(cfg ? { surveyType: surveyTypeOf(s), ...wpvExtras(db, s, total.visible ? total : null, cfg) } : {}), ...(psy ? { surveyType: surveyTypeOf(s), settings: psy, leaders: leaderGaps(bank, units, list(db, 'psysafeLeaders').filter((l) => l.surveyId === s.id), psy) } : {}), ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
 }
 
 const diff = (a, b) => (typeof a === 'number' && typeof b === 'number' ? round1(b - a) : null); // 有一邊看不到就不比
@@ -433,7 +447,7 @@ function compareWithPrevious(db, s, units) {
   const both = units.filter((u) => u.visible && before.get(u.id)?.visible);
   return {
     previousTitle: prev.title,
-    units: both.map((u) => { const p = before.get(u.id); return { id: u.id, name: u.name, axes: Object.fromEntries(s.bank.axes.map((a) => [a.id, diff(p.axes[a.id].avg, u.axes[a.id].avg)])), items: Object.fromEntries(u.items.map((q, i) => [q.id, diff(p.items[i].avg, q.avg)])) }; }),
+    units: both.map((u) => { const p = before.get(u.id); return { id: u.id, name: u.name, ...(u.index && p.index ? { index: diff(p.index.avg, u.index.avg) } : {}), axes: Object.fromEntries(s.bank.axes.map((a) => [a.id, diff(p.axes[a.id].avg, u.axes[a.id].avg)])), items: Object.fromEntries(u.items.map((q, i) => [q.id, diff(p.items[i].avg, q.avg)])) }; }),
   };
 }
 
@@ -450,7 +464,7 @@ export function actionOutcomes(db, s, actions) {
 }
 
 // ── 資料期限與刪除 ──
-export const SURVEY_COLLECTIONS = ['engagementInvitees', 'engagementTokens', 'engagementTallies', 'engagementComments', 'engagementNotes', 'engagementActions'];
+export const SURVEY_COLLECTIONS = ['engagementInvitees', 'engagementTokens', 'engagementTallies', 'engagementComments', 'engagementNotes', 'engagementActions', 'psysafeLeaders'];
 export function deleteSurvey(db, s) {
   for (const key of SURVEY_COLLECTIONS) db.data[key] = list(db, key).filter((r) => r.surveyId !== s.id);
   db.data.engagementSurveys = db.data.engagementSurveys.filter((x) => x !== s);
@@ -462,13 +476,14 @@ export function sweepEngagement(db, now = Date.now()) {
   for (const s of list(db, 'engagementSurveys')) {
     if (finalizeSurvey(db, s, now)) changed += 1;
     const closed = closedAtMs(s);
-    if (closed == null) { if (now - Date.parse(s.updatedAt) >= DRAFT_RETENTION_DAYS * DAY) drop('engagementInvitees', s.id); continue; }
+    if (closed == null) { if (now - Date.parse(s.updatedAt) >= DRAFT_RETENTION_DAYS * DAY) { drop('engagementInvitees', s.id); drop('psysafeLeaders', s.id); } continue; }
+    if (now - closed >= RESULT_RETENTION_DAYS * DAY) drop('psysafeLeaders', s.id); // 主管版作答與負責人身分跟著結果一起到期
     if (now - closed >= ROSTER_RETENTION_DAYS * DAY) { drop('engagementInvitees', s.id); drop('engagementTokens', s.id); }
     if (now - closed >= RESULT_RETENTION_DAYS * DAY && !s.resultsPurged) { drop('engagementTallies', s.id); drop('engagementComments', s.id); s.resultsPurged = true; changed += 1; }
   }
   // 場次已刪除、之後才因取消刪除帳號而搬回來的邀請。
   const alive = new Set(db.data.engagementSurveys.map((s) => s.id));
-  for (const id of new Set(list(db, 'engagementInvitees').map((i) => i.surveyId))) if (!alive.has(id)) drop('engagementInvitees', id);
+  for (const key of ['engagementInvitees', 'psysafeLeaders']) for (const id of new Set(list(db, key).map((i) => i.surveyId))) if (!alive.has(id)) drop(key, id);
   if (changed) removed.engagementSurveysUpdated = changed;
   return removed;
 }

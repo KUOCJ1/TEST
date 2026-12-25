@@ -9,8 +9,11 @@ import { SURVEY_TYPES, isSurveyType, openQuestionsOf, specOf } from '../lib/surv
 import { validateWpvSettings } from '../lib/wpv.js';
 import {
   GROUP_BY, IMPROVE_DELTA, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchBlock, launchSurvey,
-  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, sendReminders, shuffle, statusOf, submitAnswer, surveyTypeOf, toRemind, typeOfLink, wpvSettings,
+  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, sendReminders, shuffle, statusOf, submitAnswer, surveyTypeOf, toRemind, typeOfLink, wpvSettings, psysafeSettings,
 } from '../lib/engagement.js';
+
+import { LEADER_CONFLICT, leaderBlock, leaderInRoster, leadersOf, notifyLeaders, parseLeaders, saveLeaders } from '../lib/psysafeLeaders.js';
+import { validatePsysafeSettings } from '../lib/psysafe.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v) => typeof v === 'string' && DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
@@ -58,10 +61,12 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const invitees = of('engagementInvitees', s).map(({ id, name, email, dept, team, level, sent }) => ({ id, name, email, dept, team, level, sent: Boolean(sent) }));
     const waiting = invitees.filter((i) => !i.sent);
     return {
-      survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankReady(s), minInvited: specOf(s).minInvited, launchable: launchBlock(s, invitees.length)?.error ?? null },
+      survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankReady(s), minInvited: specOf(s).minInvited, launchable: (launchBlock(s, invitees.length) ?? leaderBlock(db, s))?.error ?? null },
       bank: s.bank, units: units(s), invitees, roster: rosterSummary(db, s),
       sending: s.launchedAt ? { withEmail: waiting.filter((i) => i.email).length, withoutEmail: waiting.filter((i) => !i.email).length, toRemind: toRemind(db, s).length, mailConfigured: isMailConfigured() } : null,
       improveDelta: IMPROVE_DELTA,
+      // 負責人是記名的；填答期間只說有沒有交，不給分數。
+      ...(specOf(s).leaders ? { leaders: leadersOf(db, s).map((l) => ({ team: l.team, email: l.email, submitted: Boolean(l.answers), notified: Boolean(l.notified) })) } : {}),
       notes: of('engagementNotes', s).map(({ surveyId, ...n }) => n), actions: actionOutcomes(db, s, of('engagementActions', s).map(({ surveyId, ...a }) => a)), isAdmin: isAdmin(req),
     };
   }
@@ -86,19 +91,22 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     }
     return res.json({ bank: bankInfo(type) });
   });
-  // 健檢的燈號與判讀切點（暫定值，管理員可以調整；docs/WPV_SURVEY.md）。
-  router.use('/settings/wpv', adminOnly, (_req, res, next) => (typeOn('wpv') ? next() : off(res)));
-  router.get('/settings/wpv', (_req, res) => res.json({ settings: wpvSettings(db) }));
-  router.put('/settings/wpv', (req, res) => {
-    const v = validateWpvSettings(req.body?.settings);
-    if (!v.ok) return bad(res, v.errors.join(' '));
-    db.data.orgSurveyConfig = list(db, 'orgSurveyConfig').filter((c) => c.id !== 'wpv').concat({ id: 'wpv', settings: v.settings, updatedAt: new Date().toISOString() });
-    auditLog(req, 'update_wpv_settings', v.settings); db.persist();
-    return res.json({ settings: v.settings });
-  });
+  // 各種類的切點（暫定值，管理員可以調整；docs/WPV_SURVEY.md、docs/PSYSAFE_SURVEY.md）。
+  for (const [type, read, validate] of [['wpv', wpvSettings, validateWpvSettings], ['psysafe', psysafeSettings, validatePsysafeSettings]]) {
+    router.use(`/settings/${type}`, adminOnly, (_req, res, next) => (typeOn(type) ? next() : off(res)));
+    router.get(`/settings/${type}`, (_req, res) => res.json({ settings: read(db) }));
+    router.put(`/settings/${type}`, (req, res) => {
+      const v = validate(req.body?.settings);
+      if (!v.ok) return bad(res, v.errors.join(' '));
+      db.data.orgSurveyConfig = list(db, 'orgSurveyConfig').filter((c) => c.id !== type).concat({ id: type, settings: v.settings, updatedAt: new Date().toISOString() });
+      auditLog(req, `update_${type}_settings`, v.settings); db.persist();
+      return res.json({ settings: v.settings });
+    });
+  }
 
   const coachOk = (id) => id == null || db.data.users.some((u) => u.id === id && ['coach', 'admin'].includes(u.role) && !u.disabled);
   // 教練也能自己建立（2026-12-24 決策）：一律由本人負責，不能指派別人，複測只能接自己負責的場次。
+  const TEAM_ONLY = '這種調查固定分團隊，不能分層級。';
   const CONTACT_ERROR = '請填公司申訴窗口（200 字內），填答頁會顯示給每一位同仁。';
   router.post('/', bodyType, (req, res) => {
     const b = isAdmin(req) ? req.body ?? {} : { ...req.body, coachId: req.user.id };
@@ -108,6 +116,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (!isDate(b.startDate) || !isDate(b.endDate) || b.endDate < b.startDate) return bad(res, '請填正確的起訖日。');
     if (!coachOk(b.coachId || null)) return bad(res, '找不到這位教練。');
     if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
+    if (SURVEY_TYPES[req.surveyType].teamOnly && b.groupBy === 'level') return bad(res, TEAM_ONLY);
     if (b.previousId && !prev?.launchedAt) return bad(res, '找不到要比較的上一場。');
     const spec = SURVEY_TYPES[req.surveyType]; const companyContact = text(b.companyContact, 200);
     if (spec.needsContact && !companyContact) return bad(res, CONTACT_ERROR);
@@ -130,8 +139,10 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const s = req.survey; const b = req.body ?? {};
     if (b.coachId !== undefined && !isAdmin(req)) return res.status(403).json({ error: '只有管理員可以指派教練' });
     if (b.coachId !== undefined && !coachOk(b.coachId || null)) return bad(res, '找不到這位教練。');
+    if (b.coachId) { const block = leaderBlock(db, { ...s, coachId: b.coachId }); if (block?.code === 'LEADER_IS_COACH') return conflict(res, block.code, block.error); }
     const status = statusOf(s);
     if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
+    if (specOf(s).teamOnly && b.groupBy === 'level') return bad(res, TEAM_ONLY);
     if (b.groupBy !== undefined && b.groupBy !== groupByOf(s) && (s.launchedAt || s.previousId)) return conflict(res, 'GROUP_BY_LOCKED', s.previousId ? '複測要和上一場用同一種分法。' : '發出後不能改成另一種分法。');
     const contact = specOf(s).needsContact && b.companyContact !== undefined ? text(b.companyContact, 200) : undefined;
     if (contact === null) return bad(res, CONTACT_ERROR);
@@ -161,11 +172,23 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (s.launchedAt) return conflict(res, 'LAUNCHED', '邀請已經發出，不能再改名單。');
     const rows = req.body?.rows;
     if (!Array.isArray(rows) || rows.length === 0 || rows.length > 2000) return bad(res, '名單要有 1 到 2000 人。');
-    const parsed = parseRoster(rows);
+    const parsed = parseRoster(rows, { teamOnly: specOf(s).teamOnly });
     if (parsed.errors.length) return bad(res, `有 ${parsed.errors.length} 列需要修正。`, { errors: parsed.errors.slice(0, 50) });
+    if (leaderInRoster(leadersOf(db, s), parsed.rows)) return res.status(409).json(LEADER_CONFLICT);
     db.data.engagementInvitees = list(db, 'engagementInvitees').filter((i) => i.surveyId !== s.id).concat(parsed.rows.map((r) => ({ id: randomUUID(), surveyId: s.id, ...r })));
     rosterChanged(s);
     auditLog(req, 'update_engagement_roster', { surveyId: s.id, count: parsed.rows.length }); db.persist();
+    return res.json(detail(req, s));
+  });
+  // 團隊負責人（只有心理安全感盤點）：發出前整批設定；改了等於名單變動，要重新送審。
+  const hasLeaders = (req, res, next) => (specOf(req.survey).leaders ? next() : off(res));
+  router.put('/:id/leaders', hasLeaders, (req, res) => {
+    const s = req.survey;
+    if (s.launchedAt) return conflict(res, 'LAUNCHED', '邀請已經發出，不能再改團隊負責人。');
+    const v = parseLeaders(db, s, req.body?.rows);
+    if (!v.rows) return res.status(v.status).json(v.body);
+    saveLeaders(db, s, v.rows); rosterChanged(s);
+    auditLog(req, 'update_psysafe_leaders', { surveyId: s.id, count: v.rows.length }); db.persist();
     return res.json(detail(req, s));
   });
   const withInvitee = (req, res, next) => { req.invitee = of('engagementInvitees', req.survey).find((i) => i.id === req.params.inviteeId); return req.invitee ? next() : res.status(404).json({ error: '找不到這位受邀者' }); };
@@ -190,7 +213,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (s.launchedAt) return conflict(res, 'LAUNCHED', '邀請已經發出過。');
     if (s.submittedAt && !isAdmin(req)) return conflict(res, 'PENDING', '名單已經送出，等管理員核准。');
     if (!bankReady(s)) return conflict(res, 'BANK_NOT_APPROVED', '題庫還是草稿，管理員核可後才能發出。');
-    const block = launchBlock(s, of('engagementInvitees', s).length);
+    const block = launchBlock(s, of('engagementInvitees', s).length) ?? leaderBlock(db, s);
     if (block) return conflict(res, block.code, block.error);
     if (Date.parse(`${s.endDate}T23:59:59+08:00`) <= Date.now()) return conflict(res, 'ENDED', '截止日已經過了，請先改日期。');
     const roster = rosterSummary(db, s);
@@ -218,6 +241,12 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const r = await sendBatch(db, req.survey);
     if (r.busy) return conflict(res, 'BUSY', '正在寄送中，請稍候。');
     auditLog(req, 'send_engagement_invites', { surveyId: req.survey.id, sent: r.sent, failed: r.failed });
+    return res.json({ ...r, detail: detail(req, req.survey) });
+  }));
+  router.post('/:id/leaders/notify', hasLeaders, running, asyncHandler(async (req, res) => {
+    if (!isMailConfigured()) return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '寄信功能尚未設定。' });
+    const r = await notifyLeaders(db, req.survey);
+    auditLog(req, 'notify_psysafe_leaders', { surveyId: req.survey.id, sent: r.sent, failed: r.failed });
     return res.json({ ...r, detail: detail(req, req.survey) });
   }));
   // 對全體再寄一次不含連結的提醒（D-21）；不查、也不顯示誰還沒填。

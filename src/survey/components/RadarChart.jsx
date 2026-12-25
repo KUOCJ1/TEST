@@ -13,10 +13,11 @@ import { PRINT_LABEL_FONT, printPadX } from '../utils/radarPrint.js';
  * @param {boolean} [zhLabels] 列印版也一律用中文構面名（題庫副標是英文時改用中文名稱；客戶版班級報告用）。
  * @param {boolean} [printLabels] A4 列印用：標籤字級 14px（約 10.5pt），留白依最長的中文名稱計算，viewBox 寬度＝實際顯示寬度（縮放 1:1）；
  *   呼叫端的欄寬要不小於這個寬度（見 utils/radarPrint.js 的 printRadarWidth），列印出來的字才不會被縮到看不清楚。客戶版班級報告總覽用。
+ * @param {(percent:number)=>string} [format] 數值的寫法，預設是百分比（1 到 5 分的評量傳自己的格式）
  * @param {boolean} [friendly] 螢幕（手機）友善版：標籤優先用中文、較小的左右留白、較大的字。列印報告不要開，
  *   維持原本的版面。
  */
-export default function RadarChart({ dimensions, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, zhLabels = false, printLabels = false, presentation = false, extraSeries = null }) {
+export default function RadarChart({ dimensions, format = (p) => `${p}%`, size: sizeProp = 340, compare = null, compareLabel = '全體平均', friendly: friendlyProp = false, zhLabels = false, printLabels = false, presentation = false, extraSeries = null }) {
   // presentation：投影／課堂用——沿用友善版的標示方式（百分比大字＋圖例），但畫布可以放大到 420。
   const friendly = friendlyProp || presentation;
   // 手機友善版：畫布縮小、標籤留白加寬、字放大——viewBox 縮到約 360px 寬時，標籤實際字級才會有 14px 左右。
@@ -148,7 +149,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
           <g key={i}>
             {friendly ? (
               <text x={lx} y={ly + labelFont * 0.35} textAnchor={anchor} fontSize={labelFont} fill={d.color} fontWeight="800">
-                {d.percent}%
+                {format(d.percent)}
               </text>
             ) : (
               <>
@@ -156,7 +157,7 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
                   {labelOf(d)}
                 </text>
                 <text x={lx} y={ly + labelFont} textAnchor={anchor} fontSize={labelFont} fill={d.color} fontWeight="700">
-                  {d.percent}%
+                  {format(d.percent)}
                 </text>
               </>
             )}
@@ -194,8 +195,8 @@ export default function RadarChart({ dimensions, size: sizeProp = 340, compare =
         {dimensions.map((d, i) => (
           <tr key={d.id ?? i}>
             <th scope="row">{zh ? `${dimLabel(d)}${englishAlias(d) ? `（${englishAlias(d)}）` : ''}` : (d.subtitle ?? d.name)}</th>
-            <td>{d.percent}%</td>
-            {compare && <td>{Math.round(comparePct(i) * 100)}%</td>}
+            <td>{format(d.percent)}</td>
+            {compare && <td>{format(Math.round(comparePct(i) * 100))}</td>}
           </tr>
         ))}
       </tbody>

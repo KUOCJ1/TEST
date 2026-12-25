@@ -28,6 +28,7 @@ import { createPlansRouter } from './routes/plans.js';
 import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
+import { createPsysafeRouter } from './routes/psysafe.js';
 import { createEngagementRouter } from './routes/engagement.js';
 import { createWpvLeaderRouter, createWpvLeaderAdminRouter } from './routes/wpvLeader.js';
 import { createProjectsRouter } from './routes/projects.js';
@@ -150,6 +151,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createChatRouter({ requireAuth, db, takeQuota }));
   app.use('/api', createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota }));
   app.use('/api', createPlansRouter({ db, requireAuth })); // 要在 createTeamRouter 前面（/team/my-plans）
+  app.use('/api/psysafe', createPsysafeRouter({ db, requireAuth }));
   app.use('/api/wpv-leader', createWpvLeaderRouter({ db, requireAuth }));
   app.use('/api', createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }));
   app.get('/api/features', requireAuth, (_req, res) => res.json({ features: publicFeatures() }));
