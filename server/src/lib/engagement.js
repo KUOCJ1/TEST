@@ -1,20 +1,21 @@
-// 敬業度調查（docs/ENGAGEMENT_SURVEY.md）。匿名的關鍵：
+// 匿名組織調查（docs/ORG_SURVEY.md；敬業度規則見 docs/ENGAGEMENT_SURVEY.md，其他種類的差異在 lib/surveyTypes.js）。匿名的關鍵：
 //  ・名單（engagementInvitees）、連結（engagementTokens）、答案（engagementTallies／engagementComments）之間沒有共同欄位；
 //    單位與層級只寫在連結代碼裡，資料庫只留代碼的雜湊，而且插在隨機位置，排列順序也對不回名單。
 //  ・答案只存「每題每個分數幾人」；截止時再把看不到的小組併掉（finalize），資料庫裡就不再有少於 5 人的次數。
 //  ・一場只分單位或只分層級（groupBy，發出後不能改）：兩種都給，相減就推得出單一個人。沒選的那一種連存都不存。
 //  ・任何要回給前端的結果，都要經過 buildReport 的互補遮蔽，不要直接讀 engagementTallies。
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { currentBank } from './engagementBank.js';
 import { sendMail, appBaseUrl } from './mailer.js';
+import { MIN_ENGAGEMENT, openQuestionsOf, specOf, surveyTypeOf } from './surveyTypes.js';
+import { DEFAULT_WPV_SETTINGS, SELF_CARE_TIPS, experienceReport, lightOf, noticeOf, overallOf, preventionList, pruneExperience, readExperience, validateWpvSettings } from './wpv.js';
 
-export const MIN_ENGAGEMENT = 5;
+export { MIN_ENGAGEMENT, surveyTypeOf };
 export const ROSTER_RETENTION_DAYS = 30;
 export const DRAFT_RETENTION_DAYS = 90;
 export const RESULT_RETENTION_DAYS = 365;
 export const IMPROVE_DELTA = 0.2; // 參考值，累積真實場次後再校準（D-22）
-export const COMMENT_MAX = 500;
 const ROOT = 'root';
+const COMPANY = 'company'; // 經歷題的累計：全公司一份
 const NO_LEVEL = '未填層級';
 const REST = '__rest__'; // 截止收斂後，看不到的層級合計（不顯示）
 const DAY = 86400000;
@@ -61,6 +62,25 @@ export function maskParts(counts) {
   const total = parts.reduce((a, p) => a + p.n, 0);
   return total >= MIN_ENGAGEMENT ? pickVisible(total, parts) : new Set();
 }
+
+/**
+ * 「不適用」構面（例如 D4）的遮蔽：每一題的實際作答人數都要滿 5，而且上層減去看得到的下層也要是 0 或 5 以上。
+ * 同一構面的題目一起顯示、一起遮。node 要先過 maskTree；結果寫在 node.na[axisId]。
+ */
+function maskNa(node, axisId, ids, allowed = true) {
+  const answered = (x) => ids.map((id) => x.rows.reduce((a, t) => a + (t.counts[id] ?? []).reduce((m, v) => m + v, 0), 0));
+  const vec = answered(node);
+  const ok = allowed && node.visible && vec.every((v) => v >= MIN_ENGAGEMENT);
+  (node.na ??= {})[axisId] = ok;
+  const kids = Object.values(node.children).map((c) => ({ c, vec: answered(c) }));
+  const shown = ok ? kids.filter((k) => k.c.visible && k.vec.every((v) => v >= MIN_ENGAGEMENT)).sort((a, b) => Math.min(...b.vec) - Math.min(...a.vec)) : [];
+  const leaks = () => vec.some((v, i) => { const rest = v - shown.reduce((a, k) => a + k.vec[i], 0); return rest > 0 && rest < MIN_ENGAGEMENT; });
+  while (shown.length && leaks()) shown.pop();
+  for (const k of kids) maskNa(k.c, axisId, ids, shown.includes(k));
+  return node;
+}
+const naAxes = (bank) => bank.axes.map((a) => ({ id: a.id, ids: bank.items.filter((q) => q.axis === a.id && q.na).map((q) => q.id) })).filter((a) => a.ids.length);
+const maskAllNa = (bank, root) => { for (const a of naAxes(bank)) maskNa(root, a.id, a.ids); return root; };
 
 // ── 儲存分組：每一組受邀都要滿 5 人 ──
 const unitPath = (r) => (r.dept ? [r.dept, ...(r.team ? [r.team] : [])] : []);
@@ -134,9 +154,17 @@ export function rosterSummary(db, s) {
 export function rosterChanged(s) { s.rosterRev = (s.rosterRev ?? 0) + 1; if (!s.launchedAt) delete s.submittedAt; s.updatedAt = new Date().toISOString(); }
 
 // ── 發出 ──
-export const bankApproved = (db, version) => list(db, 'engagementBankApprovals').some((a) => a.version === version);
+/** 核可紀錄連種類一起比對：不同種類的版本字串可能相同。沒有 surveyType 的舊紀錄是敬業度。 */
+export const bankApproved = (db, version, type = 'engagement') => list(db, 'engagementBankApprovals').some((a) => a.version === version && surveyTypeOf(a) === type);
+/** 人數夠不夠開始。回傳 null 代表可以。 */
+export function launchBlock(s, invited) {
+  const spec = specOf(s);
+  if (invited < spec.minInvited) return { code: 'TOO_FEW', error: `受邀人數要滿 ${spec.minInvited} 人，才能保護匿名。` };
+  if (spec.openOptional && s.openEnabled && invited < spec.minOpenInvited) return { code: 'OPEN_NEEDS_MORE', error: `受邀滿 ${spec.minOpenInvited} 人才能開啟開放題，請先關閉開放題或補齊名單。` };
+  return null;
+}
 export function launchSurvey(db, s, now = Date.now()) {
-  if (!s.previousId) s.bank = currentBank();
+  if (!s.previousId) s.bank = specOf(s).bank();
   const invitees = list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id);
   // 只留這場要看的那一種，另一種不進分組、不進連結、不進累計。
   s.groupBy = groupByOf(s);
@@ -156,10 +184,11 @@ function issueToken(db, s, inv) {
 const linkOf = (code) => `${appBaseUrl()}/engage#${code}`;
 const pending = (db, s) => list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id && !i.sent);
 
-const inviteSubject = (s) => `${s.orgName}：匿名工作意見調查`;
+const inviteSubject = (s) => `${s.orgName}：${specOf(s).mail.subject}`;
+const mailNotice = (s) => (specOf(s).needsContact ? `\n${noticeOf(s.companyContact)}\n` : '');
 const mailText = (s, name, code) => `${name} 你好：
 
-${s.orgName}邀請你填寫一份匿名的工作意見調查，大約 5 分鐘，不用註冊或登入。
+${s.orgName}邀請你填寫一份${specOf(s).mail.body}，大約 ${specOf(s).mail.minutes} 分鐘，不用註冊或登入。
 
 你的專屬連結（只能送出一次，請不要轉寄）：
 ${linkOf(code)}
@@ -168,17 +197,17 @@ ${linkOf(code)}
 
 系統不記錄哪一份答案是誰填的，結果只看 5 人以上的合計。
 要不要填由你自己決定。連結只會寄這一次，遺失無法補發，請保留這封信。
-`;
+${mailNotice(s)}`;
 
 const remindText = (s, name) => `${name} 你好：
 
-${s.orgName}的匿名工作意見調查，填答到 ${s.endDate} 截止。
+${s.orgName}的${specOf(s).mail.subject}，填答到 ${s.endDate} 截止。
 
 每一位受邀的人都會收到這封提醒，因為系統不記錄誰填了、誰沒填。已經填過的話，請直接略過。
 還沒填的話，請找先前主旨為「${inviteSubject(s)}」的信，用信裡的專屬連結填寫。連結遺失無法補發，所以這封信沒有附連結。
 
 要不要填由你自己決定。這封提醒只寄一次。
-`;
+${mailNotice(s)}`;
 
 const sending = new Set();
 /** 寄出下一批邀請。寄失敗的把連結收回，下次重寄。 */
@@ -227,6 +256,12 @@ export function issuePaperLinks(db, s) {
 
 // ── 作答 ──
 const fail = (status, code, error) => ({ status, body: { code, error } });
+/** 這個連結屬於哪一種調查（給路由檢查該種類的功能開關）；連結無效回 null。 */
+export function typeOfLink(db, code) {
+  const token = typeof code === 'string' && code.length <= 100 ? list(db, 'engagementTokens').find((t) => t.id === hash(code)) : null;
+  const s = token && list(db, 'engagementSurveys').find((x) => x.id === token.surveyId);
+  return s ? surveyTypeOf(s) : null;
+}
 function openToken(db, code, now) {
   const m = typeof code === 'string' && code.length <= 100 ? /^[\w-]{32}\.(\d{1,5})\.(\d{1,5})$/.exec(code) : null;
   const token = m && list(db, 'engagementTokens').find((t) => t.id === hash(code));
@@ -242,20 +277,32 @@ export function openForm(db, code, now = Date.now()) {
   const r = openToken(db, code, now);
   if (r.error) return r.error;
   const { bank, orgName, title, endDate } = r.survey;
-  return { status: 200, body: { orgName, title, endDate, items: bank.items.map(({ id, text }) => ({ id, text })), open: bank.open, commentMax: COMMENT_MAX } };
+  const spec = specOf(r.survey);
+  return { status: 200, body: {
+    orgName, title, endDate, items: bank.items.map(({ id, text, na }) => ({ id, text, ...(na ? { na: true } : {}) })), open: openQuestionsOf(r.survey), commentMax: spec.commentMax,
+    ...(surveyTypeOf(r.survey) === 'engagement' ? {} : { surveyType: surveyTypeOf(r.survey), minutes: spec.mail.minutes }),
+    // 求助資訊對所有人顯示，不看作答內容：依作答觸發會讓旁人從畫面推出答案。
+    ...(spec.needsContact ? { notice: noticeOf(r.survey.companyContact), tips: SELF_CARE_TIPS } : {}),
+    ...(spec.experience ? { naLabel: bank.naLabel, experience: bank.experience, frequency: bank.frequency, skipLabel: bank.skipLabel, source: bank.source } : {}),
+  } };
 }
 export function submitAnswer(db, body, now = Date.now()) {
   const r = openToken(db, body?.code, now);
   if (r.error) return r.error;
   const { bank } = r.survey;
   const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
-  const missing = bank.items.filter((q) => !Object.hasOwn(answers, q.id) || ![1, 2, 3, 4, 5].includes(answers[q.id]));
-  if (missing.length) return fail(400, 'INCOMPLETE', `還有 ${missing.length} 題沒有作答。`);
-  const texts = bank.open.map((q) => ({ q, text: typeof body.comments?.[q.id] === 'string' ? body.comments[q.id].trim() : '' }));
-  if (texts.some((t) => t.text.length > COMMENT_MAX)) return fail(400, 'TOO_LONG', `文字題每題最多 ${COMMENT_MAX} 字。`);
+  const spec = specOf(r.survey);
+  const missing = bank.items.filter((q) => !Object.hasOwn(answers, q.id) || !([1, 2, 3, 4, 5].includes(answers[q.id]) || (q.na && answers[q.id] === 'na')));
+  const experience = spec.experience ? readExperience(bank, answers) : {};
+  const left = missing.length + (experience.missing ?? 0);
+  if (left) return fail(400, 'INCOMPLETE', `還有 ${left} 題沒有作答。`);
+  const texts = openQuestionsOf(r.survey).map((q) => ({ q, text: typeof body.comments?.[q.id] === 'string' ? body.comments[q.id].trim() : '' }));
+  if (texts.some((t) => t.text.length > spec.commentMax)) return fail(400, 'TOO_LONG', `文字題每題最多 ${spec.commentMax} 字。`);
 
   r.token.used = true;
   for (const [kind, group] of [['unit', r.unit], ...(groupByOf(r.survey) === 'level' ? [['level', r.level]] : [])]) addTally(db, r.survey, kind, group.id, 1, Object.fromEntries(bank.items.map((q) => [q.id, [1, 2, 3, 4, 5].map((v) => Number(answers[q.id] === v))])));
+  // 經歷題只加進全公司那一份：不和單位或層級放在一起，也不另存。
+  if (experience.counts) addTally(db, r.survey, COMPANY, ROOT, 1, experience.counts);
   for (const { q, text } of texts) if (text) insertRandomly(list(db, 'engagementComments'), { id: randomUUID(), surveyId: r.survey.id, questionId: q.id, text });
   db.persist();
   return { status: 200, body: { ok: true } };
@@ -264,7 +311,7 @@ function addTally(db, s, kind, groupId, n, counts) {
   let row = list(db, 'engagementTallies').find((t) => t.surveyId === s.id && t.kind === kind && t.groupId === groupId);
   if (!row) { row = { id: `${s.id}:${kind}:${groupId}`, surveyId: s.id, kind, groupId, n: 0, counts: {} }; db.data.engagementTallies.push(row); }
   row.n += n;
-  for (const [id, c] of Object.entries(counts)) row.counts[id] = (row.counts[id] ?? [0, 0, 0, 0, 0]).map((v, i) => v + c[i]);
+  for (const [id, c] of Object.entries(counts)) row.counts[id] = (row.counts[id] ?? c.map(() => 0)).map((v, i) => v + c[i]);
 }
 
 // ── 彙總 ──
@@ -277,7 +324,14 @@ function unitTree(db, s) {
   const up = (id, fn) => { for (let x = nodes[id]; x; x = nodes[x.parentId]) fn(x); };
   for (const u of units) up(u.id, (x) => { x.invited += u.invited; });
   for (const t of talliesOf(db, s, 'unit')) up(t.groupId, (x) => { x.n += t.n; x.rows.push(t); });
-  return maskTree(nodes[ROOT]);
+  return maskAllNa(s.bank, maskTree(nodes[ROOT]));
+}
+/** 「整體 → 各層級」也當成一層樹，「不適用」構面用同一套遮蔽。 */
+function levelTree(db, s, shown) {
+  const rows = talliesOf(db, s, 'level');
+  const kids = rows.map((t) => [t.groupId, { id: t.groupId, n: t.n, visible: shown.has(t.groupId), rows: [t], children: {} }]);
+  const n = rows.reduce((a, t) => a + t.n, 0);
+  return maskAllNa(s.bank, { id: ROOT, n, visible: n >= MIN_ENGAGEMENT, rows, children: Object.fromEntries(kids) });
 }
 
 /** 截止後執行一次：看不到的小組併入上一層，少於 5 人的整場次數與不足 5 則的文字題直接刪除。畫面結果不變。 */
@@ -290,8 +344,23 @@ export function finalizeSurvey(db, s, now = Date.now()) {
   const walk = (node, to) => { target[node.id] = to; for (const c of Object.values(node.children)) walk(c, c.visible ? c.id : to); };
   walk(root, ROOT);
   const levels = maskParts(Object.fromEntries(old.filter((t) => t.kind === 'level').map((t) => [t.groupId, t.n])));
+  // 「不適用」構面另外收斂：作答不到 5 人的，次數併到看得到的上一層；全公司都不到 5 人就整個不留。
+  const na = naAxes(s.bank).map(({ id, ids }) => {
+    const to = {};
+    const walkNa = (node, up) => { to[node.id] = node.na[id] ? node.id : up; for (const c of Object.values(node.children)) walkNa(c, to[node.id]); };
+    walkNa(root, null);
+    const lv = levelTree(db, s, levels);
+    return { ids, unit: to, level: (g) => (!lv.na[id] ? null : lv.children[g]?.na[id] ? g : REST) };
+  });
+  const company = pruneExperience(s.bank, old.find((t) => t.kind === COMPANY));
   db.data.engagementTallies = db.data.engagementTallies.filter((t) => t.surveyId !== s.id);
-  if (total >= MIN_ENGAGEMENT) for (const t of old) addTally(db, s, t.kind, t.kind === 'unit' ? target[t.groupId] : levels.has(t.groupId) ? t.groupId : REST, t.n, t.counts);
+  if (total >= MIN_ENGAGEMENT) for (const t of old.filter((x) => x.kind !== COMPANY)) {
+    const naIds = new Set(na.flatMap((a) => a.ids));
+    const pick = (keep) => Object.fromEntries(Object.entries(t.counts).filter(([id]) => keep(id)));
+    addTally(db, s, t.kind, t.kind === 'unit' ? target[t.groupId] : levels.has(t.groupId) ? t.groupId : REST, t.n, pick((id) => !naIds.has(id)));
+    for (const a of na) { const g = t.kind === 'unit' ? a.unit[t.groupId] : a.level(t.groupId); if (g) addTally(db, s, t.kind, g, 0, pick((id) => a.ids.includes(id))); }
+  }
+  if (company) db.data.engagementTallies.push(company);
   for (const q of s.bank.open) {
     const mine = (c) => c.surveyId === s.id && c.questionId === q.id;
     if (list(db, 'engagementComments').filter(mine).length < MIN_ENGAGEMENT) db.data.engagementComments = db.data.engagementComments.filter((c) => !mine(c));
@@ -301,21 +370,46 @@ export function finalizeSurvey(db, s, now = Date.now()) {
 }
 
 const round1 = (v) => Math.round((v + Number.EPSILON) * 10) / 10;
-function stats(bank, rows) {
-  const sum = (ids) => rows.reduce((acc, t) => { for (const id of ids) (t.counts[id] ?? []).forEach((c, i) => { acc[i] += c; }); return acc; }, [0, 0, 0, 0, 0]);
+/** 一組累計的平均與正向比例。反向題先換算（6 減）；看不到的「不適用」構面只回 hidden。 */
+function stats(bank, node, cfg) {
+  const sum = (ids) => node.rows.reduce((acc, t) => { for (const id of ids) { const c = t.counts[id] ?? []; const rev = bank.items.find((q) => q.id === id).reverse; c.forEach((v, i) => { acc[rev ? 4 - i : i] += v; }); } return acc; }, [0, 0, 0, 0, 0]);
   const score = (ids) => { const c = sum(ids); const n = c.reduce((a, b) => a + b, 0); return { avg: round1(c.reduce((a, b, i) => a + b * (i + 1), 0) / n), positive: Math.round(((c[3] + c[4]) / n) * 100) }; };
+  const hidden = (axisId) => node.na?.[axisId] === false;
+  const axis = (a) => { if (hidden(a.id)) return { hidden: true }; const v = score(bank.items.filter((q) => q.axis === a.id).map((q) => q.id)); return cfg ? { ...v, light: lightOf(v.avg, cfg) } : v; };
   return {
-    axes: Object.fromEntries(bank.axes.map((a) => [a.id, score(bank.items.filter((q) => q.axis === a.id).map((q) => q.id))])),
-    items: bank.items.map((q) => ({ id: q.id, ...score([q.id]) })),
+    axes: Object.fromEntries(bank.axes.map((a) => [a.id, axis(a)])),
+    items: bank.items.map((q) => (hidden(q.axis) ? { id: q.id, hidden: true } : { id: q.id, ...score([q.id]) })),
   };
+}
+
+/** 切點設定：管理員調整過就用調整後的，壞掉或沒有就用預設。 */
+export function wpvSettings(db) {
+  const v = validateWpvSettings(list(db, 'orgSurveyConfig').find((c) => c.id === 'wpv')?.settings);
+  return v.ok ? v.settings : { ...DEFAULT_WPV_SETTINGS };
+}
+const AXIS_REASON = { red: '紅燈', yellow: '黃燈' };
+/** 健檢報告多出來的部分：經歷（區間）、整體判讀與理由、預防措施、切點。 */
+function wpvExtras(db, s, total, cfg) {
+  const e = total ? experienceReport(s.bank, talliesOf(db, s, COMPANY)[0]) : experienceReport(s.bank, null);
+  const settings = { settings: cfg, prevention: preventionList(s.invited), experience: e.view };
+  if (!total) return { ...settings, overall: null };
+  const lights = Object.values(total.axes).map((a) => a.light).filter(Boolean);
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const reasons = [
+    ...['red', 'yellow'].flatMap((l) => { const names = s.bank.axes.filter((a) => total.axes[a.id].light === l).map((a) => a.name); return names.length ? [`${AXIS_REASON[l]}：${names.join('、')}`] : []; }),
+    ...(e.severeRate != null && e.severeRate >= cfg.priorityRate ? [`X1–X4 任一種「大約每月以上」的比例達 ${pct(cfg.priorityRate)}`] : []),
+    ...(e.anyRate != null && e.anyRate >= cfg.watchRate ? [`過去 6 個月曾有任一種經歷的比例達 ${pct(cfg.watchRate)}`] : []),
+  ];
+  return { ...settings, overall: { ...overallOf({ lights, anyRate: e.anyRate, severeRate: e.severeRate }, cfg), reasons } };
 }
 
 /** 對外唯一的結果出口。units＝整體加上這場選的那一種分組（單位樹，或整體底下的各層級）。看不到的單位只有名稱與受邀人數，沒有回覆人數或任何分數。 */
 export function buildReport(db, s, { compare = true } = {}) {
   const { bank } = s;
+  const cfg = specOf(s).experience ? wpvSettings(db) : null;
   const units = [];
   const walk = (node) => {
-    units.push({ id: node.id, name: node.id === ROOT ? s.orgName : node.name, parentId: node.parentId, depth: node.depth, invited: node.invited, visible: node.visible, ...(node.visible ? { n: node.n, ...stats(bank, node.rows) } : {}) });
+    units.push({ id: node.id, name: node.id === ROOT ? s.orgName : node.name, parentId: node.parentId, depth: node.depth, invited: node.invited, visible: node.visible, ...(node.visible ? { n: node.n, ...stats(bank, node, cfg) } : {}) });
     Object.values(node.children).forEach(walk);
   };
   walk(unitTree(db, s));
@@ -323,13 +417,14 @@ export function buildReport(db, s, { compare = true } = {}) {
   if (groupBy === 'level') {
     const rows = talliesOf(db, s, 'level');
     const shown = units[0].visible ? maskParts(Object.fromEntries(rows.map((t) => [t.groupId, t.n]))) : new Set();
-    for (const l of s.groups.levels) { const row = rows.find((t) => t.groupId === l.id); units.push({ ...l, parentId: ROOT, depth: 1, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: row.n, ...stats(bank, [row]) } : {}) }); }
+    const tree = levelTree(db, s, shown);
+    for (const l of s.groups.levels) { const node = tree.children[l.id]; units.push({ ...l, parentId: ROOT, depth: 1, visible: shown.has(l.id), ...(shown.has(l.id) ? { n: node.n, ...stats(bank, node, cfg) } : {}) }); }
   }
   const [total] = units;
-  return { bank, minGroup: MIN_ENGAGEMENT, groupBy, invited: s.invited, total: total.visible ? total : null, units, ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
+  return { bank, minGroup: MIN_ENGAGEMENT, groupBy, invited: s.invited, total: total.visible ? total : null, units, ...(cfg ? { surveyType: surveyTypeOf(s), ...wpvExtras(db, s, total.visible ? total : null, cfg) } : {}), ...(compare && s.previousId ? { compare: compareWithPrevious(db, s, units) } : {}) };
 }
 
-const diff = (a, b) => round1(b - a);
+const diff = (a, b) => (typeof a === 'number' && typeof b === 'number' ? round1(b - a) : null); // 有一邊看不到就不比
 function compareWithPrevious(db, s, units) {
   const prev = list(db, 'engagementSurveys').find((x) => x.id === s.previousId);
   if (!prev || prev.resultsPurged || !prev.finalized) return { reason: 'NO_PREVIOUS' };
@@ -349,7 +444,7 @@ export function actionOutcomes(db, s, actions) {
   return actions.map((a) => {
     const unit = cmp?.units?.find((u) => u.id === a.unitId);
     const delta = unit ? unit.axes[a.target] ?? unit.items[a.target] : undefined;
-    if (delta === undefined) return { ...a, outcome: { result: null, reason: !next ? 'NO_RETEST' : cmp?.reason ?? 'HIDDEN' } };
+    if (delta == null) return { ...a, outcome: { result: null, reason: !next ? 'NO_RETEST' : cmp?.reason ?? 'HIDDEN' } };
     return { ...a, outcome: { result: delta >= IMPROVE_DELTA ? 'better' : delta <= -IMPROVE_DELTA ? 'worse' : 'same', delta, retestTitle: next.title } };
   });
 }
