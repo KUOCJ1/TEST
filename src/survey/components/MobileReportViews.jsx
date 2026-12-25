@@ -1,4 +1,5 @@
-import { BELOW_MIN_NOTE, INTERNAL_REPORT_NOTE } from '../utils/privacyThreshold.js';
+import { INTERNAL_REPORT_NOTE, MIN_GROUP } from '../utils/privacyThreshold.js';
+import { belowMinNote } from '../utils/clientThreshold.js';
 import { learnerCountOf } from '../utils/learnerCount.js';
 import { MIN_GROUP_SHOWN, MIN_OTHERS_SHOWN } from '../utils/report360.js';
 import { coachingLine } from '../utils/groupSummary.js';
@@ -29,7 +30,7 @@ function Header({ kind, title, sub }) {
   );
 }
 
-export function PersonalReadView({ result, benchmark, percentile, user, submittedAt, comments = [] }) {
+export function PersonalReadView({ result, benchmark, percentile, user, submittedAt, comments = [], previous = null, submissionId = null }) {
   return (
     <div className="px-4 pb-8 pt-5">
       <Header
@@ -40,6 +41,8 @@ export function PersonalReadView({ result, benchmark, percentile, user, submitte
       <ResultPanel
         result={result}
         readOnly
+        previous={previous}
+        submissionId={submissionId}
         percentile={percentile}
         benchmarkDims={benchmark?.dimensionAverages ?? null}
       />
@@ -68,8 +71,9 @@ export function PersonalReadView({ result, benchmark, percentile, user, submitte
   );
 }
 
-export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true, belowMin = false, internal = false }) {
+export function GroupReadView({ group, stats, rows, results, config, date, summary = null, prePostChapter = null, courseSummary = null, showRanking = true, belowMin = false, minRequired = MIN_GROUP, extra = null, clientBody, internal = false }) {
   const dims = stats?.dimensionAverages ?? [];
+  const generic = clientBody === undefined && !belowMin; // 以構面為主的評量，客戶版只有專屬內容
   const sorted = [...dims].sort((a, b) => b.percent - a.percent);
   return (
     <div className="px-4 pb-8 pt-5">
@@ -84,7 +88,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         {[
           ['已填答', `${stats.completed ?? stats.respondents}／${learnerCountOf(group) || rows.length} 人`],
           // 完成人數不足門檻（與 A4 版同一個 belowMin）：只給參與人數，不給任何平均或強弱構面。
-          ...(belowMin ? [] : [
+          ...(!generic ? [] : [
             ['平均總分', stats.respondents > 0 ? String(stats.avgTotal) : '—'],
             ['平均達成率', stats.respondents > 0 ? `${stats.avgPercent}%` : '—'],
             ['最強／待強化', sorted.length ? `${dimLabel(sorted[0])}／${dimLabel(sorted[sorted.length - 1])}` : '—'],
@@ -97,9 +101,10 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         ))}
       </dl>
 
-      {belowMin && <p role="note" className="mt-4 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-100">{BELOW_MIN_NOTE}</p>}
+      {belowMin && <p role="note" className="mt-4 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-100">{belowMinNote(minRequired)}</p>}
+      {clientBody ?? extra}
 
-      {!belowMin && stats.respondents > 0 && (
+      {generic && stats.respondents > 0 && (
         <>
           <section className="mt-6" aria-label="班級整體能力雷達">
             <h3 className="mb-2 text-center font-bold text-slate-700">班級整體能力雷達</h3>
@@ -123,7 +128,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </>
       )}
 
-      {!belowMin && summary && stats.respondents > 0 && (
+      {generic && summary && stats.respondents > 0 && (
         <section className="mt-6 space-y-3" aria-label="管理者摘要">
           <h3 className="font-bold text-slate-700">給管理者的一頁摘要</h3>
           <p className="text-sm text-slate-600">參與率 {summary.participation}%（{summary.respondents}／{summary.memberCount} 人）{summary.change ? `；課前課後平均變化 ${summary.change.meanDelta > 0 ? '+' : ''}${summary.change.meanDelta} 分（${summary.change.n} 人配對）` : ''}</p>
@@ -140,7 +145,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </section>
       )}
 
-      {!belowMin && prePostChapter && (
+      {generic && prePostChapter && (
         <section className="mt-6" aria-label="課前課後比較">
           <h3 className="mb-1 font-bold text-slate-700">課前課後比較</h3>
           <p className="mb-2 text-xs text-slate-500">只比較兩次都有作答的 {prePostChapter.n} 人（描述性比較）。平均 {prePostChapter.preTotal} → {prePostChapter.postTotal}（{prePostChapter.delta > 0 ? '+' : ''}{prePostChapter.delta} 分）；進步 {prePostChapter.improved}、持平 {prePostChapter.same}、退步 {prePostChapter.declined} 人。</p>
@@ -155,7 +160,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
         </section>
       )}
 
-      {!belowMin && results.length >= 2 && (
+      {generic && results.length >= 2 && (
         <section className="mt-6">
           <GroupNarrativeReport results={results} assessmentId={group.assessmentId} focusDimensionIds={group.focusDimensionIds ?? []} />
         </section>
@@ -354,7 +359,7 @@ function BatchMember({ m, benchmark }) {
       </button>
       {open && (
         <div className="border-t border-slate-100">
-          <PersonalReadView result={res} benchmark={benchmark} user={{ name: m.name, email: m.email }} submittedAt={m.submission.createdAt} comments={m.submission.comments} />
+          <PersonalReadView result={res} benchmark={benchmark} user={{ name: m.name, email: m.email }} submittedAt={m.submission.createdAt} comments={m.submission.comments} submissionId={m.submission.id} />
         </div>
       )}
     </li>

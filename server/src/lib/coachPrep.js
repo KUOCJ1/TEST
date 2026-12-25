@@ -2,7 +2,7 @@
 //
 // 送給 AI 的只有：評量名稱、自評的構面分數與等級、教練輸入的本次主題。
 // 不送：姓名、Email、逐題作答、他評、教練評語、接班準備度、企業 AI 成熟度。
-export const PREP_EXCLUDED = new Set(['succession-intent', 'ai-course-post']);
+export const PREP_EXCLUDED = new Set(['succession-intent', 'ai-course-post', 'ai-individual']);
 const STYLE_ASSESSMENTS = new Set(['disc', 'archetype']); // 風格類：沒有高低好壞
 const EXCLUDED_DIMENSIONS = new Set(['succession-readiness']);
 export const TOPIC_MAX = 100;
