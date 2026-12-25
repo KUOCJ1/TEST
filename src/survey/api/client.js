@@ -354,9 +354,11 @@ export const api = {
   deleteProject: (id) => request(`/coach/projects/${id}`, { method: 'DELETE' }),
   assignToProject: (id, kind, itemId) => request(`/coach/projects/${id}/${kind}/${itemId}`, { method: 'PUT' }),
   unassignFromProject: (id, kind, itemId) => request(`/coach/projects/${id}/${kind}/${itemId}`, { method: 'DELETE' }),
-  engagementList: () => request('/engagement'),
-  engagementApproveBank: (version) => request('/engagement/bank/approve', { method: 'POST', body: { version } }).then((d) => d.bank),
+  engagementList: (type = 'engagement') => request(`/engagement?surveyType=${type}`),
+  engagementApproveBank: (version, surveyType = 'engagement') => request('/engagement/bank/approve', { method: 'POST', body: { version, surveyType } }).then((d) => d.bank),
   engagementCreate: (body) => request('/engagement', { method: 'POST', body }).then((d) => d.survey),
+  engagementSettings: () => request('/engagement/settings/wpv').then((d) => d.settings),
+  engagementSaveSettings: (settings) => request('/engagement/settings/wpv', { method: 'PUT', body: { settings } }).then((d) => d.settings),
   engagementGet: (id) => request(`/engagement/${id}`),
   engagementCall: (id, path, method = 'POST', body = {}) => request(`/engagement/${id}${path}`, { method, body: method === 'GET' ? undefined : body }),
   revokeJoinCode: (groupId) =>

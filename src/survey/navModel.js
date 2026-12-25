@@ -29,7 +29,9 @@ const ADMIN_META = {
 };
 export const adminPath = (tab) => (tab === 'home' ? '/admin' : `/admin?tab=${tab}`);
 
-export function buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, engagementOn }) {
+export function buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, surveyKinds = [] }) {
+  // 匿名調查只占一格：只開敬業度時維持原本的名稱；其他種類開放後改叫「匿名調查」，種類在頁面內分頁。
+  const survey = surveyKinds.length === 1 && surveyKinds[0] === 'engagement' ? { label: '敬業度調查', shortLabel: '敬業度' } : { label: '匿名調查', shortLabel: '調查' };
   const learn = {
     id: 'learn', label: '學習', path: '/home', items: [
       { id: 'home', label: '我的評量', shortLabel: '評量', path: '/home', Icon: ClipboardList, hint: '選擇評量並作答' },
@@ -42,7 +44,7 @@ export function buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, engagement
   const coach = {
     id: 'coach', label: '教練', path: '/coach', items: [
       ...COACH_PAGES.map((p) => ({ id: `coach-${p.id || 'overview'}`, label: p.label, path: p.path, hint: p.desc, ...COACH_META[p.id] })),
-      ...(engagementOn ? [{ id: 'engagement', label: '敬業度調查', shortLabel: '敬業度', path: '/engagement', Icon: Gauge }] : []),
+      ...(surveyKinds.length ? [{ id: 'engagement', ...survey, path: '/engagement', Icon: Gauge }] : []),
     ],
   };
   const admin = {

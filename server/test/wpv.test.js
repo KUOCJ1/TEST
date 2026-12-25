@@ -154,3 +154,13 @@ describe('切點設定', () => {
     await ad.post(`${U}/${s.id}/close`).expect(200); assert.equal((await ad.get(`${U}/${s.id}/report`)).body.report.total.axes.D1.light, 'yellow');
   });
 });
+
+describe('其他地方也依種類的開關過濾', () => {
+  test('管理工作台的待核准件數、專案頁的調查清單：只算有開的種類', async () => {
+    process.env.ENGAGEMENT_ENABLED = 'true';
+    const { db, ad, create } = await setup(); const s = await create(); db.data.engagementSurveys.find((x) => x.id === s.id).submittedAt = new Date().toISOString();
+    const pending = async () => (await ad.get('/api/admin/workbench').expect(200)).body.engagementPending; const listed = async () => (await ad.get('/api/coach/projects').expect(200)).body.unassigned.surveys;
+    assert.equal(await pending(), 1); assert.equal((await listed())[0].surveyType, 'wpv');
+    delete process.env.WPV_ENABLED; assert.equal(await pending(), 0); assert.deepEqual(await listed(), []);
+  });
+});

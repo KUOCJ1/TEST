@@ -2,6 +2,7 @@
 // 題庫、功能開關、受邀人數下限、開放題規則、信件文字。場次沒有 surveyType（舊資料）一律是敬業度。
 import { currentBank as engagementBank } from './engagementBank.js';
 import { currentBank as wpvBank } from './wpvBank.js';
+import { featureOn } from './features.js';
 import { MIN_OPEN_INVITED, MIN_WPV_INVITED } from './wpv.js';
 
 export const MIN_ENGAGEMENT = 5;
@@ -22,3 +23,5 @@ export const surveyTypeOf = (s) => (isSurveyType(s?.surveyType) ? s.surveyType :
 export const specOf = (s) => SURVEY_TYPES[surveyTypeOf(s)];
 /** 這一場實際會問的開放題：可選的種類要場次開啟才問。 */
 export const openQuestionsOf = (s) => (specOf(s).openOptional && !s.openEnabled ? [] : s.bank.open);
+/** 這一場所屬的種類目前有沒有開放；清單、待辦與專案都只列有開的種類。 */
+export const surveyOn = (s) => featureOn(specOf(s).feature);
