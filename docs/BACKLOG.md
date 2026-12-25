@@ -38,6 +38,7 @@
 
 ## 已完成
 
+| 編號 | 項目 | 優先 | 狀態 | 來源 | commit 或文件 |
 |---|---|---|---|---|---|
 | 舊#4 | 正式站 Service Worker 註冊失敗 | P1 | 已完成。CJ哥 2026-12-20 確認註冊成功；每次部署的驗證腳本都會檢查 | 舊專案 | `7f7c5bc` |
 | 舊#5 | CSP 從 Report-Only 改強制 | P2 | 已完成（repo 設定檔）。部署不會自動更新 Nginx，主機是否生效用 `curl -sI https://assess.rong-rise.com/ \| grep -i content-security` 看標頭有沒有 `Report-Only` | 舊專案 | `babc708` |
