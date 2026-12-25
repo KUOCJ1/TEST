@@ -1,5 +1,7 @@
 # 2026-12-24 總指令進度
 
+> **目前狀態看 [STATUS.md](STATUS.md)**；本檔只保留 2026-12-24 總指令的執行紀錄。
+>
 > 原文：`docs/ROADMAP_2026-12.md`。換對話接手時：先讀原文與本檔，從第一個未完成的 Sprint 接著做。
 > 每個 Sprint 都要：先寫失敗的測試 → 實作 → 前後端測試、lint、build、e2e → 用非授權帳號實打 API 自審 → commit、push、CI 綠燈 → 更新本檔。
 > 開關：`COACH_PREP_ENABLED`、`MANAGER_ROLE_ENABLED`、`ENGAGEMENT_ENABLED`，預設關閉。政策版本等全部做完、律師看過、CJ哥 下令才升。

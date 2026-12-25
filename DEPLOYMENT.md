@@ -259,7 +259,7 @@ curl -s localhost:3101/api/health      # {"ok":true,"version":{"commit":"<目前
   ⚠️ **曾經踩到的坑**：`sites-enabled/ai-assessment.conf` 在本站是一份「獨立的檔案」而不是連結，只改 `sites-available` 不會生效。
   用 `ls -l /etc/nginx/sites-enabled/` 確認它是 `->` 指向 `../sites-available/...`；
   用 `sudo nginx -T | grep -n "configuration file"` 看 Nginx 實際載入了哪些檔案。驗證：`curl -sI https://assess.rong-rise.com/ | grep -i -E "x-frame|nosniff|content-security|cache-control"`。
-- [ ] CSP 目前是 **Report-Only**（只在瀏覽器主控台回報、不會擋）。上線後把作答、報告列印、QR Code、AI 小幫手、管理後台都走一遍，確認主控台沒有 `Content-Security-Policy-Report-Only` 的違規訊息，再把 nginx 設定裡的 `Content-Security-Policy-Report-Only` 改成 `Content-Security-Policy`。
+- [ ] （2026-12-21 起 repo 的設定檔已改為強制執行，以下是改之前的說明）CSP 原本是 **Report-Only**（只在瀏覽器主控台回報、不會擋）。上線後把作答、報告列印、QR Code、AI 小幫手、管理後台都走一遍，確認主控台沒有 `Content-Security-Policy-Report-Only` 的違規訊息，再把 nginx 設定裡的 `Content-Security-Policy-Report-Only` 改成 `Content-Security-Policy`。
 - [ ] Traefik 若已經加了 HSTS，可以移除 nginx 裡那一行，避免重複。
 - [ ] 管理後台新增「身分還原」與「稽核紀錄」兩個分頁：用管理員帳號各開一次確認可用（稽核紀錄應該看得到你剛才的操作）。
 - [ ] 想調整 AI 小幫手每日次數，在 `server/.env` 加 `CHAT_DAILY_LIMIT=數字`（預設 100）。

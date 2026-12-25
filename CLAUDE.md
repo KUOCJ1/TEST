@@ -85,6 +85,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 
 | 要找什麼 | 去哪裡 |
 |---|---|
+| **目前狀態、待辦、決策（唯一事實來源，部署或回報後要更新）** | `docs/STATUS.md`、`docs/BACKLOG.md`、`docs/DECISIONS.md`；工單在 `docs/workorders/` |
 | 架構、功能地圖、API、評量引擎、部署與 SOP | `docs/PLATFORM_MANUAL.md`（第 4–14 節） |
 | 角色權限、L9D／70 題結構、360° 機制、開發規範 | `docs/DEVELOPER_REFERENCE.md` |
 | 視覺系統 v1.0、共用介面、手機與 PWA | PLATFORM_MANUAL 第 6 節；`docs/MOBILE_APP_PLAN.md` |
