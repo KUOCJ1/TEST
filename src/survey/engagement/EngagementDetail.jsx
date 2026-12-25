@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
 import { useConfirm } from '../components/useConfirm';
-import { GROUP_BY, STATUS } from './engagementText';
-import { kindOf } from './surveyKinds';
+import { STATUS } from './engagementText';
+import { groupLabelOf, kindOf } from './surveyKinds';
 import RosterPanel from './RosterPanel';
 import EngagementReport from './EngagementReport';
 import ActionsPanel from './ActionsPanel';
@@ -30,7 +30,7 @@ export default function EngagementDetail() {
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       {back}
       <header className="mb-4 mt-2"><p className="text-sm text-slate-600">{s.orgName}{s.surveyType && s.surveyType !== 'engagement' && `．${kindOf(s.surveyType).label}`}</p><h2 className="text-2xl font-bold text-slate-900">{s.title}</h2>
-        <p className="mt-1 text-sm text-slate-600">{STATUS[s.status]}．{GROUP_BY[s.groupBy]}．{s.startDate} 至 {s.endDate}{!['draft', 'pending'].includes(s.status) && !s.rosterPurged ? `．已填 ${s.answered}／${s.invited} 人` : ''}</p></header>
+        <p className="mt-1 text-sm text-slate-600">{STATUS[s.status]}．{groupLabelOf(s)}．{s.startDate} 至 {s.endDate}{!['draft', 'pending'].includes(s.status) && !s.rosterPurged ? `．已填 ${s.answered}／${s.invited} 人` : ''}</p></header>
       <div role="tablist" aria-label="調查內容" className="mb-5 flex flex-wrap gap-2">{TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={shown === k} className={shown === k ? 'btn-primary btn-sm min-h-[44px]' : 'btn-secondary btn-sm min-h-[44px]'} onClick={() => setTab(k)}>{label}</button>)}</div>
       {shown === 'roster' && <RosterPanel data={data} call={call} confirm={confirm} />}
       {shown === 'report' && <EngagementReport survey={s} />}

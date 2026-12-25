@@ -1,12 +1,12 @@
 import { parseCsvText } from '../admin/batchFileParsing';
+import { GROUP_BY, GROUP_NAME, groupWordOf } from './surveyKinds';
 
 export const STATUS = { draft: '草稿', pending: '等管理員核准', scheduled: '已發出，尚未開始', open: '填答中', closed: '已截止' };
 export const ACTION_STATUS = { todo: '未開始', doing: '進行中', done: '已完成' };
 export const OUTCOME = { better: '有改善', same: '差不多', worse: '變差' };
 export const OUTCOME_REASON = { NO_RETEST: '尚無複測', VERSION: '題庫版本不同，不比較', HIDDEN: '人數不足，不比較', NO_PREVIOUS: '沒有可比較的上一場' };
 export const HIDDEN = '人數不足，不顯示';
-export const GROUP_BY = { unit: '分單位', level: '分層級' };
-export const GROUP_NAME = { unit: '單位', level: '層級' };
+export { GROUP_BY, GROUP_NAME };
 export const signed = (v) => (v == null ? '—' : v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
 export const answerRate = (u) => (u.invited ? Math.min(100, Math.round((u.n / u.invited) * 100)) : 0);
 
@@ -32,11 +32,11 @@ function experienceRows({ experience: e, bank }) {
 export function reportSheets(report) {
   const { bank } = report;
   const cells = (v) => (v.hidden ? [HIDDEN, ''] : [v.avg, v.positive]); // 健檢的「不適用」構面可能不顯示
-  const groupRow = (u) => (u.visible ? [u.name, u.invited, u.n, answerRate(u), ...bank.axes.flatMap((a) => cells(u.axes[a.id]))] : [u.name, u.invited, HIDDEN]);
+  const groupRow = (u) => (u.visible ? [u.name, u.invited, u.n, answerRate(u), ...bank.axes.flatMap((a) => cells(u.axes[a.id]))] : [u.name, report.surveyType === 'psysafe' ? '' : u.invited, HIDDEN]); // 小團隊的人數已併進全公司，寫 0 會誤導
   const head = ['名稱', '受邀人數', '回覆人數', '回收率 %', ...bank.axes.flatMap((a) => [`${a.name}平均`, `${a.name}正向 %`])];
   const visible = report.units.filter((u) => u.visible);
   return [
-    { sheet: GROUP_NAME[report.groupBy], data: [head, ...report.units.map(groupRow)] },
+    { sheet: groupWordOf(report), data: [head, ...report.units.map(groupRow)] },
     { sheet: '各題', data: [['面向', '題目', ...visible.flatMap((u) => [`${u.name}平均`, `${u.name}正向 %`])], ...bank.items.map((q, i) => [bank.axes.find((a) => a.id === q.axis).name, q.text, ...visible.flatMap((u) => cells(u.items[i]))])] },
     ...(report.experience ? [{ sheet: '經歷（全公司）', data: experienceRows(report) }] : []),
   ].map((s) => ({ ...s, data: s.data.map((r) => r.map(safe)) }));

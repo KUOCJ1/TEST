@@ -1,6 +1,6 @@
 # 匿名組織調查（通用機制）
 
-> 同一套匿名機制，多種調查。敬業度見 `ENGAGEMENT_SURVEY.md`，職場不法侵害風險健檢見 `WPV_SURVEY.md`。
+> 同一套匿名機制，多種調查。敬業度見 `ENGAGEMENT_SURVEY.md`，職場不法侵害風險健檢見 `WPV_SURVEY.md`，團隊心理安全感盤點見 `PSYSAFE_SURVEY.md`。
 > 匿名設計（名單、連結、答案沒有共同欄位；門檻 5；互補遮蔽；截止收斂；名單要管理員核准）寫在 `ENGAGEMENT_SURVEY.md` 第 1、2 節，所有種類共用，這裡不重複。
 
 ## 1. 種類
@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | `engagement` | 敬業度調查 | `ENGAGEMENT_ENABLED` | `lib/engagementBank.js` | `ENGAGEMENT_SURVEY.md` |
 | `wpv` | 職場不法侵害風險健檢 | `WPV_ENABLED` | `lib/wpvBank.js` | `WPV_SURVEY.md` |
+| `psysafe` | 團隊心理安全感盤點 | `PSYSAFE_ENABLED` | `lib/psysafeBank.js` | `PSYSAFE_SURVEY.md` |
 
 - 種類清單只在 `server/src/lib/surveyTypes.js`（前端名稱在 `src/survey/engagement/surveyKinds.js`）。
 - 沒有 `surveyType` 的舊場次一律當敬業度，資料不轉換。

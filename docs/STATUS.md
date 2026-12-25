@@ -20,6 +20,7 @@
 | `MANAGER_ROLE_ENABLED` 主管角色 | 關閉（程式預設） | 第二個開 |
 | `ENGAGEMENT_ENABLED` 敬業度調查 | 關閉（程式預設） | 先套用 Nginx 不留紀錄設定（`ENGAGEMENT_SURVEY.md`） |
 | `WPV_ENABLED` 職場不法侵害風險健檢 | 關閉（程式預設；WO-05，未合併、未部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`WPV_SURVEY.md`） |
+| `PSYSAFE_ENABLED` 團隊心理安全感盤點 | 關閉（程式預設；WO-06，未合併、未部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`PSYSAFE_SURVEY.md`） |
 
 主機 `.env` 的實際值還沒有人回報過，用 `docs/uat/UAT_2026-12-26.md` 的 A3 確認。
 
@@ -52,4 +53,5 @@
 - [ ] 依 `docs/uat/UAT_2026-12-26.md` 走查，並確認三個開關的實際值
 - [ ] 主機顯示「System restart required」，找離峰時間重開
 - [ ] WO-05：請律師看職場健檢的政策草稿（`POLICY_CHANGES_2026-12.md`）；決定何時輸入情境判讀答案
+- [ ] WO-06：請律師看團隊心理安全感盤點的政策草稿（`POLICY_CHANGES_2026-12.md`）
 - [x] 回覆 [DECISIONS.md](DECISIONS.md) 的 24 項待確認（2026-12-25 全部定案）

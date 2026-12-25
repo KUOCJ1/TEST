@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { GROUP_BY, parseRosterText } from './engagementText';
 import WpvOptions from './WpvOptions';
+import LeadersPanel from './LeadersPanel';
+import { groupLabelOf, kindOf } from './surveyKinds';
 
 const SAMPLE = '姓名\tEmail\t部門\t課別\t層級';
 const save = (name, body, type) => { const url = URL.createObjectURL(new Blob([body], { type })); const a = Object.assign(document.createElement('a'), { href: url, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
@@ -8,6 +10,7 @@ const save = (name, body, type) => { const url = URL.createObjectURL(new Blob([b
 export default function RosterPanel({ data, call, confirm }) {
   const { survey: s, invitees, sending, roster, isAdmin } = data; const draft = s.status === 'draft' || s.status === 'pending';
   const [text, setText] = useState(''); const [errors, setErrors] = useState([]); const [error, setError] = useState(''); const [note, setNote] = useState(''); const [busy, setBusy] = useState(''); const [links, setLinks] = useState(null);
+  const teamOnly = Boolean(kindOf(s.surveyType).teamOnly);
   const [endDate, setEndDate] = useState(s.endDate);
   const run = async (name, fn) => { setBusy(name); setError(''); setNote(''); setErrors([]); try { await fn(); } catch (e) { setError(e.message); setErrors(e.data?.errors ?? []); } finally { setBusy(''); } };
   const blocked = s.launchable !== undefined ? s.launchable : roster.total < 5 ? '名單要滿 5 人才能發出。' : null; // 理由由伺服器決定
@@ -19,8 +22,8 @@ export default function RosterPanel({ data, call, confirm }) {
     await call('/roster', 'PUT', { rows }); setText(''); setNote(`已儲存 ${rows.length} 人。`);
   });
   const launch = async () => {
-    if (!(await confirm(isAdmin ? { title: '核准名單並開放發送', message: `名單共 ${roster.total} 人，結果${GROUP_BY[s.groupBy]}看。核准後不能再改名單與分法。`, confirmLabel: '核准名單' }
-      : { title: '鎖定名單並送審', message: `名單共 ${roster.total} 人，結果${GROUP_BY[s.groupBy]}看。管理員核准後才能寄信或產生連結；送審後改名單要重新核准。`, confirmLabel: '送審' }))) return;
+    if (!(await confirm(isAdmin ? { title: '核准名單並開放發送', message: `名單共 ${roster.total} 人，結果${groupLabelOf(s)}看。核准後不能再改名單與分法。`, confirmLabel: '核准名單' }
+      : { title: '鎖定名單並送審', message: `名單共 ${roster.total} 人，結果${groupLabelOf(s)}看。管理員核准後才能寄信或產生連結；送審後改名單要重新核准。`, confirmLabel: '送審' }))) return;
     run('launch', () => call('/launch', 'POST', { rosterRev: roster.rev }));
   };
   const send = async () => {
@@ -55,15 +58,16 @@ export default function RosterPanel({ data, call, confirm }) {
       {draft && (
         <section aria-label="匯入名單" className="card">
           <h3 className="text-lg font-bold text-slate-900">1. 匯入名單</h3>
-          <p className="mt-1 text-sm text-slate-600">從 Excel 複製後貼上，欄位依序是姓名、Email、部門、課別、層級。沒有 Email 可以留白，之後改用匿名連結。單位不到 5 人會併入上一層，層級不到 5 人會合併。{s.status === 'pending' ? '名單正在等管理員核准，現在改名單要重新送審。' : ''}</p>
-          <label className="mt-3 block text-sm font-medium text-slate-700">名單<textarea className="input mt-1 text-sm" rows={6} placeholder={SAMPLE} value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <p className="mt-1 text-sm text-slate-600">從 Excel 複製後貼上，欄位依序是{teamOnly ? '姓名、Email、團隊' : '姓名、Email、部門、課別、層級'}。沒有 Email 可以留白，之後改用匿名連結。{teamOnly ? '不到 5 人的團隊只計入全公司，不會併入別的團隊。' : '單位不到 5 人會併入上一層，層級不到 5 人會合併。'}{s.status === 'pending' ? '名單正在等管理員核准，現在改名單要重新送審。' : ''}</p>
+          <label className="mt-3 block text-sm font-medium text-slate-700">名單<textarea className="input mt-1 text-sm" rows={6} placeholder={teamOnly ? '姓名\tEmail\t團隊' : SAMPLE} value={text} onChange={(e) => setText(e.target.value)} /></label>
           <button type="button" className="btn-secondary mt-3" disabled={!text.trim() || Boolean(busy)} onClick={saveRoster}>儲存名單</button>
         </section>)}
+      {data.leaders && <LeadersPanel key={`${roster.rev}:${s.status}`} data={data} busy={Boolean(busy)} run={run} call={call} setNote={setNote} />}
       {draft && (
         <section aria-label="發出" className="card">
           <h3 className="text-lg font-bold text-slate-900">2. {isAdmin ? '核准名單' : '鎖定名單並送審'}</h3>
-          <fieldset className="mt-2" disabled={Boolean(busy) || Boolean(s.previousId)}><legend className="text-sm font-medium text-slate-700">結果怎麼分（發出後不能改{s.previousId ? '；複測沿用上一場' : ''}）</legend>
-            <div className="flex flex-wrap gap-x-6">{Object.entries(GROUP_BY).map(([k, name]) => <label key={k} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-800"><input type="radio" name="groupBy" value={k} checked={s.groupBy === k} onChange={() => run('groupBy', () => call('', 'PATCH', { groupBy: k }))} />{name}</label>)}</div></fieldset>
+          {!teamOnly && <fieldset className="mt-2" disabled={Boolean(busy) || Boolean(s.previousId)}><legend className="text-sm font-medium text-slate-700">結果怎麼分（發出後不能改{s.previousId ? '；複測沿用上一場' : ''}）</legend>
+            <div className="flex flex-wrap gap-x-6">{Object.entries(GROUP_BY).map(([k, name]) => <label key={k} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-800"><input type="radio" name="groupBy" value={k} checked={s.groupBy === k} onChange={() => run('groupBy', () => call('', 'PATCH', { groupBy: k }))} />{name}</label>)}</div></fieldset>}
           {s.surveyType === 'wpv' && <WpvOptions survey={s} busy={Boolean(busy)} onSave={(b) => run('options', async () => { await call('', 'PATCH', b); setNote('已儲存。'); })} />}
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3" aria-label="名單摘要">
             <div><dt className="text-slate-600">受邀人數</dt><dd className="font-semibold text-slate-900">{roster.total} 人</dd></div>
