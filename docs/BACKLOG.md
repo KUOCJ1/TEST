@@ -21,10 +21,11 @@
 | 舊#53 | 教練／主管「發展他人」AI 對練：先用提示詞試跑，不開發 | 探索 | P2 | 待做 | 舊專案 | |
 | 舊#54 | 會談逐字稿 → AI 回饋：先用提示詞試跑，不開發 | 探索 | P2 | 待做 | 舊專案 | |
 | R07 | 隱私權政策個資聯絡信箱是個人 Gmail，改成公司信箱（改之前先問 CJ哥） | 合規 | P2 | 待 CJ哥 | 盤點 | `src/survey/legal/policy.js` |
-| R09 | npm audit 1 個 moderate（後端 `semver`，7.8.5 以下，ReDoS） | 資安 | P2 | 待做 | 盤點 | |
+| R09 | npm audit 1 個 moderate（後端 `semver`，7.8.5 以下，ReDoS） | 資安 | P2 | 已完成（待部署）。`semver` 升到 7.8.6 | 盤點 | `server/package-lock.json` |
 | C05 | 政策版本升版太頻繁，改為集中、每月最多一次 | 流程 | P2 | 待做 | 盤點 | `PRIVACY_COMPLIANCE.md` |
 | C06 | docs 40 多份重疊，整併並移到 archive | 文件 | P2 | 待做 | 盤點 | |
-| C07 | 偶發 e2e：`focus-visible.spec.js`、主管分享 1280px | 測試 | P2 | 待做 | 盤點 | |
+| C07 | 偶發 e2e：`focus-visible.spec.js`、主管分享 1280px | 測試 | P2 | 已修好（待部署）。根因：主管邀請連結的限流把成功的查詢也算進去（同一 IP 每分鐘 30 次），同公司多位主管一起點信也會被擋；改成只算失敗。另修學員連續勾兩份分享時畫面可能顯示錯；焦點測試改成會重試的檢查（重跑 60 次未再失敗，原因未確認） | 盤點 | `server/src/routes/team.js`、`src/survey/team/MyManagersCard.jsx` |
+| R12 | 班級 QR、個人邀請、DISC 對照連結的查詢限流把成功的也算（同一 IP 每分鐘 30 次）：超過 30 人的班一起掃 QR，後面的人看不到班級 | 體驗 | P1 | 已修好（待部署）。只算查不到的次數 | 做 C07 時發現 | `server/src/routes/public.js`、`server/test/join-lookup-limit.test.js` |
 | D-22 | 敬業度「有改善」門檻 0.2 分：累積幾場真實資料後校準 | 題庫校準 | P2 | 待做（要先有真實場次） | 決策 2026-12-25 | `ENGAGEMENT_SURVEY.md` |
 | M03 | 服務條款與隱私權政策一起改、只升一次版本：拿掉「經贏®」、「診斷聊」改「診斷」、補上活動漏斗的資料流向 | 合規 | P1 | 已併入 `2026-12-29.1`，待部署 | CJ哥 2026-12-25「條款跟隱私權一起改」 | `POLICY_DRAFT_2026-12-25.md` |
 | M02 | 360° 評分邀請頁要清楚寫「本班教練看得到評分者姓名與分數（羅盤除外）」 | 隱私 | P2 | 已完成（待部署）。開始評分前與選對象頁都寫明；羅盤維持自己的說明 | 盤點 | `src/survey/components/RaterPrivacyNote.jsx` |
