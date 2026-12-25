@@ -44,7 +44,7 @@ export function selfDonePhases(mySubmissions, groupId) {
  *   ① 所屬班級課前未作答 → 開始課前評測
  *   ② 課前已完成、班級進行中，且課前滿 21 天（或班級結束前 7 天）→ 開始課後複測；
  *      還沒到 → 'keep-going'（先練習，之後再複測），排在 ③④ 之後
- *   ③ 360° 他評邀請未完成 → 還有 N 位同事等你評分
+ *   ③ 所屬班級的評量（含附加）支援 360°、還有同學沒評 → 還有 N 位同事等你評分
  *   ④ 有目標的建議複測日已到 → 提醒回來複測看看有沒有變化
  *   ⑤ 都完成 → 看看你的成長報告
  *   （完全沒有任何班級/評量可做 → 回傳 null，卡片不顯示）
@@ -97,9 +97,16 @@ export function computeNextStep({ assessments = [], mySubmissions = [], myGroups
     }
   }
 
-  // ③：班上還有同學沒評（羅盤是收到邀請還沒填）。規則見 pendingRatings.js，和導覽列的數字同一套。
-  const [toRate] = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers, raterInvites });
-  if (toRate) return { kind: 'rate-others', ...toRate };
+  // ③：所屬班級的評量支援 360°，而且還有同學一次都還沒評過（算法見 pendingRatings.js，和導覽徽章共用）。
+  const toRate = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers, raterInvites });
+  if (toRate.count > 0) {
+    return {
+      kind: 'rate-others',
+      assessmentId: toRate.assessment.id,
+      assessmentName: toRate.assessment.name,
+      count: toRate.count,
+    };
+  }
 
   // ④：有目標設定了複測日、而且已經到期（且目標還沒達成）——提醒回來複測，
   // 而不是靜靜等使用者自己想起來。

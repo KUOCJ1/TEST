@@ -24,8 +24,8 @@ export function computeNavBadges({
     else if (!done.has('post') && now >= retestDueAt(mySubmissions, g)) home += 1;
   }
 
-  // 360°：還沒評的人數（和首頁「還有 N 位同事等你評分」同一套，pendingRatings.js）。
-  let threeSixty = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers, raterInvites }).reduce((n, x) => n + x.count, 0);
+  // 360°：同學裡還沒評過的人數（和首頁「還有 N 位同事等你評分」共用同一個函式）。
+  let threeSixty = pendingRatings({ assessments, mySubmissions, myGroups, groupMembers, raterInvites }).count;
 
   // 追蹤 360° 的評分請求：每一份都是要處理的事。
   threeSixty += pulsesToRate;

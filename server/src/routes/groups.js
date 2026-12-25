@@ -38,8 +38,7 @@ export function createGroupsRouter({ db, requireAuth }) {
     const members = memberIds
       .map((id) => {
         const u = db.data.users.find((x) => x.id === id);
-        // groupIds 只列「我也在」的班，前端用來判斷要評的是哪一份評量
-        return u ? { id: u.id, name: u.name, groupIds: myGroups.filter((g) => g.memberIds.includes(id)).map((g) => g.id) } : null;
+        return u ? { id: u.id, name: u.name } : null;
       })
       .filter(Boolean);
     res.json({ members });

@@ -870,7 +870,6 @@ describe('360° 多元評測', () => {
     assert.equal(res.status, 200);
     assert.ok(res.body.members.some((m) => m.id === regB.body.user.id), 'B 應在成員列表');
     assert.ok(!res.body.members.some((m) => m.id === regA.body.user.id), 'A 本人不應出現');
-    assert.deepEqual(res.body.members.find((m) => m.id === regB.body.user.id).groupIds.length, 1, '只列我也在的班');
   });
 });
 

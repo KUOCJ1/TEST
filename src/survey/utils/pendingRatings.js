@@ -2,23 +2,34 @@ import { getAssessment } from '../data/assessments/index.js';
 import { isSelf } from './ownSubmissions.js';
 
 /**
- * 還有幾位同事等我評分，逐份評量列出（首頁「下一步」與導覽列的待辦數字共用）。
- *  - 一般 360° 題庫：只算「班級指定的就是這份評量」的同班同學，而且這份還沒評過他（任何關係都算評過）。
- *    以前不看班級的評量，做 AI 評測的班也會被提醒「還有 N 位同事等你評分」。
- *  - 羅盤（嚴格隱私）要先被邀請才能評，所以算還沒填的邀請，不算同學人數。
- * members 的 groupIds 是和我同在的班；舊版伺服器沒有這個欄位時視為全部同班。
+ * 還有哪些同學等我評分（360°）。首頁「還有 N 位同事等你評分」與導覽列的 360° 徽章共用這一份，數字才會一致。
+ *
+ * 只看學員所屬班級的評量（主要＋附加）：那一班有支援 360°、而且學員目前看得到的評量，才計入那一班的同學。
+ * 不能只看「平台上有沒有支援 360° 的評量」，否則不支援的班也會被叫去評同學。
+ * 同一位同學在好幾班只算一次；同一份評量評過任何一種關係就算評過（系統不指派對象與關係，和 MultiRaterHome 同樣寬鬆）。
+ * 領導力羅盤（嚴格隱私）要先受邀才能評，所以只算收到邀請、還沒填的，不算全班同學。
+ *
+ * @param {Array} data.assessments   GET /assessments（只含啟用中、看得到的）
+ * @param {Array} data.myGroups      GET /groups/mine（含 assessmentId、extraAssessmentIds、memberIds）
+ * @param {Array} data.groupMembers  GET /groups/mine/members（跨班的同學，不含自己）
+ * @param {Array} data.raterInvites  GET /rater-invites/mine 的 toRate（我被邀請去評的）
+ * @returns {{ count: number, assessment: object|null }} assessment 是第一份還有人沒評的評量
  */
 export function pendingRatings({ assessments = [], mySubmissions = [], myGroups = [], groupMembers = [], raterInvites = [] }) {
-  return assessments.flatMap((a) => {
+  const pending = new Set();
+  let assessment = null;
+  for (const a of assessments) {
     const config = getAssessment(a.id);
-    if (!config?.SUPPORTS_360) return [];
-    let count;
-    if (config.STRICT_RATER_PRIVACY) count = raterInvites.filter((i) => i.assessmentId === a.id && !(i.usedPhases ?? []).length).length;
-    else {
-      const groups = new Set(myGroups.filter((g) => (g.assessmentId ?? 'ai-competency') === a.id).map((g) => g.id));
-      const rated = new Set(mySubmissions.filter((s) => !isSelf(s) && (s.assessmentId ?? 'ai-competency') === a.id).map((s) => s.rateeId));
-      count = groups.size ? groupMembers.filter((m) => !rated.has(m.id) && (!m.groupIds || m.groupIds.some((id) => groups.has(id)))).length : 0;
-    }
-    return count > 0 ? [{ assessmentId: a.id, assessmentName: a.name, count }] : [];
-  });
+    if (!config?.SUPPORTS_360) continue;
+    const rated = new Set(mySubmissions.filter((s) => !isSelf(s) && (s.assessmentId ?? 'ai-competency') === a.id).map((s) => s.rateeId));
+    const classmates = new Set(myGroups
+      .filter((g) => (g.assessmentId ?? 'ai-competency') === a.id || (g.extraAssessmentIds ?? []).includes(a.id))
+      .flatMap((g) => g.memberIds ?? []));
+    const ids = config.STRICT_RATER_PRIVACY
+      ? raterInvites.filter((i) => i.assessmentId === a.id && !(i.usedPhases ?? []).length).map((i) => i.rateeId)
+      : groupMembers.map((m) => m.id).filter((id) => classmates.has(id) && !rated.has(id));
+    if (ids.length > 0) assessment ??= a;
+    ids.forEach((id) => pending.add(id));
+  }
+  return { count: pending.size, assessment };
 }
