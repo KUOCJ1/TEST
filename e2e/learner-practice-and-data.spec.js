@@ -1,6 +1,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { acceptConsentIfAsked, makeFullMember } from './helpers.js';
 
 // Sprint 37–39：報告一分鐘版、四週微練習、下載我的資料、刪除帳號（7 天內可取消）。手機尺寸。

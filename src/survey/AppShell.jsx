@@ -93,7 +93,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
       optional(api.groupMembers(), []), optional(api.myGoals(), []), optional(api.groupInvites(), []),
     ])
       .then(([aList, sList, gList, mList, goalList, inviteList]) => {
-        setAssessments(aList);
+        setAssessments(aList.filter((a) => !getAssessment(a.id)?.RETIRED)); // 伺服器沒設下架清單時，也不列出沒有題目的題庫
         setMySubmissions(sList);
         setMyGroups(gList);
         setGroupMembers(mList);
@@ -280,6 +280,9 @@ function SurveyRoute({ user, onSubmitted }) {
   const rateeId = location.state?.rateeId ?? user.id;
   const raterType = location.state?.raterType ?? 'self';
   const rateeName = location.state?.rateeName;
+  if (getAssessment(assessmentId)?.RETIRED) {
+    return <p className="mx-auto max-w-2xl px-4 py-16 text-center text-slate-600">這份評量已經結束，不再提供作答。</p>;
+  }
   // 課後學習成效問卷有自己的作答畫面（題型不是單純的李克特量表）。
   if (getAssessment(assessmentId)?.FORM === 'course-post') {
     return <CoursePostSurvey key={assessmentId} user={user} onSubmitted={(result) => onSubmitted('self', result)} />;

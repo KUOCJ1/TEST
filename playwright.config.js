@@ -65,6 +65,7 @@ export default defineConfig({
     {
       command: 'npm run dev -- --port 5173',
       port: 5173,
+      env: { SAMPLE_BANKS: '1' }, // 載入測試用的假題庫（vite.config.js）
       reuseExistingServer: !process.env.CI,
       timeout: 30000,
     },

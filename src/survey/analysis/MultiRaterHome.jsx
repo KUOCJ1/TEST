@@ -77,7 +77,7 @@ export default function MultiRaterHome({ user, initialAssessmentId, onRateOthers
         <div className="rounded-2xl bg-white px-6 py-12 shadow-lg shadow-slate-200/60">
           <UserPlus className="mx-auto h-12 w-12 text-brass-300" />
           <h2 className="mt-4 text-xl font-bold text-slate-800">目前沒有支援 360° 的評量</h2>
-          <p className="mt-2 text-slate-500">此功能需搭配支援 360° 多元評測的題庫（如經贏®領導力九大構面行為評量），請洽詢你的教練或平台管理者。</p>
+          <p className="mt-2 text-slate-500">此功能需搭配支援 360° 多元評測的題庫（例如 DISC 行為風格評測、領導力羅盤），請洽詢你的教練或平台管理者。</p>
         </div>
       </div>
     );

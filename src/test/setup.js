@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { configure } from '@testing-library/react';
+import './fixtures/sample-banks.js'; // 註冊測試用的假題庫（正式建置沒有）
 
 // findBy*/waitFor 預設只等 1 秒。整合測試（app-flow 等）會走到 lazy() 載入的頁面
 // （管理後台、我的分析…），整套測試一起跑或在 CI 冷啟動時，編譯這些 chunk 偶爾會

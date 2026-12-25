@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { getAssessment } from '../data/assessments/index.js';
-import { aggregateStats, latestPerUser } from '../utils/analytics';
+import { aggregateStats, latestPerUser, snapshotConfig } from '../utils/analytics';
 import { selfSubmissions } from '../utils/groupRows';
 import { exportAdminCsv } from '../utils/csvExport';
 import { useAssessmentFilter } from '../hooks/useAssessmentFilter';
@@ -13,7 +13,6 @@ import InfoTip from '../components/InfoTip';
 import LearningResourceStatsPanel from './LearningResourceStatsPanel';
 import DevelopmentFunnelPanel from './DevelopmentFunnelPanel';
 import CohortTrendSection from './CohortTrendSection';
-import CoreCompareSection from './CoreCompareSection';
 import { badgeBg } from '../utils/color';
 import { badgeText } from '../utils/levelBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -59,7 +58,11 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
   const { activeId: selectedId, setSelectedId, filtered: filteredSubs } =
     useAssessmentFilter(selfOnly, initialId);
 
-  const activeConfig = useMemo(() => (selectedId ? getAssessment(selectedId) : null), [selectedId]);
+  // 已下架題庫沒有構面設定：構面與等級改從作答當下存的結果重建，統計與匯出照舊。
+  const activeConfig = useMemo(() => {
+    const cfg = selectedId ? getAssessment(selectedId) : null;
+    return cfg?.RETIRED ? snapshotConfig(cfg, filteredSubs) : cfg;
+  }, [selectedId, filteredSubs]);
   // 風格型題庫（DISC、識己®）沒有高低之分：不顯示「達成率」「總分」這類暗示越高
   // 越好的數字，改用中性的「傾向強度」「風格」（Sprint 7 驗收條件 7.8，沿用
   // Sprint 1 起的呈現原則；跨梯次區塊在 Sprint 6 已經這樣處理）。
@@ -320,12 +323,6 @@ export default function AnalyticsTab({ submissions, users, adminAssessments: ass
 
       {/* 低頻的跨評量與營運統計：預設收起，需要時再展開（管理後台總覽走查：頁面約 6000 像素）。 */}
       <div className="mt-6 space-y-3">
-        {/* L9D 與八大構面都已下架時，這個跨評量比較整塊隱藏（標題也不留）。 */}
-        {!retiredIds.has('leadership-9d') && !retiredIds.has('leadership-360-70') && (
-          <Collapsible id="admin-core-compare" variant="plain" title="核心 7 構面跨評量比較" summary="L9D 與八大構面共有構面的平均並排">
-            <CoreCompareSection submissions={selfOnly} />
-          </Collapsible>
-        )}
         <Collapsible id="admin-dev-funnel" variant="plain" title="發展閉環漏斗" summary="訂目標 → 行動 → 達成的轉換">
           <DevelopmentFunnelPanel />
         </Collapsible>

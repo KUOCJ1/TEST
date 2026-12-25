@@ -65,13 +65,13 @@ describe('GroupListPanel：建立班別的評量選項', () => {
   });
 
   it('預設的 AI 職能被停用時，選單與送出的值一致（用第一個可選的）', async () => {
-    assessments.mockResolvedValue(asList(['leadership-9d', 'disc']));
+    assessments.mockResolvedValue(asList(['disc', 'leadership-9d']));
     createGroup.mockResolvedValue(group({ id: 'new' }));
     renderPanel([]);
-    await waitFor(() => expect(options()).toEqual(['leadership-9d', 'disc']));
-    expect(screen.getByLabelText('評量題庫')).toHaveValue('leadership-9d');
+    await waitFor(() => expect(options()).toEqual(['disc', 'leadership-9d']));
+    expect(screen.getByLabelText('評量題庫')).toHaveValue('disc');
     fireEvent.change(screen.getByLabelText('班別名稱（必填）'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: '建立' }));
-    await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ assessmentId: 'leadership-9d' })));
+    await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ assessmentId: 'disc' })));
   });
 });

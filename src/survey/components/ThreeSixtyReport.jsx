@@ -11,7 +11,6 @@ import { GROUPS } from './threesixty/groups.js';
 import { TONE_COLOR, RATING_SCALE } from './printable-report/tokens.js';
 import { toneOf } from './printable-report/helpers.js';
 import { PageFooter, SectionTitle } from './printable-report/primitives.jsx';
-import InsightBlock from './printable-report/InsightBlock.jsx';
 import { SubRanking, DimGroupBars, SubGroupBars, Contents } from './threesixty/GroupCharts.jsx';
 import { reportFilename, REPORT_KIND } from '../utils/reportFilename.js';
 import { useReportFilename } from '../hooks/useReportFilename.js';
@@ -298,7 +297,6 @@ function PlanPage({ r }) {
   prompts.push('這份回饋中，最讓您意外的是哪一點？最想先採取的第一個行動是什麼？');
   return (
     <div style={SECTION}>
-      <InsightBlock insights={r.insights} />
       <div style={{ breakInside: 'avoid' }}>
         <SectionTitle sub="依他人眼中的表現整理；可作為與受評者面談時的討論素材">發展建議</SectionTitle>
         {r.plan[0] && <PlanCard p={r.plan[0]} />}

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "postbuild": "node scripts/prerender-ai-check.mjs",
+    "postbuild": "node scripts/prerender-ai-check.mjs && node scripts/check-retired-content.mjs",
+    "check:retired": "node scripts/check-retired-content.mjs",
     "lint": "eslint .",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "preview": "vite preview",

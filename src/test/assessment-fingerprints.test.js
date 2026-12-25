@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { REGISTRY } from '../survey/data/assessments/index.js';
+import { REGISTRY as ALL } from '../survey/data/assessments/index.js';
+import { SAMPLE_BANKS } from './fixtures/sample-banks.js';
 import { fingerprintOf, structureOf } from '../survey/utils/assessmentFingerprint.js';
 import { buildResult } from '../survey/utils/scoring.js';
 import fixtures from './fixtures/assessment-fingerprints.json';
+
+// 測試用的假題庫不登記指紋。
+const REGISTRY = Object.fromEntries(Object.entries(ALL).filter(([id]) => !SAMPLE_BANKS.some((b) => b.ID === id)));
 
 // 評量定義固定：結構（題數、題號、構面、子能力、反向題、量表、等級門檻）一變，這個測試就會失敗，
 // 提醒你：升版該題庫的 ITEM_VERSION，並重新產生指紋（node scripts/print-fingerprints.mjs > src/test/fixtures/assessment-fingerprints.json）。
@@ -31,7 +35,7 @@ describe('評量定義的版本與結構指紋', () => {
   });
 
   it('指紋對題目文字不敏感，對結構敏感', () => {
-    const cfg = REGISTRY['leadership-360-70'];
+    const cfg = REGISTRY['ai-competency'];
     const base = fingerprintOf(cfg);
     const reworded = { ...cfg, DIMENSIONS: cfg.DIMENSIONS.map((d, i) => (i === 0 ? { ...d, name: '改了名字', questions: d.questions.map((q, j) => (j === 0 ? { ...q, text: '改過的錯字' } : q)) } : d)) };
     expect(fingerprintOf(reworded)).toBe(base);
@@ -39,11 +43,11 @@ describe('評量定義的版本與結構指紋', () => {
     expect(fingerprintOf(reversed)).not.toBe(base);
     const fewer = { ...cfg, DIMENSIONS: cfg.DIMENSIONS.map((d, i) => (i === 0 ? { ...d, questions: d.questions.slice(1) } : d)) };
     expect(fingerprintOf(fewer)).not.toBe(base);
-    expect(structureOf(cfg)).toContain('"id":"leadership-360-70"');
+    expect(structureOf(cfg)).toContain('"id":"ai-competency"');
   });
 
   it('共用計分的評量，每筆結果都記錄題庫版本（日後追蹤才知道是哪一版算的）', () => {
-    for (const id of ['ai-competency', 'leadership-9d', 'leadership-360-70', 'disc', 'archetype']) {
+    for (const id of ['ai-competency', 'disc', 'archetype']) {
       const cfg = REGISTRY[id];
       const answers = Object.fromEntries(cfg.ALL_QUESTIONS.map((q) => [q.id, 3]));
       expect(buildResult(answers, cfg).itemVersion, id).toBe(cfg.ITEM_VERSION);

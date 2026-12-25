@@ -1,6 +1,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { acceptConsentIfAsked } from './helpers.js';
 
 // 教練會談與會後反思（Sprint 40）：教練寫評語 → 從成員抽屜安排一對一會談 → 學員在我的學習看到評語並填反思

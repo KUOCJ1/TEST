@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 import { buildResult } from '../../src/survey/utils/scoring.js';
-import { getAssessment } from '../../src/survey/data/assessments/index.js';
+import { NINE_BANK } from '../../src/test/fixtures/sample-banks.js';
 import { syncRetiredAssessments, retiredIdsFromEnv } from '../src/lib/retired.js';
 
 const PW = 'abcdef12';
@@ -55,7 +55,7 @@ describe('題庫下架（RETIRED_ASSESSMENT_IDS）', () => {
     );
     const list = (await agent.get('/api/assessments')).body.assessments.map((a) => a.id);
     assert.ok(!list.includes('leadership-9d')); assert.ok(list.includes('disc'));
-    const l9d = getAssessment('leadership-9d');
+    const l9d = NINE_BANK;
     const result = buildResult(Object.fromEntries(l9d.ALL_QUESTIONS.map((q) => [q.id, 3])), l9d);
     const post = await agent.post('/api/submissions').send({ assessmentId: 'leadership-9d', result, answers: {} });
     assert.equal(post.status, 403); assert.equal(post.body.code, 'ASSESSMENT_DISABLED');

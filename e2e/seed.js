@@ -2,6 +2,7 @@
 // 用 API 種一個班：管理員、教練、學員（正式學員，直接在班上），給新功能的走查共用。
 import { expect, request as pwRequest } from '@playwright/test';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { buildResult } from '../src/survey/utils/scoring.js';
 
 export const API = 'http://localhost:3001';

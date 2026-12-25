@@ -2,6 +2,7 @@
 import { getAssessment } from '../data/assessments/index.js';
 import { MIN_GROUP } from './privacyThreshold.js';
 
+// 目前支援的兩份都已下架，伺服器會擋發起，畫面不會出現；其他題庫要用時加在這裡（前後端各一份）。
 export const PULSE_ASSESSMENTS = new Set(['leadership-9d', 'leadership-360-70']);
 export const MIN_PULSE_RATERS = MIN_GROUP;
 export const MAX_PULSE_RATERS = 15;

@@ -2,6 +2,7 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import { acceptConsentIfAsked } from './helpers.js';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 
 // 客戶專案（客戶甲高階教練 360）：管理員批次匯入 70 題 360 → 建班、加入成員 → 教練後台看得到班級、成員與 360° 結果。
 // 資料是合成的（不含任何真實客戶資料）。

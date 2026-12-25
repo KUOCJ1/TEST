@@ -350,22 +350,13 @@ export function buildCoachNarrative(result, config, seedBase = 0) {
 }
 
 /**
- * 顧問級敘事 — 拉高到組織/策略視角，以三圈層描述能力梯度與人才定位；
- * 若題庫含「接班成熟度」構面則一併納入接班佈局觀點。無 LAYERS 時退回構面層級。
+ * 顧問級敘事 — 拉高到組織/策略視角，以三圈層描述能力梯度與人才定位。無 LAYERS 時退回構面層級。
  */
 export function buildConsultantNarrative(result, config, seedBase = 0) {
   if (!Array.isArray(result?.dimensions) || result.dimensions.length === 0) return '';
   const seed = hashStr(`${seedBase}|consultant`);
   const badge = result.level?.badge ?? '';
   const layers = layerStats(result, config);
-  const succession = result.dimensions.find((d) => d.id === 'succession-readiness');
-  const successionText = succession
-    ? `在接班成熟度上目前平均 ${succession.average.toFixed(1)}/5，${
-        succession.average >= 3.5
-          ? '已展現承接更大責任的心理與能力準備，建議於實戰專案中加速養成。'
-          : '建議優先透過任務歷練與導師制補強，縮短與接班期待之間的落差。'
-      }`
-    : '';
 
   if (layers.length >= 2) {
     const sortedL = [...layers].sort((a, b) => b.avg - a.avg);
@@ -373,8 +364,8 @@ export function buildConsultantNarrative(result, config, seedBase = 0) {
     const weakL = sortedL[sortedL.length - 1];
     const positioning = strongL.avg >= 3.8 ? '可培育的關鍵接班候選' : '需中期發展的潛力人才';
     const templates = [
-      () => `綜觀整體領導梯度，其優勢集中在「${strongL.name}」層（平均 ${strongL.avg.toFixed(1)}/5），在此能力圈層已具備可被組織倚賴的穩定度；相對地，「${weakL.name}」層（平均 ${weakL.avg.toFixed(1)}/5）是現階段最關鍵的能力斷點，將直接影響其能否承擔更大的管理幅度。整體落點為「${badge}」。${successionText}從人才佈局來看，建議將其定位為「${positioning}」，並以「${weakL.name}」層作為下一階段發展投資的主軸。`,
-      () => `從組織人才地圖的高度來看，這份結果呈現清晰的能力梯度：「${strongL.name}」是其立足點，「${weakL.name}」則是邁向更高領導職位前必須補強的關鍵環節，整體成熟度落於「${badge}」。${successionText}建議採取「以優勢建立信任、以弱項設定里程碑」的發展策略，並透過跨部門專案讓能力在真實情境中被驗證。`,
+      () => `綜觀整體領導梯度，其優勢集中在「${strongL.name}」層（平均 ${strongL.avg.toFixed(1)}/5），在此能力圈層已具備可被組織倚賴的穩定度；相對地，「${weakL.name}」層（平均 ${weakL.avg.toFixed(1)}/5）是現階段最關鍵的能力斷點，將直接影響其能否承擔更大的管理幅度。整體落點為「${badge}」。從人才佈局來看，建議將其定位為「${positioning}」，並以「${weakL.name}」層作為下一階段發展投資的主軸。`,
+      () => `從組織人才地圖的高度來看，這份結果呈現清晰的能力梯度：「${strongL.name}」是其立足點，「${weakL.name}」則是邁向更高領導職位前必須補強的關鍵環節，整體成熟度落於「${badge}」。建議採取「以優勢建立信任、以弱項設定里程碑」的發展策略，並透過跨部門專案讓能力在真實情境中被驗證。`,
     ];
     return pick(templates, seed)();
   }
@@ -382,7 +373,7 @@ export function buildConsultantNarrative(result, config, seedBase = 0) {
   const sorted = [...result.dimensions].sort((a, b) => b.average - a.average);
   const top = sorted[0]?.name;
   const low = sorted[sorted.length - 1]?.name;
-  return `整體落點為「${badge}」。從人才發展視角，「${top}」是其可被組織倚賴的優勢，「${low}」則是下一階段最關鍵的發展投資方向，建議透過任務歷練與定期檢核加速養成。${successionText}`;
+  return `整體落點為「${badge}」。從人才發展視角，「${top}」是其可被組織倚賴的優勢，「${low}」則是下一階段最關鍵的發展投資方向，建議透過任務歷練與定期檢核加速養成。`;
 }
 
 /**

@@ -12,7 +12,7 @@
 > | [`CLAUDE.md`](../CLAUDE.md) | 給 Claude Code 這類 AI 協作工具的精簡速查表（指令、目錄結構、不可破壞的規則、文件索引）；細節都在本檔與模組文件 |
 > | [`README.md`](../README.md) | 專案首頁，給第一次接觸的人 30 秒版本 |
 > | [`DEPLOYMENT.md`](../DEPLOYMENT.md) | **從零開始**在一台全新 VPS 上架站的逐步操作手冊 |
-> | [`docs/leadership-9d-spec.md`](./leadership-9d-spec.md) | L9D 評量的心理計量規格書（構面定義、計分公式、題目來源） |
+> | [`docs/STATUS.md`](./STATUS.md)、[`BACKLOG.md`](./BACKLOG.md)、[`DECISIONS.md`](./DECISIONS.md) | 目前狀態、待辦、決策（唯一事實來源） |
 >
 > 本檔不重複 `DEPLOYMENT.md` 的逐行指令，而是解釋**為什麼**架構長這樣、各個環節
 > **彼此的關係**，讓你在指令之外真正理解系統，也知道遇到沒寫在手冊裡的狀況時該
@@ -26,7 +26,7 @@
 2. [架構總覽](#2-架構總覽)
 3. [資料模型](#3-資料模型)
 4. [評量引擎：設定驅動的核心設計](#4-評量引擎設定驅動的核心設計)
-5. [四套評量題庫](#5-四套評量題庫)
+5. [評量題庫](#5-評量題庫)
 6. [前端功能地圖（依角色）](#6-前端功能地圖依角色)
 7. [後端 API 一覽](#7-後端-api-一覽)
 8. [認證、權限與流量控制](#8-認證權限與流量控制)
@@ -277,10 +277,9 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - `buildSuggestions(result, config)`（`utils/suggestions.js`）：依構面分數
   給「優先強化」「發揮優勢」的客製建議，不依賴 `COMMENTARY`，L9D 以外的
   題庫也有。
-- **構面說明與落差提示（Sprint 22）**：
-  - 題庫的 `DIMENSION_COMMENTARY`（構面 × high／mid／low，`bandOf` 同一組門檻 4.5／3.5）給報告顯示構面專屬說明；`COMMENTARY` 仍是子能力語句。L9D 與 70 題 360° 共用同一套（70 題多「應變與創新」）。文字修改不影響結構指紋與 `ITEM_VERSION`。構面名稱以系統名稱為準（領導影響力、建立關係、應變與創新、人才發展、自我成長）。
-  - 題庫的 `DIMENSION_DEFINITIONS`（構面 id → 一句話定義）給 360° 報告最前面的「評量項目與定義」用（`utils/report360.js` 的 `buildFramework`，數字與等級全從題庫設定算）；新增構面要補定義（有測試檢查 L9D 與八大構面都有）。
-  - 構面落差提示在 `utils/dimensionInsights.js`（規則＋學員可讀文字＋建議課程），目前只有「任務管理低、執行力高」，門檻暫定。新增規則要補測試（`src/test/dimension-text.test.js`）。
+- **構面說明（Sprint 22）**：
+  - 題庫的 `DIMENSION_COMMENTARY`（構面 × high／mid／low，`bandOf` 同一組門檻 4.5／3.5）給報告顯示構面專屬說明；`COMMENTARY` 仍是子能力語句。文字修改不影響結構指紋與 `ITEM_VERSION`。構面名稱以系統名稱為準（領導影響力、建立關係、應變與創新、人才發展、自我成長）。
+  - 題庫的 `DIMENSION_DEFINITIONS`（構面 id → 一句話定義）給 360° 報告最前面的「評量項目與定義」用（`utils/report360.js` 的 `buildFramework`，數字與等級全從題庫設定算）；新增構面要補定義。
 
 ### 4.4 題庫文字的後台覆寫（Sprint 10）
 
@@ -327,20 +326,20 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 
 ---
 
-## 5. 四套評量題庫
+## 5. 評量題庫
 
 | 題庫 ID | 名稱 | 模型 | 構面 | 題數 | 360° | 特色 |
 |---|---|---|---|---|---|---|
 | `ai-competency` | AI 全方位職能實戰課前評測 | LEVELS | 6 大構面 | 48 題（含反向題） | 否 | 課前評測，測 AI 工具使用職能 |
-| `leadership-9d` | 經贏® 領導力九大構面行為評量（L9D） | LEVELS | 9 大構面 / 20 子能力 | 90 題（含反向題） | 是 | 行為錨定量表（BARS），三圈層分組，完整敘事報告；規格詳見 `docs/leadership-9d-spec.md` |
 | `disc` | DISC 行為風格評測 | **PROFILE_MODE** | 4 大構面（互相獨立） | 32 題（含反向題） | 是 | 風格輪廓，6 種主流組合 + default，中性用語（無優劣） |
 | `archetype` | 識己®性格原型評測 | **PROFILE_MODE** | 4 組性格光譜（二元對立） | 40 題（含反向題） | **否**（見下） | 16 種原創原型，自陳偏好量表 |
 
-### 5.00 客戶專案專用（隱藏）題庫：`leadership-360-70`
+### 5.00 已下架與隱藏題庫
 
-`assessments` 紀錄帶 `hidden: true`（`db.js` 種子）：`GET /assessments` 對教練與管理員一律回傳；對一般學員只有在「自己的班級使用它（主要或附加評量）」時才回傳；前端題庫設定另有 `LIBRARY_HIDDEN = true`，不列入公開評測工具庫與說明頁。`hidden` 與 `classOnly`（課後問卷，只能附加、不能當班級主要評量）不同：hidden 的題庫可以當班級的主要評量。框架沿用 L9D（構面、子能力、圈層、等級、敘事評語），對照與差異見 `docs/leadership-360-70-mapping.md`。題號 `l1`–`l70` 對應客戶表單的題號，批次上傳（管理後台，`POST /admin/batch-import`）的欄位就是 `ratee_email, ratee_name, rater_type, rater_email, rater_name, l1…l70`；匯入的帳號沒有密碼（`source: 'imported'`），只能由管理員加入班級。測試：`server/test/batch-import-360.test.js`、`hidden-assessment.test.js`、`src/test/leadership-360-70.test.js`。
+L9D（`leadership-9d`）與八大構面 70 題（`leadership-360-70`）2026-12-08 下架，平台不再提供；程式碼只留名稱與簡稱，題目與規格書都不在 repo，見 `docs/RETIRE_L9D.md`。
 
-**來源與公開條件**：`leadership-360-70`（經贏® 領導力八大構面行為評量，70 題 l1–l70，框架沿用 L9D，對照見 `docs/leadership-360-70-mapping.md`）是目前唯一的 hidden 題庫，客戶甲專案專用。2026-11 曾短暫公開，但題目與公開的商用 360° 工具的架構與內容高度相似，**授權與歸屬確認前先改回專案專用**（要公開時：拿掉 `KNOWN_ASSESSMENTS` 與設定檔的 hidden／`LIBRARY_HIDDEN`，並補回首頁摘要 `ASSESSMENT_SUMMARIES` 與說明頁 `GUIDES`）。hidden 旗標以 `server/src/db.js` 的 `KNOWN_ASSESSMENTS` 為準，雙向同步（啟動時設定或清除資料庫裡的旗標）。與 `classOnly`（課後問卷，只能附加）是兩回事。批次匯入進來的帳號沒有密碼，教練不能直接加入班級（只能發邀請），要由管理員加入。2026-12 起此題庫與 L9D 已下架，見 `docs/RETIRE_L9D.md`。
+`hidden` 旗標（`db.js` 的 `KNOWN_ASSESSMENTS`，啟動時雙向同步）：`GET /assessments` 對教練與管理員一律回傳；對一般學員只有在「自己的班級使用它」時才回傳；前端設定另有 `LIBRARY_HIDDEN`，不列入公開評測工具庫與說明頁。與 `classOnly`（課後問卷，只能附加、不能當班級主要評量）是兩回事。
+批次上傳（`POST /admin/batch-import`）匯入的帳號沒有密碼（`source: 'imported'`），只能由管理員加入班級。測試：`server/test/batch-import-360.test.js`、`hidden-assessment.test.js`。
 
 ### 5.0000 評量定義固定與防呆（Sprint 21）
 
@@ -508,7 +507,7 @@ return config.PROFILES[key] ?? config.PROFILES.default;
 - **複測前回顧（Sprint 43）**：`components/SinceLastCard.jsx` 在 `SurveyApp` 課後複測作答前顯示，資料來自 `summarizeSince`（與時間軸同一套事件）。
 - **DISC 同事風格對照（2026-12-01）**：`server/src/lib/styleCompare.js`、`routes/styleCompare.js`；集合 `styleCompareLinks`（每人一條有效連結，14 天、可收回）、`styleComparePairs`（兩人一組）。連結 `?compare=碼`：`App.jsx` 先把碼記在 localStorage（`compare/pendingCompare.js`），登入後依有無 DISC 導到作答或分析頁，結果頁的 `compare/StyleComparePanel.jsx` 自動接受。試用帳號可用。只分享 DISC 主要／次要風格與四面向比例（`discStyleOf`），不回 Email 與帳號 id；任一方可取消。公開查詢 `GET /api/public/style-compare/:code` 只回邀請人姓名。已列入帳號刪除的搬移、下載資料與隱私權政策。合作建議文字在 `data/disc-compare.js`。
 - **發展活動庫、360° 開放題、教練帶人指南（Sprint 45–47）**：計畫 `docs/IMPROVEMENT_PLAN_2026-12.md`。
-  - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。**新增子能力要補活動**（有測試）。
+  - 發展活動庫（Sprint 45）：`data/development-activities.js`（子能力 id → 做中學／向人學／自己學）；結果頁 `components/DevelopmentActivities.jsx` 用 `focusDimension` 找焦點構面、列最低的兩個子能力。目前沒有題庫提供內容（原本的屬於已下架題庫，已移除），所以畫面不顯示。
   - 360° 開放題（Sprint 46）：獨立集合 `raterComments`（`server/src/lib/raterComments.js`），**不放進作答紀錄**；只從 `GET /submissions/ratee/:id/comments` 取得，伺服器套 `planVisibility`（與前端 `utils/report360.js` 同一套規則，`src/test/rater-open-comments.test.jsx` 檢查兩邊一致，改一邊要改另一邊）。他評作答頁 `components/RaterOpenComments.jsx`；嚴格隱私題庫不收。已列入帳號刪除（受評者的搬移、評分者的去識別化）與下載資料。
   - 追蹤 360°（Sprint 51）：`server/src/lib/pulse360.js`（規則與寄信）、`routes/pulse360.js`；集合 `pulseChecks`、`pulseResponses`（已列入刪除與下載資料）。30 天一次、學員挑評分者（預設上一輪的人）、匿名門檻同 `planVisibility` 且**全部回覆或截止後才給結果**；教練看彙總。題目由前端依題庫送題號（`utils/pulse.js`），伺服器不帶前端題庫。前端 `analysis/PulseSection.jsx`、`components/PulseResultCard.jsx`、`coach/CoachPulseSummary.jsx`；入口 `?pulse=id`。`PULSE_INTERVAL_DAYS` 環境變數只給 E2E 用。
   - 教練帶人指南（Sprint 47）：`coach/CoachingGuide.jsx`（在 `MemberDrawer`），文字在 `data/coaching-guide.js`（每個構面帶人重點＋3 個提問，**新增構面要補**，有測試）；盲點只用 `build360Report` 的 `blind`（他評不足時自然為空），不得顯示個別評分者。
@@ -1143,9 +1142,9 @@ Chromium 後跑 `npm run test:e2e`，失敗時上傳 trace 當 artifact）→ `n
    此日期前後的分數不可直接比較」。
 3. 改動範圍通常包含：題庫檔、`server/src/lib/learningResourceTopics.js`（構面關鍵字）、
    `src/survey/marketing/assessmentSummary.js`（行銷頁摘要，構面／題數有變時）、
-   `docs/leadership-9d-spec.md`（L9D 規格書）與使用手冊相關描述。
+   使用手冊相關描述。
 4. 跑 `npm test`（前後端）、`npm run lint`、`npm run build`、`npm run test:e2e`；
-   用 L9D 改動時特別留意 `narrative.test.js` 與 `scoring` 相關測試是否仍符合新規格。
+   特別留意 `narrative.test.js` 與 `scoring` 相關測試是否仍符合新規格。
 5. 部署後依 `DEPLOYMENT.md` 的「上線檢查清單」驗收，並自己完整作答一次看報告。
 
 **如果希望教練／管理者能在後台直接改構面或題目**：這是新功能，不是設定。需要把題庫從程式碼搬進

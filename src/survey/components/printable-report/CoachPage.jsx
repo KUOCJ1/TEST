@@ -1,7 +1,5 @@
 // ─── Page 8: Coach narrative ────────────────────────────────────
 import { buildNarrative, buildCoachNarrative } from '../../utils/narrative';
-import { buildInsights } from '../../utils/dimensionInsights';
-import InsightBlock from './InsightBlock.jsx';
 import { formatDate } from '../../utils/format';
 import { TONE_BG, TONE_BORDER, TONE_COLOR } from './tokens.js';
 import { toneOf } from './helpers.js';
@@ -45,7 +43,6 @@ export function CoachFeedbackBlock({ comments }) {
 export default function CoachPage({ result, config, user, date, comments = [], startsPage = true, isLast = true }) {
   const seedBase = result.total;
   const coachText = config ? buildCoachNarrative(result, config, seedBase) : null;
-  const insights = config ? buildInsights(result.dimensions) : [];
 
   return (
     <div style={{ ...(startsPage ? { pageBreakBefore: 'always' } : { marginTop: 12 }), padding: startsPage ? '32px 52px 0' : '0 52px' }}>
@@ -66,7 +63,6 @@ export default function CoachPage({ result, config, user, date, comments = [], s
         </div>
       )}
 
-      <InsightBlock insights={insights} />
 
       {config && (
       <>

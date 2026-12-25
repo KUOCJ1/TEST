@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { acceptConsentIfAsked } from './helpers.js';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 
 // 手機報告閱讀版（360°、批次）在淺色／深色模式下的無障礙（對比）檢查。合成資料，不含真實客戶資料。
 const API = 'http://localhost:3001';

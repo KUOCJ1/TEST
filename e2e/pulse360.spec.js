@@ -1,6 +1,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { acceptConsentIfAsked } from './helpers.js';
 
 // 追蹤 360°（Sprint 51）：學員發起（預設帶入上一輪評分者）→ 評分者從信件連結填答 → 全部回覆後學員與教練看到彙總。

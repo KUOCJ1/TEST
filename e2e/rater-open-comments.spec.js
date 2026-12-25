@@ -1,6 +1,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { acceptConsentIfAsked } from './helpers.js';
 
 // 360° 開放題（Sprint 46）：他評最後一段有兩題選填回饋；送出後依匿名門檻回給受評者。

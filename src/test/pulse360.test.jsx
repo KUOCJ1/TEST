@@ -38,7 +38,7 @@ describe('結果卡片', () => {
     expect(screen.getByText(/↑ \+0.60/)).toBeInTheDocument();
     expect(screen.getByText(/同儕 3.50（3 位）/)).toBeInTheDocument();
     expect(screen.getByText('明顯進步 2 位')).toBeInTheDocument();
-    expect(screen.getByText(/我能清楚解釋複雜的內容/)).toBeInTheDocument();
+    expect(screen.getByText(/範例題 1（/)).toBeInTheDocument();
   });
   it('進行中與回覆不足：不顯示分數', () => {
     const { rerender } = render(<PulseResultCard pulse={{ ...done, status: 'open', result: null }} />);

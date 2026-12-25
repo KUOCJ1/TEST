@@ -152,7 +152,7 @@ describe('build360Report 的 framework（報告最前面的評量項目與評估
     expect(f.gapThreshold).toBe(0.5);
   });
   it('L9D 的 9 個構面都有定義；沒有作答（沒有題目）的構面不列入', async () => {
-    const L9D = await import('../survey/data/assessments/leadership-9d.js');
+    const { NINE_BANK: L9D } = await import('./fixtures/sample-banks.js');
     L9D.DIMENSIONS.forEach((d) => expect(L9D.DIMENSION_DEFINITIONS[d.id], d.id).toBeTruthy());
   });
 });

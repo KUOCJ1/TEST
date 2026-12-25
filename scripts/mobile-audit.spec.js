@@ -2,6 +2,7 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import fs from 'fs';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 import { register } from '../e2e/helpers.js';
 import { openAdminTab } from '../e2e/helpers.js';
 

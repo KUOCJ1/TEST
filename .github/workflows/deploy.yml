@@ -37,6 +37,10 @@ jobs:
       - name: Secret scan
         run: node scripts/scan-secrets.mjs
 
+      # 已下架題庫（L9D、70 題）的原文不能回到公開的 repo（docs/RETIRE_L9D.md）。
+      - name: Retired content check (repo)
+        run: node scripts/check-retired-content.mjs --repo
+
       # 正式環境相依（前端打包進去的、後端執行的）不能有 high 以上的已知漏洞。
       # 開發／建置工具（vite、vitest…）的漏洞不在這裡擋，見 docs/SITE_REVIEW_2026-10.md 第 5 節。
       - name: Audit production dependencies
@@ -79,6 +83,10 @@ jobs:
       # 只確認建得起來（正式站在 VPS 上自己建置）。
       - name: Build
         run: npm run build
+
+      # npm run build 的 postbuild 已經會檢查；獨立一步讓失敗原因一眼看得到，也防有人拿掉 postbuild。
+      - name: Retired content check (dist)
+        run: node scripts/check-retired-content.mjs
 
   deploy:
     needs: verify

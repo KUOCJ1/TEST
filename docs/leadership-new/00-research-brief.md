@@ -119,7 +119,7 @@
 
 - 新題庫檔（`src/survey/data/assessments/<新id>.js`）：構面、子構面、題目、`LEVELS`、`COMMENTARY`、`SUPPORTS_360`、`RATER_PROMPT`
 - 註冊：`assessments/index.js`、`server/src/db.js` 的 `KNOWN_ASSESSMENTS`、行銷頁摘要、延伸閱讀主題關鍵字
-- 規格書（比照 `leadership-9d-spec.md`，但**全部原創撰寫**）、單元測試、E2E、使用手冊與截圖
+- 規格書（**全部原創撰寫**）、單元測試、E2E、使用手冊與截圖
 - **取代策略**：新評量用**新的 id**（與 L9D 並存一段時間）。舊作答資料與報告都保留；
   之後在後台停用 L9D，學員首頁就不再顯示，歷史資料不受影響。**不要原地修改 L9D 的計分**（見維運手冊「修改既有題庫」：會讓新舊口徑混在一起）。
 - 若採方案 C 的「平衡指標」，需要新增計分模式（工程量較大，要另開 Sprint）。

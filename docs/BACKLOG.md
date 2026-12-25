@@ -7,11 +7,11 @@
 
 | 編號 | 項目 | 類型 | 優先 | 狀態 | 來源 | commit 或文件 |
 |---|---|---|---|---|---|---|
-| R01 | 下架題庫（L9D、70 題）題目仍打包在前端；規格書在 repo | 合規／IP | P0 | 進行中 | 盤點 | `workorders/WO-03.md` |
 | 舊#2 | 企業 AI 成熟度：先邀 3–5 位中小企業主管試測，再校準等級切點與追問規則 | 題庫校準 | P1 | 待做 | 舊專案 | `COMPANY_AI_MATURITY.md` |
 | 舊#7 | 領導力羅盤、接班準備度：試測與校準（切分點暫定） | 題庫校準 | P1 | 待做 | 舊專案 | `leadership-new/` |
 | 舊#60 | 三個開關開啟順序：備課 → 主管 → 敬業度（敬業度需先套 Nginx 不留紀錄） | 上線 | P1 | 待 CJ哥 | 舊專案 | `STATUS.md`、`ENGAGEMENT_SURVEY.md` |
 | R08 | 講座現場 `/company-check` 走登入限流，同一 Wi-Fi 約 5 人會卡 | 營運風險 | P1 | 待做 | 盤點 | `COMPANY_AI_MATURITY.md` |
+| R01b | git 歷史與 `gh-pages` 舊提交仍有 L9D／70 題原文，要不要改寫歷史 | 合規／IP | P1 | 待 CJ哥 | WO-03 | `RETIRE_L9D.md` |
 | M01 | 三份 AI 成熟度工具並存（官網 25 題、`/ai-check` 18 題、`/company-check` 24／12 題），要不要整併 | 產品決策 | P1 | 待 CJ哥 | 盤點 | |
 | W08 | 正式站部署改用 `deploy-vps.yml`（GitHub 核准），不再手動 SSH | 維運 | P1 | 待 CJ哥（流程檔已寫好，尚未設定金鑰與核准人） | 盤點 | `AUTO_DEPLOY.md` |
 | W09 | 建 staging 環境做 UAT（需 CJ哥 在主機設定） | 維運 | P1 | 待 CJ哥 | 盤點 | |
@@ -35,3 +35,4 @@
 | 舊#5 | CSP 從 Report-Only 改強制 | P2 | 已完成（repo 設定檔）。部署不會自動更新 Nginx，主機是否生效用 `curl -sI https://assess.rong-rise.com/ \| grep -i content-security` 看標頭有沒有 `Report-Only` | 舊專案 | `babc708` |
 | 舊#44 | e2e `class-timeline-header` 單獨跑失敗（DEF-012） | P2 | 已完成。原因是版面晚到把時間軸推走，不是斷言太緊 | 舊專案 | `393509e` |
 | R05 | `/ai-check` 每 IP 送出限流 | P1 | 已完成，預設 60 次／15 分鐘，可用 `CAMPAIGN_SUBMIT_LIMIT` 調整 | 盤點 | `d50de07` |
+| R01 | 下架題庫（L9D、70 題）題目打包在前端；規格書在 repo | P0 | 已完成（待部署）。前端與 repo 都已移除，建置會檢查 | 盤點 | `workorders/WO-03.md`、`RETIRE_L9D.md` |

@@ -2,8 +2,20 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// e2e 與走查用的假題庫（src/test/fixtures/sample-banks.js）：只在開發伺服器、且設了 SAMPLE_BANKS=1 才載入。
+// `apply: 'serve'` 保證正式建置一定不會包含。
+const sampleBanks = {
+  name: 'sample-banks',
+  apply: 'serve',
+  transform(code, id) {
+    if (process.env.SAMPLE_BANKS !== '1' || !id.split('?')[0].endsWith('/src/main.jsx')) return null;
+    return { code: `import '/src/test/fixtures/sample-banks.js';\n${code}`, map: null };
+  },
+};
+
 export default defineConfig({
   plugins: [
+    sampleBanks,
     react(),
     VitePWA({
       // 新版 Service Worker 先等待，不直接換掉（autoUpdate 會讓作答到一半的頁面被換版）：

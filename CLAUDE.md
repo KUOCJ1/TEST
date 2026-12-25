@@ -57,7 +57,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **企業 AI 成熟度**：旗標、燈號、追問、預備單只走 `/api/admin/company-maturity/*`（`requireAdmin`）；受測者與教練端點不得回傳。`server/src/routes/companyMaturity.js`、`lib/companyMaturity.js`
 - **新增「屬於使用者」的集合**：同步 `requestDeletion`／`cancelDeletion`／`exportUserData`（`server/src/lib/accountDeletion.js`）與定期清理 `sweepStaleRecords`（`lib/retention.js`）
 - **蒐集新資料要升隱私權政策版本**：`POLICY_VERSION` 前後端各一份（`server/src/lib/policy.js`、`src/survey/legal/policy.js`）必須一致，並同步 `docs/PRIVACY_COMPLIANCE.md`
-- **已下架題庫（L9D、70 題）** 不得回到公開頁面、說明頁、手冊；下架一律用 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`），不要另寫一套
+- **已下架題庫（L9D、70 題）** 不得回到公開頁面、說明頁、手冊；題目、評語、規格書已移出 repo，不得加回（只留 `data/assessments/retired.js`；`scripts/check-retired-content.mjs` 在建置與 CI 檢查），測試用假題庫 `src/test/fixtures/sample-banks.js`；下架一律用 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`），不要另寫一套
 - **題庫下架＝班級自動封存**（`server/src/lib/groupArchive.js`，`syncRetiredAssessments` 觸發）：封存班唯讀，後端一律回 409 `GROUP_ARCHIVED`、停止寄信，資料保留 1 年後整筆刪除（`lib/retention.js`）；題庫下架的班沒有解除封存，教練「結案並封存」的班管理員可以解除。**新增任何以 `groupId` 為對象的端點、報告資料、匯出或寄信，都要擋封存班**（coach.js 的 `/groups/:id/*` 已由 `router.param` 統一擋；其他路由與排程要自己判斷 `isArchived`／`isGroupArchived`）。細節見 `docs/RETIRE_L9D.md`
 - **可列印報告** 一律用 `useReportFilename`（`utils/reportFilename.js`），不直接 `window.print()`；新評量要有 `ABBR`
 - **介面**：焦點樣式只用全域 `:focus-visible`（`src/index.css`），元件不自訂 `focus:ring-*`／`focus:outline-none`；畫面與報告不用 emoji（`ux-tone.test.js`）；紅色只給錯誤（`ux-status-colors.test.js`）

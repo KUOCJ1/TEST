@@ -54,16 +54,12 @@ describe('各評量統計', () => {
     { id: 'leadership-360-70', name: REGISTRY['leadership-360-70'].NAME, retired: true },
     { id: 'disc', name: REGISTRY.disc.NAME },
   ];
-  it('下架題庫排到選單最後、標「已下架・唯讀」；核心 7 構面跨評量比較整塊隱藏', () => {
+  it('下架題庫排到選單最後、標「已下架・唯讀」', () => {
     render(<ToastProvider><ConfirmProvider><AnalyticsTab submissions={[]} users={[]} adminAssessments={list} retiredIds={RETIRED} groups={[]} /></ConfirmProvider></ToastProvider>);
     const names = [...document.querySelectorAll('#admin-assessment-select option')].map((o) => o.textContent);
     expect(names.slice(0, 2)).toEqual([REGISTRY['ai-competency'].NAME, REGISTRY.disc.NAME]);
     expect(names.slice(2).every((n) => n.endsWith('（已下架・唯讀）'))).toBe(true);
     expect(names).toHaveLength(4);
     expect(screen.queryByText('核心 7 構面跨評量比較')).toBeNull();
-  });
-  it('沒有下架題庫時仍有跨評量比較區塊', () => {
-    render(<ToastProvider><ConfirmProvider><AnalyticsTab submissions={[]} users={[]} adminAssessments={list.map((a) => ({ ...a, retired: false }))} retiredIds={new Set()} groups={[]} /></ConfirmProvider></ToastProvider>);
-    expect(screen.getAllByText('核心 7 構面跨評量比較').length).toBeGreaterThan(0);
   });
 });

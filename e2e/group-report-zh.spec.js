@@ -2,6 +2,7 @@
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
+import '../src/test/fixtures/sample-banks.js'; // 註冊假題庫（下架題庫的題目不在 repo）
 
 // Sprint C1：客戶版班級報告——雷達圖與數值表是中文構面名（英文只在註腳）、群體敘事開頭用構面層級、
 // 與「給管理者的一頁摘要」的優勢／優先發展構面一致。資料用 API 種（4 位學員、各構面高低不同），畫面用真的瀏覽器。

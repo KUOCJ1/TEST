@@ -8,7 +8,6 @@
 // - 構面與子能力分數用 1–5 的平均（result.dimensions[].average、subs[].average）。
 // - 差距＝自評 − 他評合計；≥ 0.5 視為「自評高於他評（可能的盲點）」，≤ −0.5 視為「他評高於自評（被低估的優勢）」。
 import { buildNarrative, buildOverallSummary, buildDevelopmentPlan, dimensionText, bandOf } from './narrative.js';
-import { buildInsights } from './dimensionInsights.js';
 import { MIN_GROUP } from './privacyThreshold.js';
 import { isSelf } from './ownSubmissions.js';
 
@@ -230,7 +229,6 @@ export function build360Report(submissions, config) {
     subRanking: { all: subRanking, strengths: rankedStrengths, opportunities: rankedOpportunities, band: REF_BAND },
     narratives,
     dimTexts,
-    insights: buildInsights(composite.dimensions),
     plan: buildDevelopmentPlan(composite, config),
     basis: othersCount ? 'others' : 'self',
   };

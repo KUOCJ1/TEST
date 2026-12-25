@@ -32,6 +32,24 @@ export function computePercentile(value, population) {
   return Math.round((below / population.length) * 100);
 }
 
+/**
+ * 已下架題庫的統計用設定：構面、等級從結果快照重建（題庫本身已不在程式碼裡）。
+ * 等級只列有人落在的，依分數由低到高。
+ */
+export function snapshotConfig(base, submissions) {
+  const results = (submissions ?? []).map((s) => s.result).filter((r) => Array.isArray(r?.dimensions));
+  const dims = new Map();
+  const levels = new Map();
+  for (const r of results) {
+    for (const d of r.dimensions) if (!dims.has(d.id)) dims.set(d.id, { id: d.id, name: d.name, subtitle: d.subtitle, color: d.color });
+    if (r.level?.id) {
+      const lowest = Math.min(levels.get(r.level.id)?.lowest ?? Infinity, r.total ?? 0);
+      levels.set(r.level.id, { id: r.level.id, badge: r.level.badge, color: r.level.color, lowest });
+    }
+  }
+  return { ...base, DIMENSIONS: [...dims.values()], LEVELS: [...levels.values()].sort((a, b) => a.lowest - b.lowest) };
+}
+
 /** 後台彙整統計：以「每人最新一筆」為母體計算。可選傳入題庫 config 以使用對應的構面和落點定義。 */
 export function aggregateStats(submissions, config) {
   const dimensions = config?.DIMENSIONS ?? DIMENSIONS;

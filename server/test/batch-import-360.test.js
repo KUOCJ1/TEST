@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 // 前端的題庫設定與計分是純 JS，直接拿來產生「管理後台批次上傳」實際會送出的結果，驗證整條匯入路徑。
-import * as config from '../../src/survey/data/assessments/leadership-360-70.js';
+import { EIGHT_BANK as config } from '../../src/test/fixtures/sample-banks.js';
 import { buildResult } from '../../src/survey/utils/scoring.js';
 
 const ID = config.ID;

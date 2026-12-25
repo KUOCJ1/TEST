@@ -1,6 +1,6 @@
 // ─── Page 2: Reading Guide ──────────────────────────────────────
 // 落點等級、分數區間、子能力說明全部改由題庫設定推導——同一支元件會印出不同
-// 題庫（AI 職能／L9D 領導力）的報告，寫死 L9D 的內容會讓其他題庫的報告出現
+// 題庫（AI 職能、領導力）的報告，寫死單一題庫的內容會讓其他題庫的報告出現
 // 錯誤的評量名稱與分數級距。
 import { TONE_BG, TONE_BORDER, TONE_COLOR, RATING_SCALE } from './tokens.js';
 import { badgeText } from '../../utils/levelBadge';
