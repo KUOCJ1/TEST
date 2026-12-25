@@ -109,6 +109,9 @@ describe('AI 成熟度評估：通知與串接', () => {
     for (const v of ['王老闆', '範例商行', '總經理', '10–50人', 'boss@example.com', '0912-000-000', '零售', '客服回覆太慢', '擴展期']) assert.ok(sent[0].text.includes(v), v);
     assert.equal(sent[1].to, 'boss@example.com');
     assert.match(sent[1].text, new RegExp(`report=${lead.id}`));
+    // 先深度版、再預約（M01）；有沒有預約連結都一樣。
+    assert.match(sent[1].text, /\/company-check\n/); process.env.CAMPAIGN_BOOKING_URL = 'https://calendar.app.google/abc'; await sendLeadReport(lead, { send, configured: true }); delete process.env.CAMPAIGN_BOOKING_URL;
+    const t = sent.pop().text; assert.ok(t.indexOf('/company-check') > 0 && t.indexOf('/company-check') < t.indexOf('https://calendar.app.google/abc'));
     let posted;
     const fetchImpl = async (url, opts) => { posted = { url, body: JSON.parse(opts.body) }; return { ok: true, status: 200 }; };
     assert.equal((await postLeadWebhook(lead, { url: 'https://script.google.com/x', fetchImpl })).ok, true);

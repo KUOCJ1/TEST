@@ -54,7 +54,7 @@ console.log(`[prerender-ai-check] 已產生 ${OUT}`);
 // /company-check（企業 AI 成熟度評測的專用入口）：只換標題、描述與網址，分享圖沿用網站預設。
 {
   const TITLE2 = "企業 AI 成熟度評測｜榕光評測";
-  const DESC2 = "約 9 分鐘，看看公司現在的 AI 做到哪一步、下一步先補什麼。給老闆與高階主管，免費拿到報告，想聊再預約 30 分鐘免費線上諮詢。";
+  const DESC2 = "預約諮詢前的深度版，約 9 分鐘，看看公司現在的 AI 做到哪一步、下一步先補什麼。給老闆與高階主管，免費拿到報告。";
   const URL2 = "https://assess.rong-rise.com/company-check";
   const edits2 = [
     [/<title>[^<]*<\/title>/, `<title>${TITLE2}</title>`],

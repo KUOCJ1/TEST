@@ -84,5 +84,6 @@
 | 2026-12-24 | 敬業度每場只選「分單位」或「分層級」；教練建立的場次，名單要管理員核准 | `ENGAGEMENT_SURVEY.md` |
 | 2026-12-24 | 律師確認三段政策草稿，政策升版 2026-12-24.1 | `PRIVACY_COMPLIANCE.md` |
 | 2026-12-24 | 教練讀作答的範圍依 `coachScope`（本班名義送出的，含開班前做的同一份評量） | `server/src/lib/coachScope.js` |
+| 2026-12-25 | M01：AI 成熟度收成一條路。`/ai-check`（5 分鐘快篩）是唯一公開入口；預約諮詢前才做 `/company-check`；官網 25 題下架、改導到 `/ai-check` | `CAMPAIGN_AI_MATURITY.md`「一條路」 |
 | 2026-12-25 | 24 項待確認全部定案：D-13、D-21、D-22 採建議版本，其餘照現況 | 上表 |
 | 2026-12-25 | 規格、待辦、決策只在 repo 維護；舊 claude.ai 專案封存 | `STATUS.md`、`BACKLOG.md`、本檔 |

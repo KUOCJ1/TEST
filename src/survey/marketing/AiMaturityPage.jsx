@@ -263,23 +263,33 @@ function FullReport({ report }) {
       </section>
       <section aria-labelledby="aim-book" className="rounded-xl bg-white px-5 py-6 ring-1 ring-paper-300 print:hidden">
         <h2 id="aim-book" className="text-xl font-bold">預約 30 分鐘免費線上診斷聊</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">顧問會依這份報告，和您一起找出最值得先做的 AI 應用，並給您一份可以馬上開始的行動建議。名額有限，依預約順序安排。</p>
-        {report.bookingEmbedUrl ? (
-          <>
-            {/* Google 日曆預約頁直接嵌在這裡：預約會寫進顧問的行事曆、寄確認信與 Meet 連結，已有行程的時段自動關閉。 */}
-            <iframe
-              src={report.bookingEmbedUrl}
-              title="選擇諮詢時段"
-              loading="lazy"
-              className="mt-4 h-[640px] w-full rounded-lg border border-[color:var(--border)] bg-white"
-            />
-            <a href={report.bookingUrl || report.bookingEmbedUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm underline">預約畫面沒有出現？在新視窗開啟預約頁</a>
-          </>
-        ) : report.bookingUrl ? (
-          <a href={report.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 inline-block rounded-full px-6 py-3 font-semibold">選擇諮詢時段</a>
-        ) : (
-          <p className="mt-3 text-sm font-semibold">我們的顧問會在 2 個工作天內與您聯絡，安排諮詢時間。</p>
-        )}
+        <p className="mt-2 text-sm leading-relaxed text-slate-700">顧問會和您一起找出最值得先做的 AI 應用，並給您一份可以馬上開始的行動建議。名額有限，依預約順序安排。</p>
+        <ol aria-label="預約步驟" className="mt-5 space-y-6">
+          <li>
+            <h3 className="text-base font-bold">第 1 步：預約前，請先完成深度版評測（約 9 分鐘）</h3>
+            <p className="mt-1 text-sm leading-relaxed text-slate-700">剛才的量表是快篩。深度版會再問目前的做法、資源與顧慮，顧問會先看過，30 分鐘就能直接談做法。請用同一個 Email 或 Google 帳號開始，不用設密碼。</p>
+            <a href={`${import.meta.env.BASE_URL}company-check`} target="_blank" rel="noopener noreferrer" className="btn-primary mt-3 inline-block rounded-full px-6 py-3 font-semibold">開始深度版評測</a>
+          </li>
+          <li>
+            <h3 className="text-base font-bold">第 2 步：安排諮詢時段</h3>
+            {report.bookingEmbedUrl ? (
+              <>
+                {/* Google 日曆預約頁直接嵌在這裡：預約會寫進顧問的行事曆、寄確認信與 Meet 連結，已有行程的時段自動關閉。 */}
+                <iframe
+                  src={report.bookingEmbedUrl}
+                  title="選擇諮詢時段"
+                  loading="lazy"
+                  className="mt-4 h-[640px] w-full rounded-lg border border-[color:var(--border)] bg-white"
+                />
+                <a href={report.bookingUrl || report.bookingEmbedUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm underline">預約畫面沒有出現？在新視窗開啟預約頁</a>
+              </>
+            ) : report.bookingUrl ? (
+              <a href={report.bookingUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block border border-[color:var(--border-strong)] rounded-full px-6 py-3 font-semibold">選擇諮詢時段</a>
+            ) : (
+              <p className="mt-3 text-sm font-semibold">我們的顧問會在 2 個工作天內與您聯絡，安排諮詢時間。</p>
+            )}
+          </li>
+        </ol>
       </section>
       <button type="button" onClick={print} className="rounded-full border border-[color:var(--border-strong)] px-5 py-2.5 text-sm font-semibold print:hidden">列印／存成 PDF</button>
     </article>

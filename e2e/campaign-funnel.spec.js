@@ -66,6 +66,7 @@ for (const size of SIZES) {
     const report = await answerAiCheck(page, company, email);
     await expect(report.getByRole('link', { name: '選擇諮詢時段' })).toHaveAttribute('href', BOOKING);
     await expect(report.locator('iframe')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await shot(page, `ai-check-report-${size.w}`);
 
     const mailTo = (to) => button.mails.find((m) => m.to === to && m.text.includes(company))?.text ?? '';
@@ -94,7 +95,8 @@ for (const size of SIZES) {
     const b = await open(browser, plain, size);
     const without = await answerAiCheck(b.page, '客戶丙', `plain-${size.w}@example.com`);
     await expect(without).toContainText('2 個工作天內與您聯絡');
-    await expect(without.getByRole('link')).toHaveCount(0);
+    await expect(without.getByRole('link')).toHaveCount(1); // 只有深度版，沒有預約連結
+    await expect(without.getByRole('link', { name: /開始深度版評測/ })).toHaveAttribute('href', '/company-check');
     await expect(without.locator('iframe')).toHaveCount(0);
     await b.context.close();
   });

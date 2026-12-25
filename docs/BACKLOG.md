@@ -10,9 +10,9 @@
 | 舊#2 | 企業 AI 成熟度：先邀 3–5 位中小企業主管試測，再校準等級切點與追問規則 | 題庫校準 | P1 | 待做 | 舊專案 | `COMPANY_AI_MATURITY.md` |
 | 舊#7 | 領導力羅盤、接班準備度：試測與校準（切分點暫定） | 題庫校準 | P1 | 待做 | 舊專案 | `leadership-new/` |
 | 舊#60 | 三個開關開啟順序：備課 → 主管 → 敬業度（敬業度需先套 Nginx 不留紀錄） | 上線 | P1 | 待 CJ哥 | 舊專案 | `STATUS.md`、`ENGAGEMENT_SURVEY.md` |
-| R08 | 講座現場 `/company-check` 走登入限流，同一 Wi-Fi 約 5 人會卡 | 營運風險 | P1 | 待做 | 盤點 | `COMPANY_AI_MATURITY.md` |
+| R08 | 講座現場 `/company-check` 走登入限流，同一 Wi-Fi 約 5 人會卡。M01 之後 `/company-check` 成為預約前要做的一步，影響變大 | 營運風險 | P1 | 待做 | 盤點 | `COMPANY_AI_MATURITY.md` |
 | R01b | git 歷史與 `gh-pages` 舊提交仍有 L9D／70 題原文，要不要改寫歷史 | 合規／IP | P1 | 待 CJ哥 | WO-03 | `RETIRE_L9D.md` |
-| M01 | 三份 AI 成熟度工具並存（官網 25 題、`/ai-check` 18 題、`/company-check` 24／12 題），要不要整併 | 產品決策 | P1 | 待 CJ哥 | 盤點 | |
+| M01 | AI 成熟度收成一條路：`/ai-check` 唯一公開入口 → 預約前做 `/company-check`；官網 25 題下架改導 | 產品決策 | P1 | 執行中。平台內已串好（待部署、文案待 CJ哥 過目）；官網另外處理 | 盤點，決策 2026-12-25 | `CAMPAIGN_AI_MATURITY.md` |
 | W08 | 正式站部署改用 `deploy-vps.yml`（GitHub 核准），不再手動 SSH | 維運 | P1 | 待 CJ哥（流程檔已寫好，尚未設定金鑰與核准人） | 盤點 | `AUTO_DEPLOY.md` |
 | W09 | 建 staging 環境做 UAT（需 CJ哥 在主機設定） | 維運 | P1 | 待 CJ哥 | 盤點 | |
 | 舊#8 | repo 整理：正式程式在功能分支、預設分支是旅遊 App、repo 名叫 TEST | 維運 | P2 | 待做 | 舊專案 | |

@@ -68,6 +68,9 @@ describe('活動頁', () => {
     expect(report).toHaveTextContent('範例商行');
     expect(report).toHaveTextContent('建議先做的三件事');
     expect(screen.getByRole('link', { name: '選擇諮詢時段' })).toHaveAttribute('href', 'https://calendar.app.google/x');
+    // 收成一條路（M01）：先做深度版，再挑時段；兩步都看得到，不鎖預約。
+    const steps = screen.getByRole('list', { name: '預約步驟' }); const deep = screen.getByRole('link', { name: /開始深度版評測/ });
+    expect(steps.children[0]).toContainElement(deep); expect(deep).toHaveAttribute('href', '/company-check'); expect(steps.children[1]).toContainElement(screen.getByRole('link', { name: '選擇諮詢時段' }));
     const body = api.submitAiMaturity.mock.calls[0][0];
     expect(body.consent).toEqual({ privacy: true, marketing: false });
     expect(Object.keys(body.answers)).toHaveLength(18);

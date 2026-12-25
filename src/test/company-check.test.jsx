@@ -38,6 +38,8 @@ describe('/company-check 入口頁', () => {
     mount();
     expect(screen.getByRole('heading', { name: '企業 AI 成熟度評測', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('約 9 分鐘')).toBeInTheDocument();
+    expect(screen.getByText(/預約諮詢前的深度版/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /5 分鐘快篩/ })).toHaveAttribute('href', '/ai-check');
     expect(screen.getByRole('checkbox', { name: /隱私權政策/ })).not.toBeChecked();
     expect(await screen.findByRole('button', { name: '用 Google 繼續' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '寄登入連結給我' })).toBeInTheDocument();

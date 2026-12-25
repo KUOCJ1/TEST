@@ -70,9 +70,10 @@ export default function CompanyCheckPage() {
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:gap-14">
       <section className="lg:w-1/2">
         <img src={`${base}favicon.svg`} alt="" className="mb-4 h-12 w-12" />
-        <p className="text-sm font-semibold text-brass-600">榕光評測｜免費</p>
+        <p className="text-sm font-semibold text-brass-600">榕光評測｜免費・預約諮詢前的深度版</p>
         <h1 className="mt-1 text-balance font-serif text-3xl font-bold tracking-tight text-ink-700 sm:text-4xl">企業 AI 成熟度評測</h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-700">看看貴公司現在的 AI 做到哪一步、下一步先補什麼。給老闆與高階主管，一位代表填整間公司就好。</p>
+        <p className="mt-3 text-base leading-relaxed text-slate-700">看看貴公司現在的 AI 做到哪一步、下一步先補什麼。給老闆與高階主管，一位代表填整間公司就好。預約 30 分鐘免費線上諮詢前，請先完成這份，顧問會先看過再和您談。</p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">還沒做過快篩？可以先做<a href={`${base}ai-check`} className="mx-0.5 inline-block py-1 font-semibold text-ink-700 underline underline-offset-2">5 分鐘快篩</a>，免註冊。</p>
         <ul className="mt-6 space-y-3">
           {GUIDE.map(([t, d]) => (
             <li key={t} className="rounded-xl bg-paper-50 px-4 py-3 ring-1 ring-ink-700/10">
