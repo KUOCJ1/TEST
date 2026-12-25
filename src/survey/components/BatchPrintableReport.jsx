@@ -71,6 +71,7 @@ export default function BatchPrintableReport({ members, benchmark, onClose, grou
             user={{ name: m.name, email: m.email }}
             submittedAt={m.submission.createdAt}
             comments={m.submission.comments}
+            submissionId={m.submission.id}
           />
         </div>
       ))}

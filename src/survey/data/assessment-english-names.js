@@ -12,6 +12,8 @@ export const ENGLISH_NAMES = {
   archetype: 'Personality Archetype Assessment',
   'leadership-compass': 'Leadership Compass Assessment',
   'succession-intent': 'Succession Readiness Assessment',
+  'wpv-leader': 'Workplace Bullying Response Readiness (Leaders)',
+  'ai-individual': 'Personal AI Use Self-Assessment',
   'ai-course-post': 'Post-Workshop Learning Survey',
   'leadership-360-70': 'Leadership Eight-Dimension Behavioral Assessment (70 items)',
 };

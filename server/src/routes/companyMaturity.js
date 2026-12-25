@@ -4,6 +4,7 @@ import { auditLog } from '../lib/helpers.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import { bookingConfig } from '../lib/aiMaturity.js';
 import { checkMeetingNotes, checkNextFocus, MEETINGS_PER_RESPONSE_MAX } from '../lib/meetingNotes.js';
+import { companyComparison } from '../lib/aiIndividual.js';
 import { pruneFunnelStates } from '../lib/funnel.js';
 import { profileDeferred, isProfileComplete } from '../lib/profile.js';
 import {
@@ -140,6 +141,24 @@ export function createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin
     if (!rec) return res.status(404).json({ error: '找不到這份作答' });
     audit(req, 'companyMaturity.viewSheet', { responseId: rec.id });
     res.json({ sheet: prepSheet(rec, userOf(db, rec.userId), getSettings(db)) });
+  });
+
+  // 指派到客戶專案（選填）：公司與員工對照報告用。既有資料沒有 projectId，不轉換。
+  const projects = () => db.data.projects ?? [];
+  router.put('/company-maturity/responses/:id/project', (req, res) => {
+    const rec = submitted().find((r) => r.id === req.params.id); const { projectId } = req.body ?? {};
+    if (!rec) return res.status(404).json({ error: '找不到這份作答' });
+    if (projectId !== null && !projects().some((p) => p.id === projectId)) return res.status(400).json({ error: '找不到這個專案' });
+    if (projectId) rec.projectId = projectId; else delete rec.projectId;
+    db.persist(); audit(req, 'companyMaturity.assignProject', { responseId: rec.id, projectId });
+    res.json({ projectId: rec.projectId ?? null });
+  });
+  // 公司與員工對照：不帶旗標、燈號、追問、預備單（lib/aiIndividual.js 的 companyComparison）。
+  router.get('/company-maturity/projects/:projectId/comparison', (req, res) => {
+    const project = projects().find((p) => p.id === req.params.projectId);
+    if (!project) return res.status(404).json({ error: '找不到這個專案' });
+    audit(req, 'companyMaturity.viewComparison', { projectId: project.id });
+    res.json({ comparison: companyComparison(db, project, getSettings(db), { includeTest: req.query.includeTest === '1' }) });
   });
 
   router.delete('/company-maturity/responses/:id', (req, res) => {

@@ -6,7 +6,7 @@ import { formatDay } from '../utils/format';
 import { PREP_NOTICE, PREP_TOPIC_MAX, prepToText } from '../utils/coachPrep';
 import Collapsible from '../components/Collapsible';
 
-const EXCLUDED = new Set(['succession-intent']);
+const EXCLUDED = new Set(['succession-intent', 'wpv-leader', 'ai-individual']);
 
 /**
  * 教練備課助手（S2）：接在帶人指南下面。按一下才呼叫 AI；草稿可以改，存進會談的教練筆記後學員也看不到。

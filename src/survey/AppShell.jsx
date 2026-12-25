@@ -51,6 +51,8 @@ import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
 import { useFeatures } from './hooks/useFeatures';
+import LeaderSafetyCard from './psysafe/LeaderSafetyCard';
+import { enabledKinds } from './engagement/surveyKinds';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
 const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
@@ -58,12 +60,14 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '敬業度調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '匿名調查'], ['/team-safety', '團隊心理安全感盤點'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
 const TeamMemberPage = lazy(() => import('./team/TeamMemberPage'));
+const LeaderSafetyPage = lazy(() => import('./psysafe/LeaderSafetyPage'));
+const LeaderSafetyList = lazy(() => import('./psysafe/LeaderSafetyPage').then((m) => ({ default: m.LeaderSafetyList })));
 const EngagementPage = lazy(() => import('./engagement/EngagementPage'));
 const EngagementDetail = lazy(() => import('./engagement/EngagementDetail'));
 const CompanyMaturityApp = lazy(() => import('./companyMaturity/CompanyMaturityApp'));
@@ -82,6 +86,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
   const [goals, setGoals] = useState([]);
   const [groupInvites, setGroupInvites] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [raterInvites, setRaterInvites] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -91,15 +96,16 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
     const optional = (p, fallback) => p.catch(() => fallback);
     Promise.all([
       api.assessments(), api.mySubmissions(), api.myGroups(),
-      optional(api.groupMembers(), []), optional(api.myGoals(), []), optional(api.groupInvites(), []),
+      optional(api.groupMembers(), []), optional(api.myGoals(), []), optional(api.groupInvites(), []), optional(Promise.resolve(api.raterInvitesMine?.()), null),
     ])
-      .then(([aList, sList, gList, mList, goalList, inviteList]) => {
+      .then(([aList, sList, gList, mList, goalList, inviteList, raterInviteList]) => {
         setAssessments(aList.filter((a) => !getAssessment(a.id)?.RETIRED)); // 伺服器沒設下架清單時，也不列出沒有題目的題庫
         setMySubmissions(sList);
         setMyGroups(gList);
         setGroupMembers(mList);
         setGoals(goalList);
         setGroupInvites(inviteList);
+        setRaterInvites(raterInviteList?.toRate ?? []);
         setLoadError('');
       })
       .catch((e) => setLoadError(e?.message || '載入失敗'))
@@ -147,7 +153,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
     );
   }
 
-  const nextStep = computeNextStep({ assessments, mySubmissions, myGroups, groupMembers, goals });
+  const nextStep = computeNextStep({ assessments, mySubmissions, myGroups, groupMembers, goals, raterInvites });
   // 班級狀態條優先顯示「下一步」正在講的那個班；沒有的話（例如下一步是 360°
   // 他評或看報告）退回顯示第一個進行中的班別，讓使用者至少知道自己現在的
   // 班級狀態，而不是完全不顯示。
@@ -313,6 +319,7 @@ function RaterSetupRoute({ onConfirm, onCancel }) {
       onCancel={onCancel}
       initialRateeId={preset?.rateeId ?? null}
       initialRaterType={preset?.raterType ?? ''}
+      assessmentId={assessmentId}
       strictAssessmentId={getAssessment(assessmentId)?.STRICT_RATER_PRIVACY ? assessmentId : null}
     />
   );
@@ -354,13 +361,13 @@ function AppShellInner() {
   const handleResultLoad = useCallback((result) => setChatContext({ result }), []);
 
   // shortLabel 供手機底部導覽使用（寬度有限，取最短可辨識的字樣）。
-  const engagementOn = useFeatures().engagement && isCoach;
+  const features = useFeatures(); const surveyKinds = isCoach ? enabledKinds(features) : [];
   const hasTeam = useMyTeam(location.pathname.split('/')[1] ?? '');
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
   // 導覽架構見 navModel.js：選單只列目前工作區的功能。個人設定這類共用頁沿用剛才的工作區。
-  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, engagementOn });
+  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, surveyKinds });
   const [lastWorkspace, setLastWorkspace] = useState('learn');
   const pathWorkspace = workspaceIdOf(location.pathname);
   if (pathWorkspace && pathWorkspace !== lastWorkspace) setLastWorkspace(pathWorkspace);
@@ -512,13 +519,13 @@ function AppShellInner() {
         <Route
           path="/home"
           element={
-            <AssessmentHome
+            <><LeaderSafetyCard /><AssessmentHome
               key={refreshKey}
               refreshKey={refreshKey}
               onStartSurvey={handleStartSurvey}
               onViewAnalysis={handleViewAnalysis}
               onGoTo360={handleGoTo360}
-            />
+            /></>
           }
         />
 
@@ -580,6 +587,8 @@ function AppShellInner() {
         {isCoach && <Route path="/engagement" element={<Suspense fallback={<DashboardFallback />}><EngagementPage /></Suspense>} />}
         {isCoach && <Route path="/engagement/:id" element={<Suspense fallback={<DashboardFallback />}><EngagementDetail /></Suspense>} />}
 
+        <Route path="/team-safety" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyList /></Suspense>} />
+        <Route path="/team-safety/:id" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyPage /></Suspense>} />
         <Route path="/team" element={<Suspense fallback={<DashboardFallback />}><TeamPage /></Suspense>} />
         <Route path="/team/:learnerId" element={<Suspense fallback={<DashboardFallback />}><TeamMemberPage /></Suspense>} />
 

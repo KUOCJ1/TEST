@@ -41,6 +41,10 @@ jobs:
       - name: Retired content check (repo)
         run: node scripts/check-retired-content.mjs --repo
 
+      # 主管自評的情境判讀答案只存資料庫，不能出現在公開的 repo（docs/WPV_SURVEY.md）。
+      - name: Scenario answer key check (repo)
+        run: node scripts/check-scenario-key.mjs --repo
+
       # 正式環境相依（前端打包進去的、後端執行的）不能有 high 以上的已知漏洞。
       # 開發／建置工具（vite、vitest…）的漏洞不在這裡擋，見 docs/SITE_REVIEW_2026-10.md 第 5 節。
       - name: Audit production dependencies

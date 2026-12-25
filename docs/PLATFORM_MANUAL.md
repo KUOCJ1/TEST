@@ -422,7 +422,8 @@ L9D（`leadership-9d`）與八大構面 70 題（`leadership-360-70`）2026-12-0
 ### 學員
 - 首頁「下一步」卡片（`components/NextStepCard.jsx`，判斷邏輯在
   `utils/nextStep.js`，純函式、有獨立測試）：依優先序告訴學員現在該做什麼
-  （課前未作答 → 課後未作答 → 還有 360° 他評待完成 → 有目標到期該複測 → 看報告
+  （課前未作答 → 課後未作答 → 還有 360° 他評待完成（只看所屬班級的主要與附加評量，
+  和導覽徽章共用 `utils/pendingRatings.js`）→ 有目標到期該複測 → 看報告
   → 新帳號開始第一次評測），下方接班級狀態條（`GroupStatusBar.jsx`）與目標
   進度摘要（`GoalProgressChip.jsx`）
 - 首頁「我的評量」：列出可作答的題庫（依 `assessments.enabled` 過濾；**班級指定的題庫排最前面**、有「班級指定」標籤與外框；已加入班級的學員不顯示新手引導，因為「下一步」卡片已經在講該做什麼），每張
@@ -704,6 +705,7 @@ L9D（`leadership-9d`）與八大構面 70 題（`leadership-360-70`）2026-12-0
     `AUTH_RATE_LIMIT` 環境變數可改預設額度，**只給 E2E 用**（幾支測試共用同一個
     後端與來源 IP），正式環境不要設
     （整班同時掃碼註冊不會互相卡到），仍有上限且綁定「持有教練發出的代碼」。
+  - 專用入口 `/company-check` 的登入：每個 IP 每 15 分鐘 60 次（`ENTRY_LOGIN_LIMIT`），寄信與完成登入各一份。
   - AI 聊天：每分鐘 20 次／IP。
   - 公開查詢（`/public/join/:code`）：獨立 rate limit，避免被拿來掃碼枚舉。
 - **`trust proxy` 與真實 IP**：正式站是 Traefik → Nginx → Express 兩層反向

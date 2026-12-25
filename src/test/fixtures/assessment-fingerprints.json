@@ -19,6 +19,14 @@
     "version": "2026-10",
     "hash": "a3ba9b6b"
   },
+  "wpv-leader": {
+    "version": "2026-12-25",
+    "hash": "6b59069c"
+  },
+  "ai-individual": {
+    "version": "2026-12-25",
+    "hash": "e054042c"
+  },
   "ai-course-post": {
     "version": "2026-10-30",
     "hash": "a22da97e"

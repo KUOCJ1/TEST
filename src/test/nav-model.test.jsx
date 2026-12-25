@@ -5,7 +5,7 @@ import { ADMIN_TABS, ADMIN_GROUPS } from '../survey/admin/adminTabs.js';
 import BottomNav from '../survey/components/BottomNav.jsx';
 import WorkspaceSwitch from '../survey/components/WorkspaceSwitch.jsx';
 
-const all = buildWorkspaces({ isCoach: true, isAdmin: true, hide360: false, hasTeam: true, engagementOn: true });
+const all = buildWorkspaces({ isCoach: true, isAdmin: true, hide360: false, hasTeam: true, surveyKinds: ['engagement'] });
 
 describe('導覽架構', () => {
   it('依身分決定工作區；學員只有一個', () => {

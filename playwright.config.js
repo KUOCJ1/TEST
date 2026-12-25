@@ -56,6 +56,8 @@ export default defineConfig({
         COACH_PREP_ENABLED: 'true',
         MANAGER_ROLE_ENABLED: 'true',
         ENGAGEMENT_ENABLED: 'true',
+        WPV_ENABLED: 'true',
+        PSYSAFE_ENABLED: 'true',
         PORT: '3001',
         NODE_ENV: 'production',
       },

@@ -139,7 +139,7 @@ export default function StageMatrix({ group, memberRows = [], selectedStageId = 
       <div role="group" aria-label="篩選" className="mt-3 flex flex-wrap gap-1.5">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} data-testid={`filter-${f.id}`}
-            className={`min-h-[36px] rounded-full px-3 text-sm font-semibold ${filter === f.id ? 'bg-ink-700 text-white' : 'bg-slate-100 text-ink-800'}`}>
+            className={`min-h-[44px] rounded-full sm:min-h-[36px] px-3 text-sm font-semibold ${filter === f.id ? 'bg-ink-700 text-white' : 'bg-slate-100 text-ink-800'}`}>
             {f.label}{f.id === 'stage-open' && focus ? `（${focus.name}）` : ''}
           </button>
         ))}

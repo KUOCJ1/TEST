@@ -3,6 +3,8 @@ import * as disc from './disc.js';
 import * as archetype from './archetype.js';
 import * as leadershipCompass from './leadership-compass.js';
 import * as successionIntent from './succession-intent.js';
+import * as wpvLeader from './wpv-leader.js';
+import * as aiIndividual from './ai-individual.js';
 import * as aiCoursePost from './ai-course-post.js';
 import { RETIRED_ASSESSMENTS } from './retired.js';
 
@@ -13,6 +15,8 @@ export const REGISTRY = {
   [archetype.ID]: archetype,
   [leadershipCompass.ID]: leadershipCompass,
   [successionIntent.ID]: successionIntent,
+  [wpvLeader.ID]: wpvLeader,
+  [aiIndividual.ID]: aiIndividual,
   [aiCoursePost.ID]: aiCoursePost,
 };
 

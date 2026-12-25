@@ -1,3 +1,4 @@
+/* global process */
 import { test, expect, request as pwRequest } from '@playwright/test';
 import { buildResult } from '../src/survey/utils/scoring.js';
 import { getAssessment } from '../src/survey/data/assessments/index.js';
@@ -33,6 +34,13 @@ test('他評作答最後一段有開放題；3 位同儕的回饋標「同儕」
   await page.getByRole('button', { name: /受評者/ }).click({ timeout: 20000 });
   await page.getByRole('button', { name: /同儕評/ }).click();
   await page.getByRole('button', { name: '開始評測' }).click();
+  // M02：開始評分前就寫明誰看得到；三種寬度都不溢出
+  await expect(page.getByRole('note').filter({ hasText: '本班教練與平台管理員看得到你的姓名與你給的分數' })).toBeVisible();
+  for (const [w, h] of [[375, 812], [768, 1024], [1280, 900]]) {
+    await page.setViewportSize({ width: w, height: h });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${w}px 橫向溢出`).toBeLessThanOrEqual(1);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/m02-${w}.png` });
+  }
   for (let i = 0; i < l9d.DIMENSIONS.length - 1; i += 1) await page.getByRole('button', { name: /^下一段/ }).click();
   await expect(page.getByText('具體回饋（選填）')).toBeVisible();
   await expect(page.getByLabel(/「受評者」做得好、希望繼續的一件事/)).toBeVisible();
