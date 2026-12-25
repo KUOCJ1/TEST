@@ -10,7 +10,7 @@ const OUT = path.join(OUT_DIR, "index.html");
 
 const TITLE = "免費 AI 成熟度量表｜榕耀管顧";
 const DESC =
-  "18 個問題、約 5 分鐘，從策略、應用、資料、人才、工具到風險治理六個面向，看清公司導入 AI 走到哪一步。完成後立即看到落點與建議，可預約 30 分鐘免費線上診斷聊。";
+  "18 個問題、約 5 分鐘，從策略、應用、資料、人才、工具到風險治理六個面向，看清公司導入 AI 走到哪一步。完成後立即看到落點與建議，可預約 30 分鐘免費線上診斷。";
 const IMAGE = "https://assess.rong-rise.com/og-ai-check.png";
 const URL = "https://assess.rong-rise.com/ai-check";
 
