@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { auditLog } from '../lib/helpers.js';
 import { isArchived } from '../lib/groupArchive.js';
 import { learnerIdsOf } from '../lib/learners.js';
-import { featureOn } from '../lib/features.js';
+import { surveyOn, surveyTypeOf } from '../lib/surveyTypes.js';
 import { generalExtras, isExtraSubmission } from '../lib/extraAssessments.js';
 import { statusOf } from '../lib/engagement.js';
 
@@ -19,7 +19,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
   const isAdmin = (req) => req.user.role === 'admin';
   const projects = () => db.data.projects ?? [];
   const groups = () => (db.data.groups ?? []).filter((g) => !isArchived(g));
-  const surveys = () => (featureOn('engagement') ? db.data.engagementSurveys ?? [] : []);
+  const surveys = () => (db.data.engagementSurveys ?? []).filter(surveyOn);
   const owns = (req, item) => isAdmin(req) || item.coachId === req.user.id;
   const userName = (id) => db.data.users.find((u) => u.id === id)?.name ?? null;
   const staff = () => db.data.users.filter((u) => !u.disabled && (u.role === 'coach' || u.role === 'admin'));
@@ -38,7 +38,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
     }));
     return { id: g.id, name: g.name, assessmentId, coachName: userName(g.coachId), learners: learners.size, completed: done.size, extras };
   };
-  const surveyRow = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, endDate: s.endDate, status: statusOf(s) });
+  const surveyRow = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, endDate: s.endDate, status: statusOf(s), surveyType: surveyTypeOf(s) });
   const view = (req, p) => ({
     id: p.id, name: p.name, clientName: p.clientName ?? '',
     coaches: p.coachIds.map((id) => ({ id, name: userName(id) })),

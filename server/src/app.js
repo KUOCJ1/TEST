@@ -29,6 +29,7 @@ import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
 import { createEngagementRouter } from './routes/engagement.js';
+import { createWpvLeaderRouter, createWpvLeaderAdminRouter } from './routes/wpvLeader.js';
 import { createProjectsRouter } from './routes/projects.js';
 import { createPublicRouter } from './routes/public.js';
 import { createCampaignPublicRouter, createCampaignAdminRouter } from './routes/campaign.js';
@@ -149,6 +150,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api', createChatRouter({ requireAuth, db, takeQuota }));
   app.use('/api', createCoachPrepRouter({ db, requireAuth, requireCoach, takeQuota }));
   app.use('/api', createPlansRouter({ db, requireAuth })); // 要在 createTeamRouter 前面（/team/my-plans）
+  app.use('/api/wpv-leader', createWpvLeaderRouter({ db, requireAuth }));
   app.use('/api', createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }));
   app.get('/api/features', requireAuth, (_req, res) => res.json({ features: publicFeatures() }));
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
@@ -160,6 +162,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   // AI 營運員：金鑰管理與核准（管理員 cookie）、營運員本身的端點（只認 Bearer 金鑰）。見 docs/AI_OPERATOR_API.md。
   app.use('/api/admin/ai-operator', createOperatorAdminRouter({ db, requireAuth, requireAdmin, jwtSecret, ctx: operatorCtx }));
   app.use('/api/operator', createOperatorRouter({ db, ctx: operatorCtx }));
+  app.use('/api/admin', createWpvLeaderAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createCampaignAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createCompanyMaturityAdminRouter({ db, requireAuth, requireAdmin }));
   app.use('/api/admin', createFunnelAdminRouter({ db, requireAuth, requireAdmin }));

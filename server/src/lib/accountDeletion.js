@@ -8,6 +8,7 @@
 // 匿名門檻而整份他評消失）。所以它留在原處，到期時「去識別化」——拿掉與帳號的連結、姓名與逐題作答，
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
 import { isInviteeOf } from './engagement.js';
+import { exportScenarioAnswers } from './wpvLeader.js';
 import { randomUUID } from 'node:crypto';
 import { pruneFunnelStates } from './funnel.js';
 import { endManagerRelations } from './managers.js';
@@ -43,6 +44,7 @@ export function requestDeletion(db, user, now = Date.now()) {
     // 本人的自評（含課後問卷）、別人對本人的評分：都是「本人的報告」
     submissions: take('submissions', (s) => (s.userId === id && isSelf(s)) || (rateeOf(s) === id && !isSelf(s))),
     goals: take('goals', (g) => g.userId === id),
+    wpvScenarioAnswers: take('wpvScenarioAnswers', (r) => r.userId === id),
     readingList: take('readingList', (r) => r.userId === id),
     courseFollowUps: take('courseFollowUps', (r) => r.userId === id),
     sessionReflections: take('sessionReflections', (r) => r.userId === id),
@@ -78,7 +80,7 @@ export function requestDeletion(db, user, now = Date.now()) {
 /** 取消：原封搬回、回到原本的班級（班級已被刪除的略過）。 */
 export function cancelDeletion(db, user) {
   const h = user.deletionHold ?? {};
-  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'managerOthersSnapshots', 'developmentPlans', 'engagementInvitees']) {
+  for (const key of ['submissions', 'goals', 'readingList', 'courseFollowUps', 'sessionReflections', 'styleCompareLinks', 'styleComparePairs', 'raterComments', 'pulseChecks', 'pulseResponses', 'companyMaturityResponses', 'companyMeetingNotes', 'managerAssignments', 'managerOthersSnapshots', 'developmentPlans', 'engagementInvitees', 'wpvScenarioAnswers']) {
     if (h[key]?.length) (db.data[key] ??= []).push(...h[key]);
   }
   for (const g of db.data.groups ?? []) {
@@ -153,6 +155,7 @@ export function purgeUser(db, user) {
   settleSnapshots(db);
   // 發展計畫：本人的刪除；本人（主管）在別人計畫裡寫的追蹤紀錄屬於那位員工的計畫，保留內容、拿掉姓名與帳號。
   db.data.developmentPlans = (db.data.developmentPlans ?? []).filter((p) => p.learnerId !== id);
+  db.data.wpvScenarioAnswers = (db.data.wpvScenarioAnswers ?? []).filter((r) => r.userId !== id);
   for (const p of db.data.developmentPlans) for (const n of p.notes ?? []) if (n.authorId === id) { n.authorId = null; n.authorName = '（已刪除的帳號）'; }
   db.data.managerInvites = (db.data.managerInvites ?? []).filter((v) => v.joinedUserId !== id && v.email !== user.email);
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
@@ -202,6 +205,7 @@ export function exportUserData(db, user) {
     },
     // 主管關係：誰是我的主管、分享了哪些評測摘要；本人是主管時只列筆數與時間，不含部屬姓名。
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
+    leaderScenarioAnswers: exportScenarioAnswers(db, all('wpvScenarioAnswers').filter((r) => r.userId === id)),
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),

@@ -71,6 +71,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
   const [invalidIds, setInvalidIds] = useState([]);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionId, setSubmissionId] = useState(null);
   const [submitError, setSubmitError] = useState('');
   // 剛送出成功時放一次光斑。
   const [celebrate, setCelebrate] = useState(false);
@@ -154,12 +155,13 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
     setSubmitting(true);
     const r = scoring.buildResult(answers, config);
     try {
-      await api.createSubmission({
+      const saved = await api.createSubmission({
         answers, result: r, assessmentId, phase, rateeId: rateeId || user.id, raterType: raterType || 'self',
         ...(showOpenComments ? { openComments } : {}),
       });
       // 送出成功後清掉草稿：否則下次（複測、課後）會預填上一次的答案，學員可能不看就送出。
       removeKey(storageKey);
+      setSubmissionId(saved?.submission?.id ?? null);
       setResult(r);
       setCelebrate(true);
       onSubmitted?.(r);
@@ -240,6 +242,7 @@ export default function SurveyApp({ user = { id: 'guest', name: '訪客' }, asse
               <LearningScope assessmentId={assessmentId}><ResultPanel
                 ref={resultRef}
                 result={result}
+                submissionId={submissionId}
                 onRetake={handleRetake}
                 onCopy={handleCopy}
                 copied={copied}

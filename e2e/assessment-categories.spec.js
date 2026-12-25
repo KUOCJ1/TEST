@@ -20,7 +20,7 @@ for (const size of SIZES) {
 
     const ap = await openAs(browser, { ctx: await adminCtx() }, size); await ap.goto('/admin?tab=analytics'); await acceptConsentIfAsked(ap); await ap.goto('/admin?tab=analytics');
     if (size.w < 640) await ap.locator('summary', { hasText: '題庫啟用狀態' }).click();
-    const org = ap.getByRole('group', { name: '組織與團隊' }); await expect(org).toContainText('敬業度調查'); await expect(ap.getByRole('group', { name: '管理職能' }).first()).toContainText('領導力羅盤');
+    const org = ap.getByRole('group', { name: '組織與團隊' }).first(); await expect(org).toContainText('敬業度調查'); await expect(ap.getByRole('group', { name: '管理職能' }).first()).toContainText('領導力羅盤');
     await noOverflow(ap, '管理後台'); await shot(ap, `cat-admin-${size.w}`);
   });
 }

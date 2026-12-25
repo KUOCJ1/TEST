@@ -42,6 +42,8 @@ export default function AdminWorkbench({ onGoto }) {
   if (!w) return <p className="text-sm text-slate-500">載入中…</p>;
 
   const { funnel, closableGroups, retestRisk = { count: 0, groups: [], minGapDays: 14 }, mail, backup, admins, ai, assessments, aiOperator = null } = w;
+  // 只有敬業度待核准（或舊版伺服器沒給種類）時維持原本的名稱。
+  const surveyLabel = (w.engagementPendingTypes ?? []).some((t) => t !== 'engagement') ? '匿名調查' : '敬業度調查';
   const noTwoFactor = admins.filter((a) => !a.twoFactor);
 
   // 備份：失敗／過期是錯誤；沒設定異地副本、還沒有紀錄是提醒。
@@ -141,9 +143,9 @@ export default function AdminWorkbench({ onGoto }) {
         )}
 
         {w.engagementPending > 0 && (
-          <Card title="敬業度調查" tone="warn" badge={`待核准 ${w.engagementPending} 場`}>
+          <Card title={surveyLabel} tone="warn" badge={`待核准 ${w.engagementPending} 場`}>
             <p>教練送出的受邀名單等您核准，核准後才會寄出邀請。</p>
-            <a href="/engagement" className="tap mt-1 inline-flex items-center font-semibold underline underline-offset-2">前往敬業度調查</a>
+            <a href="/engagement" className="tap mt-1 inline-flex items-center font-semibold underline underline-offset-2">前往{surveyLabel}</a>
           </Card>
         )}
 

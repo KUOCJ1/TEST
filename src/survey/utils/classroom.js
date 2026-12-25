@@ -6,6 +6,7 @@
 import { startersFor } from '../data/goal-starters.js';
 import { dimLabel } from './dimensionLabel.js';
 import { MIN_GROUP } from './privacyThreshold.js';
+import { TOTAL_PRIVATE, clientMinOf } from './clientThreshold.js';
 
 export const MIN_CLASSROOM = MIN_GROUP;
 
@@ -17,8 +18,9 @@ export const MIN_CLASSROOM = MIN_GROUP;
  */
 export function buildClassroomSummary(stats, assessmentId, { profileMode = false } = {}) {
   const respondents = stats?.respondents ?? 0;
-  if (respondents < MIN_CLASSROOM) {
-    return { available: false, respondents, reason: `至少要有 ${MIN_CLASSROOM} 位同學完成，才會顯示班級畫面（人數太少時，平均容易被認出是誰）。` };
+  const min = clientMinOf(assessmentId); // 課堂投影公司的人也看得到，用客戶端的門檻
+  if (respondents < min) {
+    return { available: false, respondents, reason: `至少要有 ${min} 位同學完成，才會顯示班級畫面（人數太少時，平均容易被認出是誰）。` };
   }
   const dims = (stats.dimensionAverages ?? []).map((d) => ({ ...d, label: dimLabel(d) }));
   const sorted = [...dims].sort((a, b) => b.percent - a.percent);
@@ -33,10 +35,11 @@ export function buildClassroomSummary(stats, assessmentId, { profileMode = false
     question: `在「${d.label}」上，我們這班目前最大的卡關是什麼？`,
     activity: (startersFor(assessmentId, d.id)[0] ?? '').replace(/[。.]$/, ''),
   }));
-  const levelDistribution = (stats.levelDistribution ?? []).map((l) => ({ ...l, share: Math.round((l.count / respondents) * 100) }));
+  const totalPrivate = TOTAL_PRIVATE.includes(assessmentId);
+  const levelDistribution = (totalPrivate ? [] : stats.levelDistribution ?? []).map((l) => ({ ...l, share: Math.round((l.count / respondents) * 100) }));
   return {
     available: true, respondents, profileMode,
-    avgTotal: stats.avgTotal, avgPercent: stats.avgPercent,
+    avgTotal: totalPrivate ? null : stats.avgTotal, avgPercent: totalPrivate ? null : stats.avgPercent,
     dimensions: dims, strongest, weakest, prompts, levelDistribution,
   };
 }

@@ -34,7 +34,7 @@ export default function ClassroomMode({ group, groupStats, onClose }) {
           <div className="min-w-0">
             <p className="text-sm font-semibold tracking-wide text-brass-200">課堂模式・只顯示班級彙總</p>
             <h2 className="mt-1 text-3xl font-bold sm:text-5xl">{group.name}</h2>
-            {summary.available && <p className="mt-2 text-lg text-paper-200 sm:text-2xl">{summary.respondents} 位同學完成&emsp;平均 {summary.avgPercent}%</p>}
+            {summary.available && <p className="mt-2 text-lg text-paper-200 sm:text-2xl">{summary.respondents} 位同學完成{summary.avgPercent !== null && <>&emsp;平均 {summary.avgPercent}%</>}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {summary.available && (
@@ -76,7 +76,7 @@ export default function ClassroomMode({ group, groupStats, onClose }) {
                 </section>
               )}
 
-              <section aria-label="落點分布" className="rounded-2xl bg-white/10 px-5 py-4">
+              {summary.levelDistribution.length > 0 && <section aria-label="落點分布" className="rounded-2xl bg-white/10 px-5 py-4">
                 <h3 className="mb-3 text-lg font-bold text-brass-200">大家的落點</h3>
                 <ul className="space-y-2.5 text-lg sm:text-xl">
                   {summary.levelDistribution.map((l) => (
@@ -86,7 +86,7 @@ export default function ClassroomMode({ group, groupStats, onClose }) {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </section>}
 
               {summary.prompts.length > 0 && (
                 <section aria-label="討論題" className="rounded-2xl bg-brass-200 px-5 py-4 text-ink-900">
