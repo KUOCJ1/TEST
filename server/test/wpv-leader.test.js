@@ -141,6 +141,7 @@ describe('客戶端只給 5 人以上的班級彙總（lib/clientThreshold.js）
     assert.deepEqual((await co.get(`${U}/groups/g1/scenarios`)).body, { enabled: true, hidden: true, min: 5 });
     await put(4); const { body } = await co.get(`${U}/groups/g1/scenarios`).expect(200);
     assert.deepEqual(Object.keys(body).sort(), ['averageCorrect', 'enabled', 'n', 'total']); assert.equal(body.n, 5);
+    const count = async () => (await co.get(`${U}/groups/g1/scenarios`)).body; subs[0].groupId = null; assert.equal((await count()).n, 5, '加入班級前做的要算'); subs[0].groupId = 'other'; assert.equal((await count()).hidden, true, '別班的不算'); subs[0].groupId = 'g1';
     await (await login(coach2)).get(`${U}/groups/g1/scenarios`).expect(404); await (await login(users[0])).get(`${U}/groups/g1/scenarios`).expect(404);
   });
   test('主管角色拿不到這份評量；彙總端點 4 人不給平均', async () => {

@@ -77,7 +77,9 @@ export function groupScenarioSummary(db, g) {
   if (!scenariosOn(db)) return { enabled: false };
   const { key } = scenarioConfig(db); const latest = new Map();
   for (const s of db.data.submissions ?? []) {
-    if (s.assessmentId !== LEADER_ID || (s.groupId !== g.id && s.surveyGroupId !== g.id) || !(g.memberIds ?? []).includes(s.userId) || !answersOf(db, s.id)) continue;
+    // 以本班名義送出（主要評量或附加問卷），或沒有班級歸屬、但和本班主要評量相同的（同 coachScope）
+    const own = s.surveyGroupId ? s.surveyGroupId === g.id : s.groupId ? s.groupId === g.id : g.assessmentId === LEADER_ID;
+    if (s.assessmentId !== LEADER_ID || !own || !(g.memberIds ?? []).includes(s.userId) || !answersOf(db, s.id)) continue;
     if (!latest.has(s.userId) || latest.get(s.userId).createdAt < s.createdAt) latest.set(s.userId, s);
   }
   const n = latest.size;
