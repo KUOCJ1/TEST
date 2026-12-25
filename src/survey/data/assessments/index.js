@@ -20,3 +20,9 @@ export const REGISTRY = {
 export function getAssessment(id) {
   return REGISTRY[id] ?? RETIRED_ASSESSMENTS[id] ?? null;
 }
+
+/** 介面上不列出、不顯示名稱的題庫（retired.js 的 HIDDEN）。 */
+export const isHiddenAssessment = (id) => Boolean(getAssessment(id)?.HIDDEN);
+
+/** 畫面上顯示的題庫名稱：隱藏的題庫只寫「已下架題庫」；沒有設定檔的退回 fallback 或 id。 */
+export const displayNameOf = (id, fallback = null) => (isHiddenAssessment(id) ? '已下架題庫' : getAssessment(id)?.NAME ?? fallback ?? id);

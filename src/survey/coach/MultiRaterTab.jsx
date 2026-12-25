@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Search } from 'lucide-react';
-import { getAssessment } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment } from '../data/assessments/index.js';
 import { useAssessmentFilter } from '../hooks/useAssessmentFilter';
 import MultiRaterDashboard from '../analysis/MultiRaterDashboard';
 import InfoTip from '../components/InfoTip';
@@ -58,7 +58,7 @@ export default function MultiRaterTab({ users, submissions }) {
               className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
                 assessmentId === id ? 'bg-ink-700 text-white' : 'border border-[color:var(--border-strong)] bg-white text-slate-600 hover:bg-slate-50'
               }`}>
-              {getAssessment(id)?.NAME ?? id}
+              {displayNameOf(id)}
             </button>
           ))}
         </div>

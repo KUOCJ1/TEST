@@ -27,7 +27,7 @@ describe('下架題庫只剩名稱時', () => {
   it('設定只有辨識欄位，沒有題目、構面、等級、評語', () => {
     for (const id of IDS) {
       expect(REGISTRY[id]).toBeUndefined();
-      expect(Object.keys(getAssessment(id)).sort()).toEqual(['ABBR', 'CATEGORY', 'ID', 'LIBRARY_HIDDEN', 'NAME', 'NAME_EN', 'RETIRED']);
+      expect(Object.keys(getAssessment(id)).sort()).toEqual(['ABBR', 'CATEGORY', 'HIDDEN', 'ID', 'LIBRARY_HIDDEN', 'NAME', 'NAME_EN', 'RETIRED']);
     }
     expect(getAssessment('nope')).toBeNull();
   });

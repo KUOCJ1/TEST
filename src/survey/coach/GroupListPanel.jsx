@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { learnerCountOf } from '../utils/learnerCount.js';
 import { Archive, Plus, Star, Scale, ChevronDown, MoreHorizontal, Check } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment, REGISTRY } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment, REGISTRY } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { closeGroupFlow } from './closeGroupFlow';
@@ -165,7 +165,7 @@ export default function GroupListPanel({
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-slate-800">{g.name}</span>
                             <span className="block truncate text-xs text-slate-400">
-                              {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {learnerCountOf(g)} 人
+                              {displayNameOf(g.assessmentId)} · {learnerCountOf(g)} 人
                             </span>
                           </span>
                           {selectedGroupId === g.id && <Check className="h-4 w-4 shrink-0 text-brass-600" aria-hidden="true" />}
@@ -253,7 +253,7 @@ export default function GroupListPanel({
           <select aria-label="評量題庫" value={selectedId} disabled={!!template}
             onChange={(e) => { setNewAssessmentId(e.target.value); setNewFocusDims([]); }}
             className="input disabled:cursor-not-allowed disabled:opacity-70">
-            <AssessmentOptions items={(template ? [template.assessmentId] : assessmentIds).map((id) => ({ id, name: getAssessment(id)?.NAME ?? id }))} />
+            <AssessmentOptions items={(template ? [template.assessmentId] : assessmentIds).map((id) => ({ id, name: displayNameOf(id) }))} />
           </select>
           {template && <p className="text-xs text-brass-600">使用專案範本「{template.name}」：評量已鎖定{template.exclusive ? '，學員只會看到本班評量' : ''}{template.extraAssessmentIds.length ? '，並附加課後問卷' : ''}。</p>}
           <div>
@@ -311,7 +311,7 @@ export default function GroupListPanel({
                 <p className="font-semibold text-slate-800">{g.name}</p>
                 {g.companyName && <p className="text-xs text-slate-400">{g.companyName}</p>}
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {learnerCountOf(g)} 人
+                  {displayNameOf(g.assessmentId)} · {learnerCountOf(g)} 人
                 </p>
                 <div className="mt-1.5">
                   <PhaseBadge phase={g.phase} />

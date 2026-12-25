@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment, isHiddenAssessment } from '../data/assessments/index.js';
 
 // 後端只回傳 id，這裡換成題庫／構面的中文名稱（Sprint 8：以前直接顯示
 // ai-competency、workflow 這種內部代碼）。對不到的舊 id 退回原樣，不會空白。
-const assessmentLabel = (id) => getAssessment(id)?.NAME ?? id;
+const assessmentLabel = (id) => displayNameOf(id);
 const dimensionLabel = (assessmentId, dimensionId) =>
   getAssessment(assessmentId)?.DIMENSIONS?.find((d) => d.id === dimensionId)?.name ?? dimensionId;
 
@@ -24,7 +24,7 @@ export default function LearningResourceStatsPanel() {
   useEffect(() => {
     let active = true;
     api.adminLearningResourceStats()
-      .then((list) => active && setStats(list))
+      .then((list) => active && setStats(list.filter((r) => !isHiddenAssessment(r.assessmentId))))
       .catch((e) => active && setError(e.message || '載入失敗'));
     return () => { active = false; };
   }, []);

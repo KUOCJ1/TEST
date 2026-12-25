@@ -2,7 +2,7 @@ import AssessmentOptions from '../components/AssessmentOptions';
 import { useEffect, useState } from 'react';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment, REGISTRY } from '../data/assessments/index.js';
+import { displayNameOf, REGISTRY } from '../data/assessments/index.js';
 import { useConfirm } from '../components/useConfirm';
 
 // 專案範本：客戶專案開班用的固定組合（評量、附加課後問卷、是否專屬班級）。
@@ -128,7 +128,7 @@ export default function ProjectTemplatesTab() {
             <div className="min-w-0">
               <p className="font-semibold text-slate-800">{t.name}{t.clientName && <span className="ml-2 text-xs font-normal text-slate-400">{t.clientName}</span>}</p>
               <p className="text-xs text-slate-500">
-                {getAssessment(t.assessmentId)?.NAME ?? t.assessmentId}
+                {displayNameOf(t.assessmentId)}
                 {t.extraAssessmentIds.length > 0 && '・附加課後問卷'}
                 {t.exclusive && '・專屬班級'}
                 {(t.stages ?? []).length > 0 && `・${t.stages.length} 個預設階段`}

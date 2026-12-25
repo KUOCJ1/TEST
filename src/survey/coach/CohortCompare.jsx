@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Scale, X } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment } from '../data/assessments/index.js';
 import { aggregateStats } from '../utils/analytics';
 import RadarChart from '../components/RadarChart';
 import LevelDistribution from '../components/charts/LevelDistribution';
@@ -73,7 +73,7 @@ export default function CohortCompare({ groups, onClose }) {
               className="input"
             >
               {[...new Set(groups.map((g) => g.assessmentId))].map((id) => (
-                <option key={id} value={id}>{getAssessment(id)?.NAME ?? id}</option>
+                <option key={id} value={id}>{displayNameOf(id)}</option>
               ))}
             </select>
           </div>

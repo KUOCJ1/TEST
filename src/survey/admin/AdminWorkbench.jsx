@@ -147,8 +147,8 @@ export default function AdminWorkbench({ onGoto }) {
           </Card>
         )}
 
-        <Card title="題庫啟用狀態" tone="info" badge={`${assessments.enabled}／${assessments.total} 啟用中`} actionLabel="前往調整" onAction={() => onGoto('analytics')}>
-          <p>{assessments.enabled} 份啟用中{assessments.retired > 0 ? `、${assessments.retired} 份已下架（資料保留，不能再啟用）` : ''}。</p>
+        <Card title="題庫啟用狀態" tone="info" badge={`${assessments.enabled}／${assessments.total - assessments.retired} 啟用中`} actionLabel="前往調整" onAction={() => onGoto('analytics')}>
+          <p>{assessments.enabled} 份啟用中。</p>
           <p className="mt-1 text-xs text-slate-500">啟用或停用在「各評量統計」分頁最上方，會影響全站學員。</p>
         </Card>
       </div>

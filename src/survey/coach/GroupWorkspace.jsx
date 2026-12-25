@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, Copy, Presentation, Archive } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment } from '../data/assessments/index.js';
 import PhaseBadge from '../components/PhaseBadge';
 import { formatDay } from '../utils/format';
 import { pickDefaultGroup } from '../utils/groups';
@@ -45,7 +45,7 @@ const DIAGNOSIS_SECTION = { id: 'diagnosis', label: '組織診斷' };
 
 // 選中班別的標題列（Sprint 11）：以前右側直接是「總覽／成員與設定」分頁，看不出現在看的是哪個班。
 function GroupHeader({ group, memberCount, onClose }) {
-  const assessmentName = getAssessment(group.assessmentId)?.NAME ?? group.assessmentId;
+  const assessmentName = displayNameOf(group.assessmentId);
   const range = group.startDate
     ? `${formatDay(group.startDate)} – ${group.endDate ? formatDay(group.endDate) : '未設定截止日'}`
     : '尚未設定施測日期';

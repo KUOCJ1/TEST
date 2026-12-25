@@ -34,8 +34,9 @@ describe('AdminWorkbench', () => {
     expect(card('今天要聯繫')).toHaveTextContent('2家到期');
     expect(card('今天要聯繫')).toHaveTextContent('甲科技');
     expect(card('可以結案的班')).toHaveTextContent('舊班（X 公司）・截止後 45 天');
-    expect(card('題庫啟用狀態')).toHaveTextContent('4／6 啟用中');
-    expect(card('題庫啟用狀態')).toHaveTextContent('2 份已下架');
+    expect(card('題庫啟用狀態')).toHaveTextContent('4／4 啟用中');
+    expect(card('題庫啟用狀態')).toHaveTextContent('4／4 啟用中'); // 已下架的不計入、也不提（WO-04b）
+    expect(card('題庫啟用狀態')).not.toHaveTextContent('已下架');
   });
 
   it('敬業度名單待核准：有才出現', async () => {

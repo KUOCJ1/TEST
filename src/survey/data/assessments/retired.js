@@ -3,7 +3,8 @@
 // scripts/check-retired-content.mjs 會在建置後與 CI 檢查）。
 // 用途：管理後台的題庫狀態、封存班級清單、統計頁的名稱，以及既有報告的檔名。
 // 停用與封存由伺服器的 RETIRED_ASSESSMENT_IDS 決定（server/src/lib/retired.js），這裡不做判斷。
-const retired = (o) => Object.freeze({ CATEGORY: 'management', ...o, RETIRED: true, LIBRARY_HIDDEN: true });
+// HIDDEN（WO-04b，2026-12-25）：任何介面都不列出、不顯示名稱（只寫「已下架題庫」）；資料與作答不動。拿掉 HIDDEN 就還原成「已下架・唯讀」。
+const retired = (o) => Object.freeze({ CATEGORY: 'management', ...o, RETIRED: true, LIBRARY_HIDDEN: true, HIDDEN: true });
 
 export const RETIRED_ASSESSMENTS = {
   'leadership-9d': retired({

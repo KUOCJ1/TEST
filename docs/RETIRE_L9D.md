@@ -70,3 +70,7 @@
 
 - 機制：`.env` 的 `RETIRED_ASSESSMENT_IDS`（`server/src/lib/retired.js`）在 `createApp` 時把題庫標 `retired` 並強制停用，管理者不能重新啟用、學員的「我的作答」與自己的報告不列出，資料保留。
 - **不要把題目、評語或規格書加回 repo**，也不要把 L9D 重新放回公開頁面、公開說明頁或使用手冊。新增題庫下架同理，一律用 `RETIRED_ASSESSMENT_IDS`，並把題庫檔換成 `retired.js` 的一筆、把原文的指紋加進檢查檔。
+
+## 介面隱藏（2026-12-25）
+
+兩份題庫在 `data/assessments/retired.js` 標了 `HIDDEN`，管理後台也不再列出（以前是「已下架・唯讀」，可看統計、可匯出）。需要查看或匯出時，拿掉 `HIDDEN` 重新建置。封存班級照列，題庫名稱只寫「已下架題庫」。

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { displayNameOf } from '../data/assessments/index.js';
 import { formatDate } from '../utils/format';
 import { useConfirm } from '../components/useConfirm';
 
@@ -37,7 +38,7 @@ export default function ArchivedGroupsSection() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold text-slate-800">{g.name}{g.companyName ? <span className="ml-2 font-normal text-slate-500">{g.companyName}</span> : null}</p>
-                <p className="text-slate-600">{g.assessmentName}・{g.memberCount} 人・封存於 {formatDate(g.archivedAt)}・原因：{REASON[g.archivedReason] ?? g.archivedReason ?? '—'}・預計刪除日 {g.purgeOn ? formatDate(g.purgeOn) : '—'}</p>
+                <p className="text-slate-600">{displayNameOf(g.assessmentId, g.assessmentName)}・{g.memberCount} 人・封存於 {formatDate(g.archivedAt)}・原因：{REASON[g.archivedReason] ?? g.archivedReason ?? '—'}・預計刪除日 {g.purgeOn ? formatDate(g.purgeOn) : '—'}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)} className="btn-secondary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold">

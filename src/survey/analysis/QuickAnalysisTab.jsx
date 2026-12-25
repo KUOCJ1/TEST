@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, X, Eye } from 'lucide-react';
 import { api } from '../api/client';
-import { getAssessment } from '../data/assessments/index.js';
+import { displayNameOf, getAssessment } from '../data/assessments/index.js';
 import { aggregateStats, latestPerUser, computePercentile } from '../utils/analytics';
 import RadarChart from '../components/RadarChart';
 import GroupNarrativeReport from '../components/GroupNarrativeReport';
@@ -127,7 +127,7 @@ export default function QuickAnalysisTab({ users }) {
               <p className="font-semibold text-slate-800">{g.name}</p>
               {g.companyName && <p className="text-xs text-slate-400">{g.companyName}</p>}
               <p className="mt-0.5 text-xs text-slate-400">
-                {getAssessment(g.assessmentId)?.NAME ?? g.assessmentId} · {g.memberIds.length} 人
+                {displayNameOf(g.assessmentId)} · {g.memberIds.length} 人
               </p>
               <div className="mt-1.5">
                 <PhaseBadge phase={g.phase} />

@@ -1,4 +1,5 @@
 import AssessmentTogglePanel from './AssessmentTogglePanel';
+import { isHiddenAssessment } from '../data/assessments/index.js';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
@@ -38,7 +39,9 @@ export default function AdminDashboard() {
   const setTab = (id) => setSearchParams({ tab: id });
   const mobile = useIsMobile();
   const [overview, setOverview] = useState(null);
-  const [adminAssessments, setAdminAssessments] = useState([]);
+  const [allAssessments, setAdminAssessments] = useState([]);
+  // 隱藏的題庫（retired.js 的 HIDDEN）不進任何清單、選單與計數；資料仍在伺服器。
+  const adminAssessments = useMemo(() => allAssessments.filter((a) => !isHiddenAssessment(a.id)), [allAssessments]);
   const [adminGroups, setAdminGroups] = useState([]);
   const [error, setError] = useState('');
   const [toggling, setToggling] = useState(false);
