@@ -16,6 +16,7 @@ export default function PlanNotes({ notes, onAdd, hint }) {
       <p className="mt-0.5 text-sm text-slate-500">{hint}</p>
       {onAdd && (
         <div className="mt-3">
+          <p className="mb-2 text-sm text-slate-600">換主管後，新主管看得到這些紀錄。</p>
           <textarea aria-label="寫一則追蹤紀錄" rows={3} maxLength={1000} className="input w-full" value={text} onChange={(e) => setText(e.target.value)} />
           <button type="button" className="btn-primary btn-sm mt-2" disabled={busy || !text.trim()} aria-busy={busy} onClick={add}>{busy ? '儲存中…' : '新增紀錄'}</button>
           {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}

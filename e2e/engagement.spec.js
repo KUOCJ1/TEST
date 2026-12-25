@@ -49,7 +49,7 @@ for (const size of SIZES) {
 
     await cp.getByRole('tab', { name: '焦點團體與行動' }).click();
     await cp.getByRole('button', { name: '新增摘要' }).click(); await cp.getByRole('textbox', { name: /^摘要/ }).fill('主題：排程太晚公布'); await cp.getByRole('button', { name: '儲存摘要' }).click(); await expect(cp.getByText('主題：排程太晚公布')).toBeVisible();
-    await cp.getByRole('button', { name: '新增行動' }).click(); const form = cp.getByRole('form', { name: '行動方案' });
+    await expect(cp.getByText(/這個門檻是參考值/)).toBeVisible(); await cp.getByRole('button', { name: '新增行動' }).click(); const form = cp.getByRole('form', { name: '行動方案' });
     await form.getByLabel('單位').selectOption('業務'); await form.getByLabel('行動', { exact: true }).fill('每週一公布本週優先順序'); await form.getByLabel('負責角色').fill('業務主管'); await form.getByLabel('期限').fill('2027-03-31');
     await noOverflow(cp, '行動表單'); await form.getByRole('button', { name: '儲存行動' }).click(); await expect(cp.getByText('複測：尚無複測')).toBeVisible(); await noOverflow(cp, '行動'); await full(cp, `s6-actions-${size.w}`);
     const pr = cp.getByRole('region', { name: '列印' }); await pr.getByLabel('單位').selectOption('業務'); await pr.getByRole('button', { name: '開啟一頁報告' }).click();

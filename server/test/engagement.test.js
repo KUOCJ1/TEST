@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
-import { storageGroups, maskTree, maskParts, buildReport, sendBatch, submitAnswer } from '../src/lib/engagement.js';
+import { storageGroups, maskTree, maskParts, buildReport, sendBatch, sendReminders, submitAnswer, IMPROVE_DELTA } from '../src/lib/engagement.js';
 import { currentBank, ITEMS } from '../src/lib/engagementBank.js';
 import { sweepStaleRecords } from '../src/lib/retention.js';
 import { requestDeletion, cancelDeletion, purgeUser, exportUserData } from '../src/lib/accountDeletion.js';
@@ -104,6 +104,35 @@ describe('匿名施測', () => {
     const sv = db.data.engagementSurveys[0]; let r = await sendBatch(db, sv, { send: async () => ({ ok: false }) }); assert.deepEqual([r.sent, r.failed, r.remaining, db.data.engagementTokens.length], [0, 6, 6, 0]);
     r = await sendBatch(db, sv, { send: async () => ({ ok: true }) }); assert.deepEqual([r.sent, r.remaining, db.data.engagementTokens.length], [6, 0, 6]);
   });
+
+  test('全體提醒（D-21）：每個收到邀請信的人一封、只有一次；沒有連結、不看誰填了；沒收到邀請或沒有 Email 的人不寄', async () => {
+    const x = await setup(); await x.approve(); const s = await x.create(); const rows = [...people(6, '營運'), { ...people(1, '營運', '', '同仁', 'np')[0], email: '' }];
+    const links = await x.launch(s.id, rows); const sv = x.db.data.engagementSurveys[0]; const [[who, code]] = links; await x.answer(code).expect(200);
+    const late = x.db.data.engagementInvitees.find((i) => i.email && i.email !== who); late.sent = false;
+    assert.deepEqual((await x.ad.get(`${U}/${s.id}`)).body.sending.toRemind, 5);
+    const before = JSON.stringify([x.db.data.engagementTokens, x.db.data.engagementTallies]); const mails = []; let fail = 1;
+    const send = async (m) => { if (fail) { fail -= 1; return { ok: false }; } mails.push(m); return { ok: true }; };
+    assert.deepEqual(await sendReminders(x.db, sv, { send }), { sent: 4, failed: 1, remaining: 1 });
+    assert.deepEqual(await sendReminders(x.db, sv, { send }), { sent: 1, failed: 0, remaining: 0 });
+    assert.deepEqual(await sendReminders(x.db, sv, { send }), { sent: 0, failed: 0, remaining: 0 });
+    const to = mails.map((m) => m.to); assert.equal(new Set(to).size, 5); assert.ok(to.includes(who), '已經填過的人也會收到'); assert.ok(!to.includes(late.email));
+    for (const m of mails) { assert.ok(!/https?:|\/engage/.test(m.text)); assert.match(m.text, /每一位受邀的人都會收到/); assert.ok(m.text.includes(s.endDate)); }
+    assert.equal(JSON.stringify([x.db.data.engagementTokens, x.db.data.engagementTallies]), before, '連結與答案不變');
+  });
+  test('全體提醒的權限與時機：填答中才能寄；別的教練 404；留稽核、不含對象', async () => {
+    const x = await setup(); await x.approve(); const s = await x.create({ startDate: day(1) }); await x.launch(s.id, people(6, '營運'));
+    assert.equal((await x.ad.post(`${U}/${s.id}/remind`).expect(409)).body.code, 'NOT_OPEN');
+    x.db.data.engagementSurveys[0].startDate = day(0); await (await x.login(x.coach2)).post(`${U}/${s.id}/remind`).expect(404);
+    assert.equal((await x.ad.post(`${U}/${s.id}/remind`).expect(503)).body.code, 'MAIL_NOT_CONFIGURED');
+    process.env.SMTP_HOST = '127.0.0.1'; process.env.SMTP_PORT = '1'; process.env.SMTP_USER = 'u'; process.env.SMTP_PASS = 'p';
+    try {
+      const r = await (await x.login(x.coach)).post(`${U}/${s.id}/remind`).expect(200); assert.equal(r.body.failed, 6); assert.equal(r.body.detail.sending.toRemind, 6);
+      const log = x.db.data.auditLog.find((l) => l.action === 'send_engagement_reminder'); assert.ok(log && !JSON.stringify(log).includes('corp.example'));
+      for (const i of x.db.data.engagementInvitees) i.reminded = true; assert.equal((await x.ad.post(`${U}/${s.id}/remind`).expect(409)).body.code, 'NONE_LEFT');
+    } finally { for (const k of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS']) delete process.env[k]; }
+    await x.ad.post(`${U}/${s.id}/close`).expect(200); await x.ad.post(`${U}/${s.id}/remind`).expect(409);
+  });
+  test('改善門檻隨資料一起給前端（D-22）', async () => { const x = await setup(); const s = await x.create(); assert.equal((await x.ad.get(`${U}/${s.id}`)).body.improveDelta, IMPROVE_DELTA); });
 
   test('沒有 Email 的人：匿名連結只給一次，不對應姓名', async () => {
     const { ad, create, approve } = await setup(); await approve(); const s = await create(); await ad.put(`${U}/${s.id}/roster`).send({ rows: people(6, '廠務').map((p) => ({ ...p, email: '' })) }).expect(200); await ad.post(`${U}/${s.id}/launch`).send({ rosterRev: 1 }).expect(200);

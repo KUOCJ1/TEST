@@ -2,6 +2,7 @@
 // 這份紀錄只是讓管理員知道「寄信最近有沒有壞」，不該變成另一份個人資料。
 // 只記 SMTP 真的送出失敗（SEND_ERROR）；沒設定寄信（CONFIG_ERROR）是另一種狀態，工作台另外顯示。
 // 保留 30 天（lib/retention.js 清理）。
+import { randomUUID } from 'node:crypto';
 const DAY = 86400000;
 export const MAIL_FAILURE_RETENTION_DAYS = 30;
 const MAX_KEPT = 500;
@@ -14,7 +15,7 @@ export function scrubError(msg) {
 export function recordMailFailure(db, result, now = Date.now()) {
   if (!result || result.ok || result.code !== 'SEND_ERROR') return false;
   const list = (db.data.mailFailures ??= []);
-  list.push({ at: new Date(now).toISOString(), error: scrubError(result.error) });
+  list.push({ id: randomUUID(), at: new Date(now).toISOString(), error: scrubError(result.error) });
   if (list.length > MAX_KEPT) db.data.mailFailures = list.slice(-MAX_KEPT);
   db.persist();
   return true;

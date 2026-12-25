@@ -8,6 +8,7 @@ import MyPlanPage from '../survey/team/MyPlanPage';
 import { ConfirmProvider } from '../survey/components/ConfirmDialog';
 import { ToastProvider } from '../survey/components/Toast';
 import ManagerPlanSection from '../survey/team/ManagerPlanSection';
+import PlanNotes from '../survey/team/PlanNotes';
 import PlanPrintable from '../survey/team/PlanPrintable';
 
 const api = vi.hoisted(() => ({ features: vi.fn(), myPlans: vi.fn(), myGoals: vi.fn(), savePlanDraft: vi.fn() }));
@@ -57,5 +58,12 @@ describe('結果頁「加入發展計畫」', () => {
     const c = (n) => ({ startDate: '2026-12-24', endDate: '2027-06-24', items: Array.from({ length: n }, (_, i) => ({ ...item, id: `i${i}` })) });
     api.myPlans.mockResolvedValue(data({ plans: [{ ...plan({ status: 'confirmed', content: c(1), confirmedAt: '2026-12-25' }), groupId: 'g1' }] })); const { unmount } = mount(); fireEvent.click(await screen.findByRole('link', { name: /加入發展計畫/ })); expect(await screen.findAllByLabelText('對應構面（選填）')).toHaveLength(2); unmount();
     api.myPlans.mockResolvedValue(data({ plans: [{ ...plan({ status: 'confirmed', content: c(3), confirmedAt: '2026-12-25' }), groupId: 'g1' }] })); mount(); fireEvent.click(await screen.findByRole('link', { name: /加入發展計畫/ })); expect(await screen.findByText(/計畫已經有 3 項/)).toBeInTheDocument(); expect(screen.queryByLabelText('對應構面（選填）')).toBeNull();
+  });
+});
+
+describe('追蹤紀錄', () => {
+  it('能寫的地方先說明換主管後新主管看得到（D-13）；只能查看時不顯示', () => {
+    const { rerender } = render(<PlanNotes notes={[]} hint="" onAdd={vi.fn()} />); expect(screen.getByText('換主管後，新主管看得到這些紀錄。')).toBeInTheDocument();
+    rerender(<PlanNotes notes={[]} hint="" />); expect(screen.queryByText(/換主管後/)).toBeNull();
   });
 });

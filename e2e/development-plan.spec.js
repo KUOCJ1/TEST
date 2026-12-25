@@ -41,7 +41,7 @@ for (const size of SIZES) {
     await expect(lp.getByRole('heading', { name: /等主管確認/ })).toBeVisible();
     // 主管畫面還是舊版：要求重新整理
     await mp.reload(); await mp.getByRole('tab', { name: '發展計畫' }).click(); await mp.getByRole('button', { name: '確認計畫' }).click(); await expect(mp.getByRole('heading', { name: /執行中/ })).toBeVisible();
-    await mp.getByRole('tab', { name: '追蹤紀錄' }).click(); await mp.getByLabel('寫一則追蹤紀錄').fill('第一週看到成果了'); await mp.getByRole('button', { name: '新增紀錄' }).click(); await expect(mp.getByText('第一週看到成果了')).toBeVisible();
+    await mp.getByRole('tab', { name: '追蹤紀錄' }).click(); await expect(mp.getByText('換主管後，新主管看得到這些紀錄。')).toBeVisible(); await mp.getByLabel('寫一則追蹤紀錄').fill('第一週看到成果了'); await mp.getByRole('button', { name: '新增紀錄' }).click(); await expect(mp.getByText('第一週看到成果了')).toBeVisible();
 
     await mp.getByRole('button', { name: '提醒 林學員' }).click(); await mp.getByLabel(/想說的話/).fill('辛苦了'); await mp.getByRole('button', { name: '預覽' }).click();
     await expect(mp.getByLabel('提醒預覽')).toContainText('辛苦了'); await noOverflow(mp, '主管提醒'); await full(mp, `s5-remind-${size.w}`);

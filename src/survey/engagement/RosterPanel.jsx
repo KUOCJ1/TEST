@@ -29,6 +29,14 @@ export default function RosterPanel({ data, call, confirm }) {
       setNote(`已寄出 ${sent} 封。${failed ? `有 ${failed} 封沒有寄成功，可以再按一次重寄。` : ''}`);
     });
   };
+  const remind = async () => {
+    if (!(await confirm({ title: '提醒全體', message: `會寄給收到邀請信的 ${sending.toRemind} 人，每人一封。系統不知道誰還沒填，所以已經填過的人也會收到。信裡不含連結，請對方找原本的邀請信。提醒只能寄一次。`, confirmLabel: '寄出提醒' }))) return;
+    run('remind', async () => {
+      let sent = 0; let failed = 0; let r;
+      do { r = await call('/remind'); sent += r.sent; failed += r.failed; setNote(`已寄出 ${sent} 封提醒…`); } while (r.remaining && r.sent && !r.failed);
+      setNote(`已寄出 ${sent} 封提醒。${failed ? `有 ${failed} 封沒有寄成功，可以再按一次重寄。` : ''}`);
+    });
+  };
   const paper = async () => {
     if (!(await confirm({ title: '產生匿名連結', message: '這些連結只會顯示這一次。離開前請先下載，並依標示的單位或層級，隨機發給同仁。', confirmLabel: '產生' }))) return;
     run('paper', async () => { const r = await call('/paper-links'); setLinks(r.links); await call('', 'GET'); });
@@ -73,9 +81,10 @@ export default function RosterPanel({ data, call, confirm }) {
           <div className="mt-3 flex flex-wrap gap-3">
             {sending.withEmail > 0 && <button type="button" className="btn-primary" disabled={Boolean(busy) || !sending.mailConfigured} onClick={send}>{busy === 'send' ? '寄送中…' : `寄出邀請（${sending.withEmail} 人）`}</button>}
             {sending.withoutEmail > 0 && <button type="button" className="btn-secondary" disabled={Boolean(busy)} onClick={paper}>產生匿名連結（{sending.withoutEmail} 人沒有 Email）</button>}
+            {s.status === 'open' && sending.toRemind > 0 && <button type="button" className="btn-secondary" disabled={Boolean(busy) || !sending.mailConfigured} onClick={remind}>{busy === 'remind' ? '寄送中…' : `提醒全體（${sending.toRemind} 人）`}</button>}
             <button type="button" className="btn-secondary" disabled={Boolean(busy)} onClick={close}>提前截止</button>
           </div>
-          {sending.withEmail > 0 && !sending.mailConfigured && <p className="mt-2 text-sm text-amber-700">寄信功能尚未設定，暫時不能寄邀請。</p>}
+          {(sending.withEmail > 0 || sending.toRemind > 0) && !sending.mailConfigured && <p className="mt-2 text-sm text-amber-700">寄信功能尚未設定，暫時不能寄邀請或提醒。</p>}
           <div className="mt-4 flex flex-wrap items-end gap-3"><label className="text-sm font-medium text-slate-700">截止日<input type="date" className="input mt-1" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label><button type="button" className="btn-secondary" disabled={Boolean(busy) || endDate === s.endDate} onClick={() => run('date', async () => { await call('', 'PATCH', { endDate }); setNote('已更新截止日。'); })}>更新截止日</button></div>
         </section>)}
       {links && (

@@ -12,7 +12,7 @@ export const MIN_ENGAGEMENT = 5;
 export const ROSTER_RETENTION_DAYS = 30;
 export const DRAFT_RETENTION_DAYS = 90;
 export const RESULT_RETENTION_DAYS = 365;
-export const IMPROVE_DELTA = 0.2;
+export const IMPROVE_DELTA = 0.2; // 參考值，累積真實場次後再校準（D-22）
 export const COMMENT_MAX = 500;
 const ROOT = 'root';
 const NO_LEVEL = '未填層級';
@@ -156,6 +156,7 @@ function issueToken(db, s, inv) {
 const linkOf = (code) => `${appBaseUrl()}/engage#${code}`;
 const pending = (db, s) => list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id && !i.sent);
 
+const inviteSubject = (s) => `${s.orgName}：匿名工作意見調查`;
 const mailText = (s, name, code) => `${name} 你好：
 
 ${s.orgName}邀請你填寫一份匿名的工作意見調查，大約 5 分鐘，不用註冊或登入。
@@ -166,7 +167,17 @@ ${linkOf(code)}
 填答截止日：${s.endDate}
 
 系統不記錄哪一份答案是誰填的，結果只看 5 人以上的合計。
-要不要填由你自己決定。這封信只寄一次，連結遺失無法補發。
+要不要填由你自己決定。連結只會寄這一次，遺失無法補發，請保留這封信。
+`;
+
+const remindText = (s, name) => `${name} 你好：
+
+${s.orgName}的匿名工作意見調查，填答到 ${s.endDate} 截止。
+
+每一位受邀的人都會收到這封提醒，因為系統不記錄誰填了、誰沒填。已經填過的話，請直接略過。
+還沒填的話，請找先前主旨為「${inviteSubject(s)}」的信，用信裡的專屬連結填寫。連結遺失無法補發，所以這封信沒有附連結。
+
+要不要填由你自己決定。這封提醒只寄一次。
 `;
 
 const sending = new Set();
@@ -178,7 +189,7 @@ export async function sendBatch(db, s, { send = sendMail } = {}) {
     const batch = shuffle(pending(db, s).filter((i) => i.email)).slice(0, BATCH).map((inv) => ({ inv, ...issueToken(db, s, inv) }));
     db.persist();
     const results = await Promise.all(batch.map(async ({ inv, code, row }) => {
-      const r = await Promise.resolve(send({ to: inv.email, subject: `${s.orgName}：匿名工作意見調查`, text: mailText(s, inv.name, code) })).catch(() => ({ ok: false }));
+      const r = await Promise.resolve(send({ to: inv.email, subject: inviteSubject(s), text: mailText(s, inv.name, code) })).catch(() => ({ ok: false }));
       if (r?.ok) inv.sent = true;
       else db.data.engagementTokens = list(db, 'engagementTokens').filter((t) => t !== row);
       return Boolean(r?.ok);
@@ -186,6 +197,24 @@ export async function sendBatch(db, s, { send = sendMail } = {}) {
     db.persist();
     const sent = results.filter(Boolean).length;
     return { sent, failed: results.length - sent, remaining: pending(db, s).filter((i) => i.email).length };
+  } finally { sending.delete(s.id); }
+}
+
+/** 還可以提醒的人：收到過邀請信、還沒收過提醒。系統不知道誰填了，所以一律全體。 */
+export const toRemind = (db, s) => list(db, 'engagementInvitees').filter((i) => i.surveyId === s.id && i.email && i.sent && !i.reminded);
+/** 對全體再寄一次提醒（每人一封，不含連結，不碰連結與答案）。寄失敗的下次可以重寄。 */
+export async function sendReminders(db, s, { send = sendMail } = {}) {
+  if (sending.has(s.id)) return { busy: true, sent: 0, failed: 0, remaining: toRemind(db, s).length };
+  sending.add(s.id);
+  try {
+    const results = await Promise.all(shuffle(toRemind(db, s)).slice(0, BATCH).map(async (inv) => {
+      const r = await Promise.resolve(send({ to: inv.email, subject: `提醒：${inviteSubject(s)}`, text: remindText(s, inv.name) })).catch(() => ({ ok: false }));
+      if (r?.ok) inv.reminded = true;
+      return Boolean(r?.ok);
+    }));
+    db.persist();
+    const sent = results.filter(Boolean).length;
+    return { sent, failed: results.length - sent, remaining: toRemind(db, s).length };
   } finally { sending.delete(s.id); }
 }
 

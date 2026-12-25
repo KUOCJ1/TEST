@@ -45,7 +45,7 @@ export default function UnitActionPrintable({ data, unitId, unitName, onClose })
             <thead><tr style={{ background: '#f0f3ef' }}>{[['對應面向或題目', '25%'], ['行動', '31%'], ['負責角色', '13%'], ['期限', '12%'], ['狀態', '8%'], ['複測', '11%']].map(([h, w]) => <th key={h} style={{ ...cell, width: w }}>{h}</th>)}</tr></thead>
             <tbody>{actions.map((a) => <tr key={a.id} style={{ breakInside: 'avoid', overflowWrap: 'anywhere' }}><td style={cell}>{targetName(bank, a.target)}</td><td style={cell}>{a.action}</td><td style={cell}>{a.ownerRole}</td><td style={{ ...cell, whiteSpace: 'nowrap' }}>{a.dueDate}</td><td style={cell}>{ACTION_STATUS[a.status]}</td><td style={cell}>{a.outcome.result ? `${OUTCOME[a.outcome.result]} ${signed(a.outcome.delta)}` : OUTCOME_REASON[a.outcome.reason] ?? OUTCOME_REASON.HIDDEN}</td></tr>)}</tbody>
           </table>)}
-        <p style={{ marginTop: 14, color: '#414e48' }}>匿名調查，少於 5 人不顯示。平均 1 到 5 分，正向是回答 4 或 5 分的比例。複測差異不代表是單一行動造成的，也不作為個人或單位考核的依據。</p>
+        <p style={{ marginTop: 14, color: '#414e48' }}>匿名調查，少於 5 人不顯示。平均 1 到 5 分，正向是回答 4 或 5 分的比例。複測平均差 {data.improveDelta} 分以上才標「有改善」或「變差」，這個門檻是參考值；差異不代表是單一行動造成的，也不作為個人或單位考核的依據。</p>
       </div>
     </>, portal);
 }

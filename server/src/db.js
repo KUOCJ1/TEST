@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { migratePendingMembers } from './lib/memberInvites.js';
 
@@ -125,6 +126,8 @@ export function createDb(file) {
     deleteAll.run();
     for (const key of COLLECTIONS) {
       for (const record of data[key]) {
+        // 缺 id 的兩筆會撞主鍵，讓「所有資料」都存不進去（2026-12-25：寄信失敗紀錄）。這裡一律補上。
+        record.id ??= randomUUID();
         insertOne.run(key, String(record.id), JSON.stringify(record));
       }
     }

@@ -6,8 +6,8 @@ import { requireFeature } from '../lib/features.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { currentBank } from '../lib/engagementBank.js';
 import {
-  GROUP_BY, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchSurvey,
-  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, shuffle, statusOf, submitAnswer,
+  GROUP_BY, IMPROVE_DELTA, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchSurvey,
+  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, sendReminders, shuffle, statusOf, submitAnswer, toRemind,
 } from '../lib/engagement.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,7 +50,8 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     return {
       survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankApproved(db, s.previousId ? s.bank.version : currentBank().version) },
       bank: s.bank, units: units(s), invitees, roster: rosterSummary(db, s),
-      sending: s.launchedAt ? { withEmail: waiting.filter((i) => i.email).length, withoutEmail: waiting.filter((i) => !i.email).length, mailConfigured: isMailConfigured() } : null,
+      sending: s.launchedAt ? { withEmail: waiting.filter((i) => i.email).length, withoutEmail: waiting.filter((i) => !i.email).length, toRemind: toRemind(db, s).length, mailConfigured: isMailConfigured() } : null,
+      improveDelta: IMPROVE_DELTA,
       notes: of('engagementNotes', s).map(({ surveyId, ...n }) => n), actions: actionOutcomes(db, s, of('engagementActions', s).map(({ surveyId, ...a }) => a)), isAdmin: isAdmin(req),
     };
   }
@@ -183,6 +184,16 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const r = await sendBatch(db, req.survey);
     if (r.busy) return conflict(res, 'BUSY', '正在寄送中，請稍候。');
     auditLog(req, 'send_engagement_invites', { surveyId: req.survey.id, sent: r.sent, failed: r.failed });
+    return res.json({ ...r, detail: detail(req, req.survey) });
+  }));
+  // 對全體再寄一次不含連結的提醒（D-21）；不查、也不顯示誰還沒填。
+  router.post('/:id/remind', asyncHandler(async (req, res) => {
+    if (statusOf(req.survey) !== 'open') return conflict(res, 'NOT_OPEN', '填答期間才能寄提醒。');
+    if (toRemind(db, req.survey).length === 0) return conflict(res, 'NONE_LEFT', '沒有可以提醒的人，提醒每人只寄一次。');
+    if (!isMailConfigured()) return res.status(503).json({ code: 'MAIL_NOT_CONFIGURED', error: '寄信功能尚未設定。' });
+    const r = await sendReminders(db, req.survey);
+    if (r.busy) return conflict(res, 'BUSY', '正在寄送中，請稍候。');
+    auditLog(req, 'send_engagement_reminder', { surveyId: req.survey.id, sent: r.sent, failed: r.failed });
     return res.json({ ...r, detail: detail(req, req.survey) });
   }));
   router.post('/:id/paper-links', running, (req, res) => {

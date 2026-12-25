@@ -4,6 +4,9 @@ import { currentBank } from '../../server/src/lib/engagementBank.js';
 import { parseRosterText, reportSheets, HIDDEN } from '../survey/engagement/engagementText';
 import EngageAnswerPage from '../survey/engagement/EngageAnswerPage';
 import RosterPanel from '../survey/engagement/RosterPanel';
+import ActionsPanel from '../survey/engagement/ActionsPanel';
+import UnitActionPrintable from '../survey/engagement/UnitActionPrintable';
+import { api } from '../survey/api/client';
 import { reportableUrl } from '../survey/utils/gaTracking';
 
 const bank = currentBank();
@@ -38,6 +41,22 @@ describe('名單核准', () => {
     for (const t of ['6 人', '1 人', 'free.example：4 人']) expect(screen.getByText(t)).toBeInTheDocument(); expect(screen.getByRole('button', { name: '核准名單並準備發送' })).toBeEnabled(); expect(screen.getByRole('button', { name: '退回修改' })).toBeEnabled();
   });
   it('複測不能換分法', () => { render(<RosterPanel data={data({ previousId: 'p' })} call={vi.fn()} confirm={vi.fn()} />); for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled(); });
+});
+
+describe('全體提醒（D-21）與改善門檻（D-22）', () => {
+  const live = (sending, status = 'open') => ({ survey: { id: 's', status, groupBy: 'unit', endDate: '2027-01-10' }, invitees: [], isAdmin: false, roster: {}, sending: { withEmail: 0, withoutEmail: 0, mailConfigured: true, toRemind: 0, ...sending } });
+  it('先說明再寄，分批寄完；寄過或尚未開始就沒有按鈕', async () => {
+    const call = vi.fn().mockResolvedValueOnce({ sent: 20, failed: 0, remaining: 5 }).mockResolvedValueOnce({ sent: 5, failed: 0, remaining: 0 }); const confirm = vi.fn().mockResolvedValue(true);
+    const { rerender } = render(<RosterPanel data={live({ toRemind: 25 })} call={call} confirm={confirm} />); fireEvent.click(screen.getByRole('button', { name: '提醒全體（25 人）' }));
+    expect(await screen.findByText('已寄出 25 封提醒。')).toBeInTheDocument(); expect(call.mock.calls).toEqual([['/remind'], ['/remind']]); expect(confirm.mock.calls[0][0].message).toMatch(/已經填過的人也會收到.*不含連結.*只能寄一次/);
+    for (const d of [live({}), live({ toRemind: 25 }, 'scheduled')]) { rerender(<RosterPanel data={d} call={call} confirm={confirm} />); expect(screen.queryByRole('button', { name: /提醒全體/ })).toBeNull(); }
+  });
+  const data = { survey: { id: 's', orgName: '示範', title: '一', status: 'closed', groupBy: 'unit', startDate: '2026-12-01', endDate: '2026-12-10' }, bank, units: [{ id: 'root', name: '示範' }], notes: [], actions: [], improveDelta: 0.3 };
+  it('行動頁與列印報告都註明門檻是參考值，數字用伺服器給的', async () => {
+    render(<ActionsPanel data={data} call={vi.fn()} confirm={vi.fn()} />); expect(screen.getByText(/平均差 0.3 分以上.*參考值/)).toBeInTheDocument(); cleanup();
+    vi.spyOn(api, 'engagementCall').mockResolvedValue({ report: { units: [] } }); const portal = Object.assign(document.createElement('div'), { id: 'report-portal' }); document.body.appendChild(portal);
+    render(<UnitActionPrintable data={data} unitId="root" unitName="示範" onClose={vi.fn()} />); await waitFor(() => expect(portal).toHaveTextContent(/平均差 0.3 分以上.*參考值/)); cleanup(); portal.remove();
+  });
 });
 
 describe('匿名填答頁', () => {
