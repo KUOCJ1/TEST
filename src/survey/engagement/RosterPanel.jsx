@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GROUP_BY, parseRosterText } from './engagementText';
+import WpvOptions from './WpvOptions';
 
 const SAMPLE = '姓名\tEmail\t部門\t課別\t層級';
 const save = (name, body, type) => { const url = URL.createObjectURL(new Blob([body], { type })); const a = Object.assign(document.createElement('a'), { href: url, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
@@ -9,6 +10,7 @@ export default function RosterPanel({ data, call, confirm }) {
   const [text, setText] = useState(''); const [errors, setErrors] = useState([]); const [error, setError] = useState(''); const [note, setNote] = useState(''); const [busy, setBusy] = useState(''); const [links, setLinks] = useState(null);
   const [endDate, setEndDate] = useState(s.endDate);
   const run = async (name, fn) => { setBusy(name); setError(''); setNote(''); setErrors([]); try { await fn(); } catch (e) { setError(e.message); setErrors(e.data?.errors ?? []); } finally { setBusy(''); } };
+  const blocked = s.launchable !== undefined ? s.launchable : roster.total < 5 ? '名單要滿 5 人才能發出。' : null; // 理由由伺服器決定
   const live = s.status === 'open' || s.status === 'scheduled';
 
   const saveRoster = () => run('save', async () => {
@@ -62,15 +64,16 @@ export default function RosterPanel({ data, call, confirm }) {
           <h3 className="text-lg font-bold text-slate-900">2. {isAdmin ? '核准名單' : '鎖定名單並送審'}</h3>
           <fieldset className="mt-2" disabled={Boolean(busy) || Boolean(s.previousId)}><legend className="text-sm font-medium text-slate-700">結果怎麼分（發出後不能改{s.previousId ? '；複測沿用上一場' : ''}）</legend>
             <div className="flex flex-wrap gap-x-6">{Object.entries(GROUP_BY).map(([k, name]) => <label key={k} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-800"><input type="radio" name="groupBy" value={k} checked={s.groupBy === k} onChange={() => run('groupBy', () => call('', 'PATCH', { groupBy: k }))} />{name}</label>)}</div></fieldset>
+          {s.surveyType === 'wpv' && <WpvOptions survey={s} busy={Boolean(busy)} onSave={(b) => run('options', async () => { await call('', 'PATCH', b); setNote('已儲存。'); })} />}
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3" aria-label="名單摘要">
             <div><dt className="text-slate-600">受邀人數</dt><dd className="font-semibold text-slate-900">{roster.total} 人</dd></div>
             <div><dt className="text-slate-600">沒有 Email</dt><dd className="font-semibold text-slate-900">{roster.withoutEmail} 人</dd></div>
             <div className="min-w-0"><dt className="text-slate-600">Email 網域</dt><dd className="font-semibold text-slate-900">{roster.domains.length ? <ul className="max-h-40 overflow-y-auto">{roster.domains.map((d) => <li key={d.domain} className="break-all">{d.domain}：{d.n} 人</li>)}</ul> : '無'}</dd></div>
           </dl>
           {isAdmin && <p className="mt-3 text-sm text-slate-600">核准前請確認這些是真實的員工。不認得的網域、免費信箱，或很多人沒有 Email，都請先向客戶窗口核對：名單裡如果混入別人控制的信箱，就可能推出真人的答案。</p>}
-          <p className="mt-3 text-sm text-slate-700">{!s.bankApproved ? '題庫還是草稿。管理員在調查清單頁核可後才能發出。' : roster.total < 5 ? '名單要滿 5 人才能發出。' : s.status === 'pending' ? (isAdmin ? '教練已經送審，等您核准。' : '已經送審，等管理員核准。核准後才能寄信或產生連結。') : isAdmin ? '可以核准。' : '可以送審。'}</p>
+          <p className="mt-3 text-sm text-slate-700">{!s.bankApproved ? '題庫還是草稿。管理員在調查清單頁核可後才能發出。' : blocked ? blocked : s.status === 'pending' ? (isAdmin ? '教練已經送審，等您核准。' : '已經送審，等管理員核准。核准後才能寄信或產生連結。') : isAdmin ? '可以核准。' : '可以送審。'}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            {(isAdmin || s.status === 'draft') && <button type="button" className="btn-primary" disabled={!s.bankApproved || roster.total < 5 || Boolean(busy)} onClick={launch}>{isAdmin ? '核准名單並準備發送' : '鎖定名單並送審'}</button>}
+            {(isAdmin || s.status === 'draft') && <button type="button" className="btn-primary" disabled={!s.bankApproved || Boolean(blocked) || Boolean(busy)} onClick={launch}>{isAdmin ? '核准名單並準備發送' : '鎖定名單並送審'}</button>}
             {s.status === 'pending' && <button type="button" className="btn-secondary" disabled={Boolean(busy)} onClick={() => run('return', () => call('/return'))}>{isAdmin ? '退回修改' : '收回送審'}</button>}
           </div>
         </section>)}

@@ -16,13 +16,14 @@ import LevelBadge from './LevelBadge';
 import { stageOf, STAGE_NAMES, STAGE_HEADLINES } from '../utils/levelBadge';
 import CompassResultPanel from './compass/CompassResultPanel.jsx';
 import SuccessionResultPanel from './succession/SuccessionResultPanel.jsx';
+import FocusResultPanel from './focus/FocusResultPanel.jsx';
 import Collapsible from './Collapsible';
 import StyleComparePanel from '../compare/StyleComparePanel';
 import DevelopmentActivities from './DevelopmentActivities';
 import AddToPlanButton from '../team/AddToPlanButton';
 
 const ResultPanel = forwardRef(function ResultPanel(
-  { result, onRetake, onCopy, copied, percentile = null, benchmarkDims = null, readOnly = false, focusDimensionIds = [] },
+  { result, onRetake, onCopy, copied, percentile = null, benchmarkDims = null, readOnly = false, focusDimensionIds = [], previous = null, submissionId = null },
   ref,
 ) {
   const config = getAssessment(result.assessmentId);
@@ -32,6 +33,9 @@ const ResultPanel = forwardRef(function ResultPanel(
   }
   if (config?.REPORT === 'succession') {
     return <SuccessionResultPanel ref={ref} result={result} onRetake={onRetake} onCopy={onCopy} copied={copied} readOnly={readOnly} />;
+  }
+  if (config?.REPORT === 'focus') {
+    return <FocusResultPanel ref={ref} result={result} previous={previous} submissionId={submissionId} benchmarkDims={benchmarkDims} onRetake={onRetake} onCopy={onCopy} copied={copied} readOnly={readOnly} />;
   }
   const { total, maxScore, percent, level, dimensions, strongest, weakest, assessmentName } = result;
   const dimCount = dimensions.length;

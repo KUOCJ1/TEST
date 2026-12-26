@@ -73,6 +73,9 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **學習發展方式**：結果頁的延伸閱讀、微練習、目標、教材一律讀 `useLearning()`（`src/survey/learning/learningContext.js`），不要自己判斷班級
 - **主管角色**（`/api/team/*`，`docs/MANAGER_ROLE.md`）：主管不是 `users.role`；看不看得到學員一律用 `lib/managers.js` 的 `activeRelation`，不成立回 404；回應用白名單欄位。主管視同客戶（少於 3 人不顯示、看不到評分者）；評測摘要要學員逐份同意；發展計畫草稿只有本人看得到，提醒與通知不放計畫內容（`lib/plans.js`、`lib/planReminders.js`）；羅盤他評平均只從 `lib/othersSnapshot.js` 讀（同意當下固定、不可相減反推），不要即時計算
 - **敬業度調查**（`/api/engagement/*`，`docs/ENGAGEMENT_SURVEY.md`）：匿名，門檻 5 人（`MIN_ENGAGEMENT`）；名單、連結、答案之間不得出現共同欄位或時間；一場只分單位或只分層級（`groupBy`），兩種並存會被相減反推；教練的名單要管理員核准；結果只從 `buildReport` 出去；開放題原文只給管理員與負責的教練（主管不行）、不送 AI；改題目升 `BANK_VERSION`
+- **匿名組織調查有多種**（`surveyType`，`docs/ORG_SURVEY.md`）：沿用 `/api/engagement/*`，種類只在 `lib/surveyTypes.js`；沒有 `surveyType` 就是敬業度。**職場健檢 `wpv`**（`docs/WPV_SURVEY.md`）：經歷題（X1–X7）只存全公司累計、回覆 10 人以上才顯示、只給 5% 一級的區間；求助資訊固定顯示，不看作答內容觸發
+- **情境判讀答案不進 repo**（`wpv-leader`）：答案與理由只存資料庫、由管理員輸入，`scenarioConfirmed` 預設 false；不要在程式、測試、文件、提交或對話寫出或推測答案（`npm run check:scenario`）
+- **客戶端 5 人門檻**：`wpv-leader` 給客戶的彙總（客戶版報告、課堂投影、營運員）用 `clientMinOf`（`utils/clientThreshold.js` 與 `server/src/lib/clientThreshold.js` 同步），不要直接用 `MIN_GROUP`
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`
@@ -97,6 +100,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
 | 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
 | 敬業度調查（匿名、門檻 5 人） | `docs/ENGAGEMENT_SURVEY.md` |
+| 匿名組織調查通用機制、職場不法侵害健檢 | `docs/ORG_SURVEY.md`、`docs/WPV_SURVEY.md` |
 | 行銷活動 `/ai-check` | `docs/CAMPAIGN_AI_MATURITY.md` |
 | Google 登入、會員資料 | `docs/GOOGLE_LOGIN.md` |
 | 隱私、保存期限、兩步驟驗證 | `docs/PRIVACY_COMPLIANCE.md` |

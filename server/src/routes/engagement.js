@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { asyncHandler, auditLog } from '../lib/helpers.js';
-import { requireFeature } from '../lib/features.js';
+import { featureOn } from '../lib/features.js';
 import { isMailConfigured } from '../lib/mailer.js';
-import { currentBank } from '../lib/engagementBank.js';
+import { bookingConfig } from '../lib/aiMaturity.js';
+import { SURVEY_TYPES, isSurveyType, openQuestionsOf, specOf } from '../lib/surveyTypes.js';
+import { validateWpvSettings } from '../lib/wpv.js';
 import {
-  GROUP_BY, IMPROVE_DELTA, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchSurvey,
-  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, sendReminders, shuffle, statusOf, submitAnswer, toRemind,
+  GROUP_BY, IMPROVE_DELTA, MIN_ENGAGEMENT, actionOutcomes, bankApproved, buildReport, deleteSurvey, finalizeSurvey, groupByOf, issuePaperLinks, launchBlock, launchSurvey,
+  list, openForm, parseRoster, rosterChanged, rosterSummary, sendBatch, sendReminders, shuffle, statusOf, submitAnswer, surveyTypeOf, toRemind, typeOfLink, wpvSettings,
 } from '../lib/engagement.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,17 +17,24 @@ const isDate = (v) => typeof v === 'string' && DATE.test(v) && !Number.isNaN(Dat
 const text = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
 export const ACTION_STATUS = ['todo', 'doing', 'done'];
 
-/** 敬業度調查（S6a／S6b，ENGAGEMENT_ENABLED）。管理員與被指派的教練；作答端點不登入。 */
+/** 匿名組織調查（docs/ORG_SURVEY.md）：敬業度與其他種類共用這組路由，用 surveyType 分開，各有功能開關。管理員與被指派的教練；作答端點不登入。 */
 export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   const router = Router();
   const message = { code: 'RATE_LIMIT', error: '請求過於頻繁，請稍後再試。' };
   // 整間公司常共用一個對外 IP，上限要放得下大家同時填。只在記憶體計數，不存。
   const answerLimiter = rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, message });
-  router.use(requireFeature('engagement'));
+  const typeOn = (type) => featureOn(SURVEY_TYPES[type].feature);
+  const off = (res) => res.status(404).json({ error: '找不到這個功能' });
+  router.use((_req, res, next) => (Object.keys(SURVEY_TYPES).some(typeOn) ? next() : off(res)));
+  // 作答端點依連結所屬的種類檢查開關；連結無效就交給 openForm／submitAnswer 回一般的錯誤。
+  const linkOn = (req, res, next) => { const type = typeOfLink(db, req.body?.code); return type && !typeOn(type) ? off(res) : next(); };
+  /** 沒帶 surveyType＝敬業度（舊的呼叫方式）；不認得或沒開的種類一律 404。 */
+  const withType = (pick) => (req, res, next) => { req.surveyType = pick(req) ?? 'engagement'; return isSurveyType(req.surveyType) && typeOn(req.surveyType) ? next() : off(res); };
+  const queryType = withType((req) => req.query.surveyType); const bodyType = withType((req) => req.body?.surveyType);
 
   // ── 受訪者：不讀登入狀態、不寫稽核、不寫日誌 ──
-  router.post('/answer/open', answerLimiter, (req, res) => { const r = openForm(db, req.body?.code); res.set('Cache-Control', 'no-store').status(r.status).json(r.body); });
-  router.post('/answer', answerLimiter, (req, res) => { const r = submitAnswer(db, req.body); res.set('Cache-Control', 'no-store').status(r.status).json(r.body); });
+  router.post('/answer/open', answerLimiter, linkOn, (req, res) => { const r = openForm(db, req.body?.code); res.set('Cache-Control', 'no-store').status(r.status).json(r.body); });
+  router.post('/answer', answerLimiter, linkOn, (req, res) => { const r = submitAnswer(db, req.body); res.set('Cache-Control', 'no-store').status(r.status).json(r.body); });
 
   // ── 管理員與被指派的教練 ──
   router.use(requireAuth, requireCoach);
@@ -35,8 +44,9 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   const bad = (res, error, extra = {}) => res.status(400).json({ error, ...extra });
   const coachName = (id) => db.data.users.find((u) => u.id === id)?.name ?? null;
   const surveys = () => list(db, 'engagementSurveys');
-  const summary = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate, status: statusOf(s), groupBy: groupByOf(s), coachId: s.coachId, coachName: coachName(s.coachId), previousId: s.previousId ?? null, previousTitle: surveys().find((x) => x.id === s.previousId)?.title ?? null, bankVersion: s.bank.version, resultsPurged: Boolean(s.resultsPurged) });
-  const bankInfo = () => { const bank = currentBank(); return { ...bank, approved: bankApproved(db, bank.version) }; };
+  const summary = (s) => ({ id: s.id, orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate, status: statusOf(s), groupBy: groupByOf(s), coachId: s.coachId, coachName: coachName(s.coachId), previousId: s.previousId ?? null, previousTitle: surveys().find((x) => x.id === s.previousId)?.title ?? null, bankVersion: s.bank.version, resultsPurged: Boolean(s.resultsPurged), surveyType: surveyTypeOf(s), ...(specOf(s).needsContact ? { companyContact: s.companyContact } : {}), ...(specOf(s).openOptional ? { openEnabled: Boolean(s.openEnabled) } : {}) });
+  const bankInfo = (type) => { const bank = SURVEY_TYPES[type].bank(); return { ...bank, approved: bankApproved(db, bank.version, type) }; };
+  const bankReady = (s) => bankApproved(db, s.previousId ? s.bank.version : specOf(s).bank().version, surveyTypeOf(s));
   const units = (s) => {
     if (s.groups && groupByOf(s) === 'level') return [{ id: 'root', name: s.orgName }, ...s.groups.levels.map(({ id, name }) => ({ id, name }))];
     if (s.groups) return Object.entries(s.groups.names).map(([id, n]) => ({ id, name: id === 'root' ? s.orgName : id.replaceAll('/', '．') }));
@@ -48,7 +58,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const invitees = of('engagementInvitees', s).map(({ id, name, email, dept, team, level, sent }) => ({ id, name, email, dept, team, level, sent: Boolean(sent) }));
     const waiting = invitees.filter((i) => !i.sent);
     return {
-      survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankApproved(db, s.previousId ? s.bank.version : currentBank().version) },
+      survey: { ...summary(s), invited: s.invited ?? invitees.length, answered: of('engagementTokens', s).filter((t) => t.used).length, rosterPurged: Boolean(s.launchedAt) && invitees.length === 0, bankApproved: bankReady(s), minInvited: specOf(s).minInvited, launchable: launchBlock(s, invitees.length)?.error ?? null },
       bank: s.bank, units: units(s), invitees, roster: rosterSummary(db, s),
       sending: s.launchedAt ? { withEmail: waiting.filter((i) => i.email).length, withoutEmail: waiting.filter((i) => !i.email).length, toRemind: toRemind(db, s).length, mailConfigured: isMailConfigured() } : null,
       improveDelta: IMPROVE_DELTA,
@@ -56,36 +66,53 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     };
   }
 
-  router.get('/', (req, res) => {
+  router.get('/', queryType, (req, res) => {
     let changed = false;
     for (const s of surveys()) if (finalizeSurvey(db, s)) changed = true;
     if (changed) db.persist();
-    const mine = surveys().filter((s) => isAdmin(req) || s.coachId === req.user.id);
+    const mine = surveys().filter((s) => surveyTypeOf(s) === req.surveyType && (isAdmin(req) || s.coachId === req.user.id));
     res.json({
-      surveys: mine.map(summary).reverse(), isAdmin: isAdmin(req), bank: bankInfo(),
+      surveys: mine.map(summary).reverse(), isAdmin: isAdmin(req), surveyType: req.surveyType, bank: bankInfo(req.surveyType),
       ...(isAdmin(req) ? { coaches: db.data.users.filter((u) => ['coach', 'admin'].includes(u.role) && !u.disabled).map(({ id, name }) => ({ id, name })) } : {}),
     });
   });
-  router.post('/bank/approve', adminOnly, (req, res) => {
-    const { version } = currentBank();
+  router.post('/bank/approve', adminOnly, bodyType, (req, res) => {
+    const type = req.surveyType; const { version } = SURVEY_TYPES[type].bank();
     if (req.body?.version !== version) return conflict(res, 'BANK_CHANGED', '題庫已經更新，請重新整理後再核可。');
-    if (!bankApproved(db, version)) { list(db, 'engagementBankApprovals').push({ id: version, version, approvedAt: new Date().toISOString() }); auditLog(req, 'approve_engagement_bank', { version }); db.persist(); }
-    return res.json({ bank: bankInfo() });
+    if (!bankApproved(db, version, type)) {
+      const legacy = type === 'engagement'; // 敬業度的核可紀錄維持原本的樣子
+      list(db, 'engagementBankApprovals').push({ id: legacy ? version : `${type}:${version}`, ...(legacy ? {} : { surveyType: type }), version, approvedAt: new Date().toISOString() });
+      auditLog(req, 'approve_engagement_bank', { version, ...(legacy ? {} : { surveyType: type }) }); db.persist();
+    }
+    return res.json({ bank: bankInfo(type) });
+  });
+  // 健檢的燈號與判讀切點（暫定值，管理員可以調整；docs/WPV_SURVEY.md）。
+  router.use('/settings/wpv', adminOnly, (_req, res, next) => (typeOn('wpv') ? next() : off(res)));
+  router.get('/settings/wpv', (_req, res) => res.json({ settings: wpvSettings(db) }));
+  router.put('/settings/wpv', (req, res) => {
+    const v = validateWpvSettings(req.body?.settings);
+    if (!v.ok) return bad(res, v.errors.join(' '));
+    db.data.orgSurveyConfig = list(db, 'orgSurveyConfig').filter((c) => c.id !== 'wpv').concat({ id: 'wpv', settings: v.settings, updatedAt: new Date().toISOString() });
+    auditLog(req, 'update_wpv_settings', v.settings); db.persist();
+    return res.json({ settings: v.settings });
   });
 
   const coachOk = (id) => id == null || db.data.users.some((u) => u.id === id && ['coach', 'admin'].includes(u.role) && !u.disabled);
   // 教練也能自己建立（2026-12-24 決策）：一律由本人負責，不能指派別人，複測只能接自己負責的場次。
-  router.post('/', (req, res) => {
+  const CONTACT_ERROR = '請填公司申訴窗口（200 字內），填答頁會顯示給每一位同仁。';
+  router.post('/', bodyType, (req, res) => {
     const b = isAdmin(req) ? req.body ?? {} : { ...req.body, coachId: req.user.id };
-    const prev = b.previousId ? surveys().find((s) => s.id === b.previousId && (isAdmin(req) || s.coachId === req.user.id)) : null;
+    const prev = b.previousId ? surveys().find((s) => s.id === b.previousId && surveyTypeOf(s) === req.surveyType && (isAdmin(req) || s.coachId === req.user.id)) : null;
     const orgName = text(b.orgName, 60) ?? prev?.orgName; const title = text(b.title, 60);
     if (!orgName || !title) return bad(res, '請填組織名稱與場次名稱（各 60 字內）。');
     if (!isDate(b.startDate) || !isDate(b.endDate) || b.endDate < b.startDate) return bad(res, '請填正確的起訖日。');
     if (!coachOk(b.coachId || null)) return bad(res, '找不到這位教練。');
     if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
     if (b.previousId && !prev?.launchedAt) return bad(res, '找不到要比較的上一場。');
+    const spec = SURVEY_TYPES[req.surveyType]; const companyContact = text(b.companyContact, 200);
+    if (spec.needsContact && !companyContact) return bad(res, CONTACT_ERROR);
     const now = new Date().toISOString();
-    const s = { id: randomUUID(), orgName, title, startDate: b.startDate, endDate: b.endDate, coachId: b.coachId || null, previousId: prev?.id ?? null, groupBy: prev ? groupByOf(prev) : b.groupBy ?? 'unit', bank: structuredClone(prev?.bank ?? currentBank()), createdAt: now, updatedAt: now };
+    const s = { id: randomUUID(), orgName, title, startDate: b.startDate, endDate: b.endDate, coachId: b.coachId || null, previousId: prev?.id ?? null, groupBy: prev ? groupByOf(prev) : b.groupBy ?? 'unit', bank: structuredClone(prev?.bank ?? spec.bank()), createdAt: now, updatedAt: now, ...(req.surveyType === 'engagement' ? {} : { surveyType: req.surveyType }), ...(spec.needsContact ? { companyContact } : {}), ...(spec.openOptional ? { openEnabled: b.openEnabled === true } : {}) };
     surveys().push(s);
     auditLog(req, 'create_engagement_survey', { surveyId: s.id }); db.persist();
     return res.status(201).json({ survey: summary(s) });
@@ -94,7 +121,7 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
   // 沒有權限與不存在回同一種答案。
   router.param('id', (req, res, next, id) => {
     const s = surveys().find((x) => x.id === id);
-    if (!s || !(isAdmin(req) || s.coachId === req.user.id)) return res.status(404).json({ error: '找不到這份調查' });
+    if (!s || !typeOn(surveyTypeOf(s)) || !(isAdmin(req) || s.coachId === req.user.id)) return res.status(404).json({ error: '找不到這份調查' });
     req.survey = s;
     return next();
   });
@@ -106,6 +133,10 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const status = statusOf(s);
     if (b.groupBy !== undefined && !GROUP_BY.includes(b.groupBy)) return bad(res, '請選擇分單位或分層級。');
     if (b.groupBy !== undefined && b.groupBy !== groupByOf(s) && (s.launchedAt || s.previousId)) return conflict(res, 'GROUP_BY_LOCKED', s.previousId ? '複測要和上一場用同一種分法。' : '發出後不能改成另一種分法。');
+    const contact = specOf(s).needsContact && b.companyContact !== undefined ? text(b.companyContact, 200) : undefined;
+    if (contact === null) return bad(res, CONTACT_ERROR);
+    const openChanged = specOf(s).openOptional && b.openEnabled !== undefined && (b.openEnabled === true) !== Boolean(s.openEnabled);
+    if (openChanged && s.launchedAt) return conflict(res, 'LAUNCHED', '發出後不能改開放題。');
     const next = { orgName: s.orgName, title: s.title, startDate: s.startDate, endDate: s.endDate };
     for (const k of Object.keys(next)) if (b[k] !== undefined) next[k] = b[k];
     const datesChanged = next.startDate !== s.startDate || next.endDate !== s.endDate;
@@ -116,6 +147,8 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (datesChanged && s.launchedAt && next.endDate < today) return bad(res, '截止日不能早於今天。要提前結束，請按「提前截止」。');
     Object.assign(s, { ...next, orgName: next.orgName.trim(), title: next.title.trim(), updatedAt: new Date().toISOString() });
     if (b.groupBy !== undefined) s.groupBy = b.groupBy;
+    if (contact) s.companyContact = contact;
+    if (openChanged) { s.openEnabled = b.openEnabled === true; delete s.submittedAt; } // 多問一題要重新送審
     if (b.coachId !== undefined) s.coachId = b.coachId || null;
     auditLog(req, 'update_engagement_survey', { surveyId: s.id }); db.persist();
     return res.json(detail(req, s));
@@ -156,8 +189,9 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     const s = req.survey;
     if (s.launchedAt) return conflict(res, 'LAUNCHED', '邀請已經發出過。');
     if (s.submittedAt && !isAdmin(req)) return conflict(res, 'PENDING', '名單已經送出，等管理員核准。');
-    if (!bankApproved(db, s.previousId ? s.bank.version : currentBank().version)) return conflict(res, 'BANK_NOT_APPROVED', '題庫還是草稿，管理員核可後才能發出。');
-    if (of('engagementInvitees', s).length < MIN_ENGAGEMENT) return conflict(res, 'TOO_FEW', `受邀人數要滿 ${MIN_ENGAGEMENT} 人，才能保護匿名。`);
+    if (!bankReady(s)) return conflict(res, 'BANK_NOT_APPROVED', '題庫還是草稿，管理員核可後才能發出。');
+    const block = launchBlock(s, of('engagementInvitees', s).length);
+    if (block) return conflict(res, block.code, block.error);
     if (Date.parse(`${s.endDate}T23:59:59+08:00`) <= Date.now()) return conflict(res, 'ENDED', '截止日已經過了，請先改日期。');
     const roster = rosterSummary(db, s);
     if (!isAdmin(req)) {
@@ -216,12 +250,16 @@ export function createEngagementRouter({ db, requireAuth, requireCoach }) {
     if (finalizeSurvey(db, s)) db.persist();
     return next();
   };
-  router.get('/:id/report', closed, (req, res) => res.json({ report: buildReport(db, req.survey) }));
+  router.get('/:id/report', closed, (req, res) => {
+    const report = buildReport(db, req.survey);
+    const { bookingUrl } = report.overall?.id === 'priority' ? bookingConfig() : {};
+    res.json({ report: { ...report, ...(bookingUrl ? { bookingUrl } : {}) } });
+  });
   // 文字題原文：管理員與負責的教練（2026-12-24 決策）；主管角色不行。
   router.get('/:id/comments', closed, (req, res) => {
     const all = of('engagementComments', req.survey);
     auditLog(req, 'view_engagement_comments', { surveyId: req.survey.id });
-    res.json({ questions: req.survey.bank.open.map((q) => { const texts = all.filter((c) => c.questionId === q.id).map((c) => c.text); return texts.length < MIN_ENGAGEMENT ? { ...q, hidden: true } : { ...q, texts: shuffle(texts) }; }) });
+    res.json({ questions: openQuestionsOf(req.survey).map((q) => { const texts = all.filter((c) => c.questionId === q.id).map((c) => c.text); return texts.length < MIN_ENGAGEMENT ? { ...q, hidden: true } : { ...q, texts: shuffle(texts) }; }) });
   });
 
   // ── S6b：焦點團體與行動方案 ──

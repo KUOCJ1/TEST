@@ -51,6 +51,7 @@ import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
 import { useFeatures } from './hooks/useFeatures';
+import { enabledKinds } from './engagement/surveyKinds';
 import { isSelf, selfSubmissions } from './utils/ownSubmissions.js';
 
 const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
@@ -58,7 +59,7 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '敬業度調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '匿名調查'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
@@ -354,13 +355,13 @@ function AppShellInner() {
   const handleResultLoad = useCallback((result) => setChatContext({ result }), []);
 
   // shortLabel 供手機底部導覽使用（寬度有限，取最短可辨識的字樣）。
-  const engagementOn = useFeatures().engagement && isCoach;
+  const features = useFeatures(); const surveyKinds = isCoach ? enabledKinds(features) : [];
   const hasTeam = useMyTeam(location.pathname.split('/')[1] ?? '');
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
   // 導覽架構見 navModel.js：選單只列目前工作區的功能。個人設定這類共用頁沿用剛才的工作區。
-  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, engagementOn });
+  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, surveyKinds });
   const [lastWorkspace, setLastWorkspace] = useState('learn');
   const pathWorkspace = workspaceIdOf(location.pathname);
   if (pathWorkspace && pathWorkspace !== lastWorkspace) setLastWorkspace(pathWorkspace);

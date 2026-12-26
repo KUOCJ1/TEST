@@ -1,3 +1,4 @@
+import { previousOf } from '../utils/focusReport.js';
 import { selfSubmissions } from '../utils/ownSubmissions.js';
 import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -208,6 +209,8 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
     {reportSub && (
       <LearningScope submissionId={reportSub.id}><PrintableReport
         result={reportSub.result}
+        submissionId={reportSub.id}
+        previous={previousOf(filtered, reportSub)}
         benchmark={benchmarkForActive}
         user={user}
         submittedAt={reportSub.createdAt}
@@ -275,6 +278,8 @@ export default function UserDashboard({ user, initialAssessmentId, onTakeSurvey,
           )}
           <ResultPanel
             result={latest.result}
+            submissionId={latest.id}
+            previous={previousOf(filtered, latest)}
             onRetake={() => onTakeSurvey(activeId)}
             onCopy={handleCopy}
             copied={copied}
