@@ -17,6 +17,7 @@ import { KINDS, NOTIFY_TYPE_IDS, createApproval, pendingApprovalCount } from '..
 import { isArchived } from '../lib/groupArchive.js';
 import { learnerIdsOf, isLearnerAccount } from '../lib/learners.js';
 import { MIN_GROUP } from '../lib/privacyThreshold.js';
+import { clientMinOf } from '../lib/clientThreshold.js';
 import { getGroupPhase } from '../lib/helpers.js';
 import { appBaseUrl } from '../lib/mailer.js';
 import { aiStatusView, pingOpenRouter } from '../lib/aiStatus.js';
@@ -73,7 +74,8 @@ function groupView(db, g, { detail = false } = {}) {
 export function groupReportSummary(db, g) {
   const users = new Map((db.data.users ?? []).map((u) => [u.id, u]));
   const learners = learnerIdsOf(db, g).filter((id) => !users.get(id)?.isTest);
-  const out = { groupId: g.id, name: g.name, assessmentId: g.assessmentId, learnerCount: learners.length, minGroup: MIN_GROUP, phases: {} };
+  const min = clientMinOf(g.assessmentId); // 有些評量給客戶端的門檻是 5 人
+  const out = { groupId: g.id, name: g.name, assessmentId: g.assessmentId, learnerCount: learners.length, minGroup: min, phases: {} };
   for (const phase of ['pre', 'post']) {
     const latest = new Map();
     for (const s of db.data.submissions ?? []) {
@@ -82,8 +84,8 @@ export function groupReportSummary(db, g) {
       if (!prev || new Date(s.createdAt) > new Date(prev.createdAt)) latest.set(s.userId, s);
     }
     const subs = [...latest.values()];
-    if (subs.length < MIN_GROUP) {
-      out.phases[phase] = { completed: subs.length >= 1 ? null : 0, available: false, reason: `完成人數少於 ${MIN_GROUP} 位，為保護個人資料不提供分數` };
+    if (subs.length < min) {
+      out.phases[phase] = { completed: subs.length >= 1 ? null : 0, available: false, reason: `完成人數少於 ${min} 位，為保護個人資料不提供分數` };
       continue;
     }
     const dims = new Map();
@@ -97,7 +99,7 @@ export function groupReportSummary(db, g) {
     out.phases[phase] = {
       completed: subs.length,
       available: true,
-      dimensions: [...dims.values()].filter((e) => e.n >= MIN_GROUP).map((e) => ({ id: e.id, name: e.name, average: Math.round((e.sum / e.n) * 100) / 100 })),
+      dimensions: [...dims.values()].filter((e) => e.n >= min).map((e) => ({ id: e.id, name: e.name, average: Math.round((e.sum / e.n) * 100) / 100 })),
     };
   }
   return out;

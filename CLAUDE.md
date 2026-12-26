@@ -73,6 +73,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **學習發展方式**：結果頁的延伸閱讀、微練習、目標、教材一律讀 `useLearning()`（`src/survey/learning/learningContext.js`），不要自己判斷班級
 - **主管角色**（`/api/team/*`，`docs/MANAGER_ROLE.md`）：主管不是 `users.role`；看不看得到學員一律用 `lib/managers.js` 的 `activeRelation`，不成立回 404；回應用白名單欄位。主管視同客戶（少於 3 人不顯示、看不到評分者）；評測摘要要學員逐份同意；發展計畫草稿只有本人看得到，提醒與通知不放計畫內容（`lib/plans.js`、`lib/planReminders.js`）；羅盤他評平均只從 `lib/othersSnapshot.js` 讀（同意當下固定、不可相減反推），不要即時計算
 - **敬業度調查**（`/api/engagement/*`，`docs/ENGAGEMENT_SURVEY.md`）：匿名，門檻 5 人（`MIN_ENGAGEMENT`）；名單、連結、答案之間不得出現共同欄位或時間；一場只分單位或只分層級（`groupBy`），兩種並存會被相減反推；教練的名單要管理員核准；結果只從 `buildReport` 出去；開放題原文只給管理員與負責的教練（主管不行）、不送 AI；改題目升 `BANK_VERSION`
+- **個人 AI 應用力自評**（`ai-individual`，`docs/AI_INDIVIDUAL.md`）：F4 的個人作答任何端點都不回傳，只給 5 人以上的整體比例、不分部門；客戶端彙總用 `clientMinOf`（5 人，`utils/clientThreshold.js` 與 `server/src/lib/clientThreshold.js` 同步）；規則集中在 `server/src/lib/aiIndividual.js`。公司與員工對照只走 `/api/admin/company-maturity/*`，不帶企業版的旗標、燈號、追問、預備單
 - **自動提醒** 一律用 `createSender(kind)`（`server/src/lib/reminders.js`），不直接 `sendMail`；360° 提醒只寄評分者本人
 - **新增學員功能**要決定試用帳號能不能用，並在伺服器端擋（403 `TRIAL_LOCKED`）
 - **`publicUser` 是白名單**，不放 `totp`／`line`／會員資料；給本人的回應用 `selfUser`
@@ -95,6 +96,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 自動提醒與 LINE | PLATFORM_MANUAL 10.4；`docs/LINE_SETUP.md` |
 | 領導力羅盤、接班準備度 | PLATFORM_MANUAL 5.5；`docs/leadership-new/` |
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
+| 個人 AI 應用力自評、公司與員工對照 | `docs/AI_INDIVIDUAL.md` |
 | 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
 | 敬業度調查（匿名、門檻 5 人） | `docs/ENGAGEMENT_SURVEY.md` |
 | 行銷活動 `/ai-check` | `docs/CAMPAIGN_AI_MATURITY.md` |
