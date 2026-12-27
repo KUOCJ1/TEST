@@ -1,5 +1,6 @@
 import { isGroupArchived, archivedConflict } from '../lib/groupArchive.js';
 import { coachScope, coachHasAssessment } from '../lib/coachScope.js';
+import { AI_ID, cleanAiAnswers } from '../lib/aiIndividual.js';
 import { pendingExtraGroups } from '../lib/extraAssessments.js';
 import { Router } from 'express';
 import { isRetiredAssessment } from '../lib/retired.js';
@@ -98,6 +99,8 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     // 已下架的題庫（含評分者點到舊邀請連結）：寫明「已結束」，不是「未開放」。
     if (assessmentRecord.retired) return res.status(403).json({ code: 'ASSESSMENT_DISABLED', error: '這份評量已結束' });
     if (!assessmentRecord.enabled) return res.status(403).json({ code: 'ASSESSMENT_DISABLED', error: '這份評量目前未開放' });
+    const aiAnswers = effectiveAssessmentId === AI_ID ? cleanAiAnswers(answers) : null;
+    if (effectiveAssessmentId === AI_ID && !aiAnswers) return res.status(400).json({ code: 'INVALID_ANSWERS', error: '還有題目沒有作答，請補齊後再送出' });
     // 高敏感評量：伺服器端確認已同意現行版政策。
     if (CONSENT_REQUIRED_ASSESSMENTS.has(effectiveAssessmentId) && req.user.consent?.version !== POLICY_VERSION) {
       return res.status(403).json({ code: 'CONSENT_REQUIRED', error: '請先同意最新的隱私權政策' });
@@ -171,7 +174,7 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
       ...(extraGroup && { surveyGroupId: extraGroup.id }),
       phase: effectivePhase,
       createdAt: new Date().toISOString(),
-      answers: answers && typeof answers === 'object' ? answers : {},
+      answers: aiAnswers ?? (answers && typeof answers === 'object' ? answers : {}),
       result,
     };
     db.data.submissions.push(record);

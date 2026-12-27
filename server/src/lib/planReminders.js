@@ -9,7 +9,7 @@ import { planStatus, writeGate } from './plans.js';
 // 主管與發展計畫的提醒（S5）。信與 LINE 都不放計畫內容、分數或追蹤紀錄，只提醒「該做什麼」。
 //  手動：主管對同一人 7 天一次（跨項目、跨班合計），不佔自動提醒的每週額度。
 //  自動：走 createSender（每人每週 1 則）——學員 30 天沒更新進度、主管 5 天沒處理送出的計畫。
-//  即時：送出、確認、退回，屬交易型通知，不受每週上限。
+//  即時：送出、確認、退回，屬交易型通知，不受每週上限。目標評語與回覆同樣即時，但同一份計畫、同一方 24 小時最多一則。
 // 三種都看個人設定的「發展計畫與主管通知」（preferences.remindPlan）與總開關「評測提醒」。
 const DAY = 86400000;
 export const MANUAL_COOLDOWN_DAYS = 7;
@@ -58,17 +58,27 @@ export async function sendManualReminder(db, { channelOptions = {}, now = Date.n
   return { ok: true, channel: r.channel ?? 'email' };
 }
 
-/** 送出／確認／退回的即時通知。寄信失敗不影響操作本身。 */
+/** 送出／確認／退回，以及目標評語（comment：主管寫；reply：學員回覆）的即時通知。寄信失敗不影響操作本身。 */
 export async function notifyPlan(db, plan, event, channelOptions = {}) {
   const gate = writeGate(db, plan.learnerId, plan.groupId);
   if (!gate.assignment) return { ok: false };
   const learner = userOf(db, plan.learnerId);
   const manager = userOf(db, gate.assignment.managerId);
-  const to = event === 'submitted' ? manager : learner;
+  const toManager = ['submitted', 'reply'].includes(event);
+  const to = toManager ? manager : learner;
   if (!wantsPlan(to)) return { ok: false };
   if (event === 'submitted') {
     if (plan.managerNotifiedAt && Date.now() - Date.parse(plan.managerNotifiedAt) < 3600000) return { ok: false }; // 連續改了又送，1 小時內只通知一次
     plan.managerNotifiedAt = new Date().toISOString();
+  }
+  if (['comment', 'reply'].includes(event)) {
+    const side = toManager ? 'manager' : 'learner';
+    const last = plan.commentNotified?.[side];
+    if (last && Date.now() - Date.parse(last) < DAY) return { ok: false };
+    plan.commentNotified = { ...plan.commentNotified, [side]: new Date().toISOString() };
+    const c = toManager ? mail(manager, `【${gate.group.name}】${learner.name} 回覆了您的評語`, [`${learner.name} 在個人發展計畫的目標下面回覆了您，請到平台查看。`], '/team')
+      : mail(learner, `【${gate.group.name}】主管在你的發展目標寫了評語`, [`${manager.name} 在你的個人發展計畫寫了評語，請到平台查看。`], '/my-plan');
+    return createReminderSender(db, { kind: 'plan-event', capped: false, ...channelOptions })(c);
   }
   const m = event === 'submitted' ? mail(manager, `【${gate.group.name}】${learner.name} 送出了發展計畫`, [`${learner.name} 送出了個人發展計畫，請您確認，或附上意見退回。`], '/team')
     : mail(learner, `【${gate.group.name}】主管${event === 'confirmed' ? '確認了' : '退回了'}你的發展計畫`, [event === 'confirmed' ? `${manager.name} 確認了你的個人發展計畫，可以開始執行了。` : `${manager.name} 對你的個人發展計畫有一些意見，請到平台查看並修改後再送出。`], '/my-plan');

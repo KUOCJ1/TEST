@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import LoadingState from './LoadingState';
+import RaterPrivacyNote from './RaterPrivacyNote';
 import { InvitationsToRate } from './compass/RaterInvitePanel.jsx';
 
 const RATER_TYPES = [
@@ -9,7 +10,7 @@ const RATER_TYPES = [
   { id: 'subordinate', label: '部屬評', desc: '我是對方的下屬' },
 ];
 
-export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null, initialRaterType = '', strictAssessmentId = null }) {
+export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null, initialRaterType = '', strictAssessmentId = null, assessmentId = null }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rateeId, setRateeId] = useState(initialRateeId);
@@ -155,9 +156,7 @@ export default function RaterSetup({ onConfirm, onCancel, initialRateeId = null,
           </div>
         </div>
 
-        <p className="mt-4 text-center text-xs text-slate-400">
-          同儕評與部屬評的回饋將以匿名方式呈現給被評者
-        </p>
+        {!strictAssessmentId && <RaterPrivacyNote assessmentId={assessmentId} className="mt-4" />}
       </div>
     </main>
   );

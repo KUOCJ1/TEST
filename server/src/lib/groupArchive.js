@@ -116,6 +116,7 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
     const ids = new Set(subs.map((s) => s.id));
     db.data.submissions = db.data.submissions.filter((s) => !ids.has(s.id));
     counts.submissions = ids.size;
+    db.data.wpvScenarioAnswers = (db.data.wpvScenarioAnswers ?? []).filter((r) => !ids.has(r.submissionId));
     const before = (db.data.raterComments ?? []).length;
     db.data.raterComments = (db.data.raterComments ?? []).filter((c) => !ids.has(c.submissionId));
     counts.raterComments = before - db.data.raterComments.length;

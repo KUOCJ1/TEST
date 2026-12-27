@@ -1,3 +1,4 @@
+import { previousOf } from '../utils/focusReport.js';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, FileText, Pencil, CalendarPlus } from 'lucide-react';
 import ResultPanel from '../components/ResultPanel';
@@ -23,6 +24,7 @@ export default function MemberDrawer({
   onSelectIndex,
   onClose,
   groupBenchmark,
+  submissions = [],
   focusDimensionIds = [],
   currentUserId,
   onCommentSaved,
@@ -167,6 +169,8 @@ export default function MemberDrawer({
               <CoachPulseSummary member={member} />
               <ResultPanel
                 result={member.submission.result}
+                submissionId={member.submission.id}
+                previous={previousOf(submissions, member.submission)}
                 percentile={percentile}
                 benchmarkDims={groupBenchmark?.dimensionAverages ?? null}
                 focusDimensionIds={focusDimensionIds}

@@ -43,6 +43,15 @@ for (const size of SIZES) {
     await mp.reload(); await mp.getByRole('tab', { name: '發展計畫' }).click(); await mp.getByRole('button', { name: '確認計畫' }).click(); await expect(mp.getByRole('heading', { name: /執行中/ })).toBeVisible();
     await mp.getByRole('tab', { name: '追蹤紀錄' }).click(); await expect(mp.getByText('換主管後，新主管看得到這些紀錄。')).toBeVisible(); await mp.getByLabel('寫一則追蹤紀錄').fill('第一週看到成果了'); await mp.getByRole('button', { name: '新增紀錄' }).click(); await expect(mp.getByText('第一週看到成果了')).toBeVisible();
 
+    // 單一目標的評語：主管寫、學員回覆、主管看得到
+    await mp.getByRole('tab', { name: '發展計畫' }).click(); await mp.getByRole('button', { name: '第 1 項寫評語' }).click(); await noOverflow(mp, '主管寫評語'); await full(mp, `goal-comment-write-${size.w}`);
+    await mp.getByLabel('給這個目標的評語').fill('先挑一場例會試，做完我們一起看'); await mp.getByRole('button', { name: '送出', exact: true }).click();
+    await expect(mp.getByRole('region', { name: '第 1 項的評語' })).toContainText('先挑一場例會試');
+    await lp.reload(); const thread = lp.getByRole('region', { name: '第 1 項的評語' }); await expect(thread).toContainText('先挑一場例會試');
+    await thread.getByRole('button', { name: '第 1 項回覆' }).click(); await thread.getByLabel('回覆主管').fill('好，下週二試'); await thread.getByRole('button', { name: '送出', exact: true }).click(); await expect(thread).toContainText('好，下週二試');
+    await noOverflow(lp, '學員看評語'); await full(lp, `goal-comment-reply-${size.w}`);
+    await mp.reload(); await mp.getByRole('tab', { name: '發展計畫' }).click(); await expect(mp.getByRole('region', { name: '第 1 項的評語' })).toContainText('好，下週二試');
+
     await mp.getByRole('button', { name: '提醒 林學員' }).click(); await mp.getByLabel(/想說的話/).fill('辛苦了'); await mp.getByRole('button', { name: '預覽' }).click();
     await expect(mp.getByLabel('提醒預覽')).toContainText('辛苦了'); await noOverflow(mp, '主管提醒'); await full(mp, `s5-remind-${size.w}`);
 
@@ -50,7 +59,7 @@ for (const size of SIZES) {
     const cp = await openAs(browser, coach, size);
     await cp.goto('/coach'); await cp.getByRole('button', { name: '報到與名單', exact: true }).click();
     const panel = cp.getByRole('region', { name: '直屬主管' }); await expect(panel).toContainText('發展計畫已確認 1 位', { timeout: 15000 });
-    await panel.getByRole('button', { name: '查看 林學員 的發展計畫' }).click(); await expect(panel).toContainText('連續 8 週'); await expect(panel).not.toContainText('第一週看到成果了');
+    await panel.getByRole('button', { name: '查看 林學員 的發展計畫' }).click(); await expect(panel).toContainText('連續 8 週'); await expect(panel).not.toContainText('第一週看到成果了'); await expect(panel).not.toContainText('先挑一場例會試');
     await noOverflow(cp, '教練主管面板'); if (process.env.SHOTS_DIR) await panel.screenshot({ path: `${process.env.SHOTS_DIR}/s5-coach-${size.w}.png` });
     const ap = await openAs(browser, { ctx: await adminCtx() }, size);
     await ap.goto('/admin?tab=groups'); await acceptConsentIfAsked(ap); await ap.goto('/admin?tab=groups'); const rel = ap.getByRole('region', { name: '主管關係' }); await rel.getByLabel('搜尋主管關係').fill(boss.email); await expect(rel.getByRole('listitem')).toHaveCount(1);
@@ -60,7 +69,7 @@ for (const size of SIZES) {
     await lp.getByRole('checkbox', { name: '選一場例會試做' }).click(); await expect(lp.getByRole('checkbox', { name: '選一場例會試做' })).toBeChecked();
     await mp.goto('/team'); await expect(mp.getByRole('listitem').filter({ hasText: '林學員' })).toContainText('完成 1／1 個行動（100%）'); await noOverflow(mp, '團隊頁'); await full(mp, `s5-team-${size.w}`);
     await noOverflow(lp, '執行中'); await full(lp, `s4-run-${size.w}`);
-    await lp.getByRole('button', { name: '列印' }).click(); await expect(lp.locator('#report-portal')).toContainText('成功指標'); if (process.env.SHOTS_DIR) await lp.screenshot({ path: `${process.env.SHOTS_DIR}/s4-print-${size.w}.png` });
+    await lp.getByRole('button', { name: '列印' }).click(); await expect(lp.locator('#report-portal')).toContainText('成功指標'); await expect(lp.locator('#report-portal')).toContainText('先挑一場例會試'); if (process.env.SHOTS_DIR) await lp.screenshot({ path: `${process.env.SHOTS_DIR}/s4-print-${size.w}.png` });
     if (process.env.SHOTS_DIR && size.w === 1280) { const pdf = await lp.pdf({ preferCSSPageSize: true }); (await import('node:fs')).writeFileSync(`${process.env.SHOTS_DIR}/s4-plan.pdf`, pdf); }
     await lp.getByRole('button', { name: '關閉' }).click();
     await lp.getByRole('button', { name: /第 1 項標記完成/ }).click(); await lp.getByRole('button', { name: '整份計畫完成' }).click();

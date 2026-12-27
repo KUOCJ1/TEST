@@ -19,6 +19,8 @@
 | `COACH_PREP_ENABLED` 教練備課助手 | 關閉（程式預設） | 建議第一個開 |
 | `MANAGER_ROLE_ENABLED` 主管角色 | 關閉（程式預設） | 第二個開 |
 | `ENGAGEMENT_ENABLED` 敬業度調查 | 關閉（程式預設） | 先套用 Nginx 不留紀錄設定（`ENGAGEMENT_SURVEY.md`） |
+| `WPV_ENABLED` 職場不法侵害風險健檢 | 關閉（程式預設；WO-05，未合併、未部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`WPV_SURVEY.md`） |
+| `PSYSAFE_ENABLED` 團隊心理安全感盤點 | 關閉（程式預設；WO-06，未合併、未部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`PSYSAFE_SURVEY.md`） |
 
 主機 `.env` 的實際值還沒有人回報過，用 `docs/uat/UAT_2026-12-26.md` 的 A3 確認。
 
@@ -32,16 +34,17 @@
 | WO-04 題庫分類、隱藏兩份下架題庫、政策 `2026-12-29.1`（分支最新版） | 題庫依類別分組顯示；所有用戶要重新同意一次。收到刪除請求時依 `PRIVACY_COMPLIANCE.md` 4.1 人工刪除副本。**12/29 之後才部署** |
 | M01 一條路（`ee77552`） | `/ai-check` 報告頁與報告信串到 `/company-check`，再預約；`/company-check` 說明是預約前的深度版。文案 CJ哥 2026-12-25 已核准 |
 | D-13、D-21、D-22（`155315a`） | 主管追蹤紀錄說明、敬業度全體提醒、改善門檻註明參考值。都在關閉的開關後面，部署後畫面不變 |
+| 整合分支 `claude/release-candidate`（2026-12-25） | 一次包含 PR #8、#10、#9（新評量，開關全部關閉）、#11（講座現場登入額度）、#13（360° 評分者告知、同事待評分提醒）、#14（semver、QR 與邀請限流、主管分享）、#15（手機觸控目標）。`POLICY_VERSION` 沒有因此再升 |
 
 ## 已知問題
 
 | 問題 | 影響 | 追蹤 |
 |---|---|---|
 | git 歷史與 `gh-pages` 舊提交仍有 L9D 原文（repo 公開） | 會翻歷史的人看得到 | `RETIRE_L9D.md`「風險與提醒」，要不要改寫歷史由 CJ哥 決定 |
-| `/company-check` 走登入限流 | 講座現場同一個 Wi-Fi 約 5 人就會被擋 | BACKLOG R08 |
-| 360° 他評頁沒有寫教練看得到評分者姓名與分數 | 評分者可能以為對教練也匿名 | BACKLOG M02 |
-| npm audit 1 個 moderate（後端 `semver`） | 目前未見可直接利用的路徑，仍應更新 | BACKLOG R09 |
-| 偶發 e2e（`focus-visible`、主管分享 1280px） | 只影響 CI，偶爾要重跑 | BACKLOG C07 |
+| `/company-check` 走登入限流 | 講座現場同一個 Wi-Fi 約 5 人就會被擋。已修好，待部署 | BACKLOG R08 |
+| 360° 他評頁沒有寫教練看得到評分者姓名與分數 | 評分者可能以為對教練也匿名。已修好，待部署 | BACKLOG M02 |
+| npm audit 1 個 moderate（後端 `semver`） | 已升到 7.8.6，待部署 | BACKLOG R09 |
+| 偶發 e2e（`focus-visible`、主管分享 1280px） | 主管分享的根因是邀請連結限流，已修好、待部署；焦點測試再觀察 | BACKLOG C07 |
 
 ## 需要 CJ哥 做的事
 
@@ -50,4 +53,7 @@
 - [ ] 確認教練看得到與看不到的範圍（進行中）
 - [ ] 依 `docs/uat/UAT_2026-12-26.md` 走查，並確認三個開關的實際值
 - [ ] 主機顯示「System restart required」，找離峰時間重開
+- [ ] WO-05：請律師看職場健檢的政策草稿（`POLICY_CHANGES_2026-12.md`）；決定何時輸入情境判讀答案
+- [ ] WO-06：請律師看團隊心理安全感盤點的政策草稿（`POLICY_CHANGES_2026-12.md`）
+- [ ] WO-07：請律師看個人 AI 應用力自評的政策草稿（`POLICY_CHANGES_2026-12.md`）；題庫預設停用，未合併、未部署
 - [x] 回覆 [DECISIONS.md](DECISIONS.md) 的 24 項待確認（2026-12-25 全部定案）

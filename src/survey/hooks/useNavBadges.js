@@ -20,11 +20,11 @@ export function useNavBadges(section) {
     Promise.all([
       opt(api.assessments(), []), opt(api.mySubmissions(), []), opt(api.myGroups(), []), opt(api.groupMembers(), []),
       opt(api.myGoals(), []), opt(api.groupInvites(), []), opt(api.myPractice(), null), opt(api.myReflections(), []),
-      opt(api.pulsesToRate?.(), []),
-    ]).then(([assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice, reflections, pulses]) => {
+      opt(api.pulsesToRate?.(), []), opt(api.raterInvitesMine?.(), null),
+    ]).then(([assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice, reflections, pulses, invites]) => {
       if (!alive) return;
       setBadges(computeNavBadges({
-        assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice,
+        assessments, mySubmissions, myGroups, groupMembers, goals, groupInvites, practice, raterInvites: invites?.toRate ?? [],
         reflectionsPending: (reflections ?? []).filter((x) => !x.reflection).length,
         pulsesToRate: (pulses ?? []).length,
       }));

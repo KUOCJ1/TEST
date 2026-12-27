@@ -21,6 +21,7 @@ export function createPublicRouter({ db }) {
   const joinLookupLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 30,
+    skipSuccessfulRequests: true, // 只算查不到的：全班同一個 Wi-Fi 一起掃 QR 時，成功的也算會把第 31 人擋掉
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: '請求過於頻繁，請稍後再試' },

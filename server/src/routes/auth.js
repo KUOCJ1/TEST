@@ -90,6 +90,20 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     legacyHeaders: false,
     message: { code: 'RATE_LIMIT', error: '登入失敗次數過多，請稍後再試' },
   });
+  // 專用入口 /company-check（登入連結、從這個入口用 Google 登入）：講座現場多人共用一個對外 IP，額度和一般登入分開。
+  // 這裡沒有密碼可猜（一次性權杖、Google 簽章），亂試仍受 failedLoginLimiter 限制；同一個 Email 60 秒內也不重寄。
+  // 寄信與完成登入各一份額度，一個人各用一次。ENTRY_LOGIN_LIMIT 填錯（0、負數、非整數）用預設。
+  const entryLimit = () => { const v = Number(process.env.ENTRY_LOGIN_LIMIT); return Number.isInteger(v) && v > 0 ? v : 60; };
+  const entryLimiter = () => rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: e2e ? 10000 : entryLimit(),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { code: 'RATE_LIMIT', error: '請求過於頻繁，請稍後再試' },
+  });
+  const entrySendLimiter = entryLimiter();
+  const entryDoneLimiter = entryLimiter();
+  const googleLimiter = (req, res, next) => (ENTRY_IDS.has(req.body?.entry) ? entryDoneLimiter : authLimiter)(req, res, next);
   const loginGuard = createLoginGuard({ maxFailures: e2e ? 10000 : 5 });
   const sensitiveLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -346,7 +360,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
   // - 只取 sub、email、name；不存任何 Google 權杖。
   // - 教練與管理員有開兩步驟驗證時，一樣要輸入驗證碼（前端用同一個 credential 再送一次）。
   // - 邀請碼的 Email 必須和 Google 帳號相同；不同時不建立帳號，請對方改用邀請上的帳號（不自動合併，避免冒用邀請）。
-  router.post('/auth/google', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
+  router.post('/auth/google', googleLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
     const { credential, joinCode, inviteCode, acceptPolicy } = req.body || {};
     const v = await verifyGoogleIdToken(credential);
     if (!v.ok) {
@@ -465,7 +479,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
   // 專用入口的 Email 登入連結（lib/entryLink.js）：不用設密碼。這裡只負責「寄信」，一律回同樣的成功畫面，
   // 不讓人探測哪些 Email 有帳號；真正建帳號、登入在 verify（點了信裡的連結才做）。
   const entryCooldown = createEntryCooldown();
-  router.post('/auth/entry-link', authLimiter, asyncHandler(async (req, res) => {
+  router.post('/auth/entry-link', entrySendLimiter, asyncHandler(async (req, res) => {
     const { email: bodyEmail, name, entry, acceptPolicy } = req.body || {};
     if (!ENTRY_IDS.has(entry)) return res.status(400).json({ code: 'VALIDATION_ERROR', error: '入口不正確' });
     const email = normalizeEmail(bodyEmail);
@@ -489,7 +503,7 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
     res.json({ ok: true });
   }));
 
-  router.post('/auth/entry-link/verify', authLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
+  router.post('/auth/entry-link/verify', entryDoneLimiter, failedLoginLimiter, asyncHandler(async (req, res) => {
     const rec = consumeEntryLink(db, req.body?.token);
     if (!rec || !ENTRY_IDS.has(rec.entry)) {
       return res.status(400).json({ code: 'LINK_INVALID', error: '這個連結已經失效或用過了，請回到頁面重新寄一封。' });

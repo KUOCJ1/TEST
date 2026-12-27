@@ -1,3 +1,4 @@
+import { previousOf } from '../utils/focusReport.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { benchmarkIfEnough } from '../utils/privacyThreshold.js';
 import { FileText, Copy, Presentation, Archive } from 'lucide-react';
@@ -447,6 +448,7 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
           onSelectIndex={setDrawerIndex}
           onClose={() => setDrawerIndex(null)}
           groupBenchmark={groupBenchmark}
+          submissions={groupDetail?.submissions}
           focusDimensionIds={groupDetail?.group.focusDimensionIds ?? []}
           currentUserId={currentUserId}
           onCommentSaved={handleCommentSaved}
@@ -459,6 +461,8 @@ export default function GroupWorkspace({ users, currentUserId, initialGroupId = 
       {pdfMember && (
         <PrintableReport
           result={pdfMember.submission.result}
+          submissionId={pdfMember.submission.id}
+          previous={previousOf(groupDetail?.submissions, pdfMember.submission)}
           benchmark={reportBenchmark}
           user={{ name: pdfMember.name, email: pdfMember.email }}
           submittedAt={pdfMember.submission.createdAt}

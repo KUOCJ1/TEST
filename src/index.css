@@ -165,6 +165,20 @@ body {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']) {
     min-height: 44px;
   }
+  /* 勾選與單選：整列文字都能點，列高至少 44px。 */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 44px;
+  }
+  /* 小字級的欄位在 iOS 聚焦時會放大整頁，手機上至少 16px。 */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em); /* 1em：包在小字 label 裡的欄位會繼承小字級 */
+  }
+  :is(input, textarea, select):is(.text-xs, .text-sm) {
+    font-size: max(16px, 0.92rem);
+  }
   .tap {
     display: inline-flex;
     align-items: center;
@@ -451,7 +465,9 @@ input.sr-only:focus-visible {
   [role='tab'],
   [role='menuitem'],
   summary,
-  select {
+  select,
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
     min-height: 44px;
   }
   button,

@@ -441,6 +441,7 @@ export function listRow(response, user, settings) {
     flagCount: consistencyFlags(draft, settings).length,
     consentContact: response.n.n6 === true,
     isTest: response.isTest === true,
+    projectId: response.projectId ?? null,
   };
 }
 

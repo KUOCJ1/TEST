@@ -137,8 +137,12 @@ export function setProgress(p, { itemId, actionId, done }) {
   return true;
 }
 
-export function addNote(p, user, by, body) {
-  const note = { id: randomUUID(), by, authorId: user.id, authorName: user.name, text: text(body, 1000), at: new Date().toISOString() };
+/**
+ * 追蹤紀錄；帶 item 就是寫給那個目標的評語。
+ * 評語同時記下當時的目標文字：之後目標改寫或移除，評語不刪也不改，仍看得出是針對哪一句話。
+ */
+export function addNote(p, user, by, body, item = null) {
+  const note = { id: randomUUID(), by, authorId: user.id, authorName: user.name, text: text(body, 1000), at: new Date().toISOString(), ...(item && { itemId: item.id, goal: item.goal }) };
   if (!note.text || p.notes.length >= MAX_NOTES) return null;
   p.notes.push(note);
   p.updatedAt = note.at; if (by === 'learner') p.lastProgressAt = note.at;
@@ -153,7 +157,7 @@ const shared = (p) => ({
   id: p.id, status: p.status, rev: p.rev, content: withProgress(p, p.content), returnNote: p.returnNote,
   submittedAt: p.submittedAt, confirmedAt: p.confirmedAt, completedAt: p.completedAt, lastProgressAt: p.lastProgressAt,
   versions: p.versions.map((v) => ({ startDate: v.startDate, endDate: v.endDate, confirmedAt: v.confirmedAt, items: v.items.map(({ id, dimensionName, goal, metric, dueDate }) => ({ id, dimensionName, goal, metric, dueDate })) })),
-  notes: p.notes.map(({ id, by, authorName, text: t, at }) => ({ id, by, authorName, text: t, at })),
+  notes: p.notes.map(({ id, by, authorName, text: t, at, itemId = null, goal = null }) => ({ id, by, authorName, text: t, at, itemId, goal })),
 });
 export const learnerView = (p, readOnly) => ({ ...shared(p), groupId: p.groupId, assessmentId: p.assessmentId, draft: withProgress(p, p.draft), readOnly: readOnly || p.status === 'done' });
 

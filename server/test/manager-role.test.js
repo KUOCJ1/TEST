@@ -41,6 +41,15 @@ async function setup() {
 }
 
 describe('主管角色', () => {
+  test('同公司多位主管同時點邀請連結：有效的查詢不佔額度；亂試代碼 30 次就擋，擋了也不影響提醒額度', async () => {
+    const { app, c, u, rows, codeFor } = await setup();
+    await c.post('/api/coach/groups/g1/managers').send({ rows: rows(u.amy, u.boss) }).expect(200);
+    const good = `/api/team/invite/${codeFor(u.boss.email)}`;
+    for (let i = 0; i < 40; i += 1) await request(app).get(good).expect(200);
+    for (let i = 0; i < 30; i += 1) await request(app).get('/api/team/invite/ZZZZZZZZ').expect(404);
+    await request(app).get('/api/team/invite/ZZZZZZZZ').expect(429);
+  });
+
   test('開關關閉：全部 404，註冊帶主管碼也不蒐集', async () => {
     const { u, login, c } = await setup(); delete process.env.MANAGER_ROLE_ENABLED;
     const a = await login(u.amy);

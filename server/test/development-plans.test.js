@@ -121,3 +121,71 @@ describe('個人發展計畫', () => {
     purgeUser(db, amy); assert.equal(db.data.developmentPlans.length, 0);
   });
 });
+
+describe('單一目標的評語', () => {
+  const ready = async () => {
+    const s = await setup(); s.appoint(s.boss); const a = await s.login(s.amy); const b = await s.login(s.boss); const M = `/api/team/${s.amy.id}/plan`;
+    const two = body(); two.items.push({ ...two.items[0], goal: '目標乙' });
+    await a.put(`${P}/g1/draft`).send(two).expect(200); await a.post(`${P}/g1/submit`).expect(200);
+    const plan = async () => (await b.get(M).expect(200)).body.plan;
+    const say = async (itemId, text = '主管評語', rev) => b.post(`${M}/notes`).send({ itemId, text, rev: rev ?? (await plan()).rev });
+    const revise = async (change) => { const c = cur(await a.get(P)).content; await a.put(`${P}/g1/draft`).send({ ...c, items: change(c.items) }).expect(200); await a.post(`${P}/g1/submit`).expect(200); };
+    return { ...s, a, b, M, plan, say, revise };
+  };
+
+  test('主管寫在指定目標、學員看得到並可回覆；沒有指定目標的仍是一般追蹤紀錄', async () => {
+    const { a, b, M, plan, say } = await ready(); const [one, two] = (await plan()).content.items;
+    await say(two.id).then((r) => assert.equal(r.status, 200)); await b.post(`${M}/notes`).send({ text: '一般紀錄' }).expect(200);
+    await a.post(`${P}/g1/notes`).send({ itemId: two.id, text: '學員回覆' }).expect(200);
+    const expected = [['manager', two.id, '目標乙', '主管評語'], ['manager', null, null, '一般紀錄'], ['learner', two.id, '目標乙', '學員回覆']];
+    for (const p of [cur(await a.get(P)), await plan()]) assert.deepEqual(p.notes.map((n) => [n.by, n.itemId, n.goal, n.text]), expected);
+    assert.ok(!(await plan()).notes.some((n) => n.itemId === one.id));
+    assert.ok(!JSON.stringify(await plan()).includes('authorId'));
+  });
+
+  test('目標改寫或移除：舊評語不刪、不改，留著當時的目標文字；之後不能再寫到已移除的目標', async () => {
+    const { a, plan, say, revise } = await ready(); const [one, two] = (await plan()).content.items; await say(one.id, '給一'); await say(two.id, '給乙');
+    await revise(([x, y]) => [{ ...x, goal: '目標一改' }, y]);
+    let p = await plan(); assert.equal(p.content.items[0].goal, '目標一改'); assert.deepEqual(p.notes.map((n) => [n.itemId, n.goal]), [[one.id, '目標一'], [two.id, '目標乙']]);
+    await say(one.id, '改得好'); assert.equal((await plan()).notes[2].goal, '目標一改');
+    await revise(([x]) => [x]); p = await plan(); assert.equal(p.content.items.length, 1); assert.deepEqual(p.notes.map((n) => n.text), ['給一', '給乙', '改得好']); assert.equal(p.notes[1].goal, '目標乙');
+    const r = await say(two.id); assert.equal(r.status, 409); assert.equal(r.body.code, 'PLAN_CHANGED'); await a.post(`${P}/g1/notes`).send({ itemId: two.id, text: 'x' }).expect(409);
+  });
+
+  test('主管看的是舊版就不收，避免評語掛到改過的目標；格式不對也不收', async () => {
+    const { b, M, plan, say, revise } = await ready(); const { rev, content } = await plan(); const id = content.items[0].id;
+    await revise(([x, y]) => [{ ...x, goal: '換了' }, y]);
+    assert.equal((await say(id, '舊畫面', rev)).body.code, 'PLAN_CHANGED'); await b.post(`${M}/notes`).send({ itemId: id, text: '沒帶版本' }).expect(409);
+    await b.post(`${M}/notes`).send({ itemId: { x: 1 }, text: 'x', rev: rev + 1 }).expect(400); assert.equal((await say(id, '  ')).status, 400);
+    assert.equal((await plan()).notes.length, 0);
+  });
+
+  test('草稿裡的新目標不能寫評語，主管端也看不出有草稿', async () => {
+    const { a, plan, say } = await ready(); const c = cur(await a.get(P)).content;
+    const d = cur(await a.put(`${P}/g1/draft`).send({ ...c, items: [...c.items, { ...c.items[0], id: undefined, goal: 'DRAFTONLY' }] }).expect(200)); const id = d.draft.items[2].id;
+    await a.post(`${P}/g1/notes`).send({ itemId: id, text: 'x' }).expect(409); assert.equal((await say(id)).status, 409); assert.ok(!JSON.stringify(await plan()).includes('DRAFTONLY'));
+  });
+
+  test('權限：別的主管、同班學員、教練、學員本人打主管端點都 404；教練唯讀版沒有評語；改派後新主管看得到、舊主管看不到', async () => {
+    const { db, coach, bob, amy, boss2, appoint, login, b, M, plan, say } = await ready(); const { rev, content } = await plan(); const send = { itemId: content.items[0].id, text: 'x', rev }; await say(send.itemId, 'ONLYTWO');
+    const c = await login(coach); const b2 = await login(boss2);
+    for (const ag of [b2, c, await login(bob), await login(amy)]) await ag.post(`${M}/notes`).send(send).expect(404);
+    await (await login(bob)).post(`${P}/g1/notes`).send(send).expect(404);
+    assert.ok(!JSON.stringify((await c.get(`/api/coach/groups/g1/plans/${amy.id}`).expect(200)).body).includes('ONLYTWO'));
+    appoint(boss2); await b.post(`${M}/notes`).send(send).expect(404); assert.equal((await b2.get(M)).body.plan.notes[0].text, 'ONLYTWO');
+    assert.ok(!JSON.stringify(db.data.auditLog).includes('ONLYTWO'), '稽核不放內容');
+  });
+
+  test('完成後與班級封存後不能再寫，但看得到', async () => {
+    const { db, g, a, b, M, plan, say } = await ready(); const { rev, content } = await plan(); const id = content.items[0].id; await say(id);
+    db.data.developmentPlans[0].status = 'done'; await b.post(`${M}/notes`).send({ itemId: id, text: 'x', rev }).expect(409); await a.post(`${P}/g1/notes`).send({ itemId: id, text: 'x' }).expect(409); assert.equal(cur(await a.get(P)).notes.length, 1);
+    db.data.developmentPlans[0].status = 'confirmed'; archiveGroup(db, g, { reason: 'closed_by_coach' }); await a.post(`${P}/g1/notes`).send({ itemId: id, text: 'x' }).expect(409); assert.equal(cur(await a.get(P)).notes.length, 1);
+  });
+
+  test('下載與刪除：學員的下載有評語和當時的目標；主管的下載只有自己寫的字，沒有學員的目標；主管刪帳號後去識別', async () => {
+    const { db, amy, boss, plan, say } = await ready(); await say((await plan()).content.items[1].id);
+    const n = exportUserData(db, amy).developmentPlans[0].notes[0]; assert.equal(n.goal, '目標乙'); assert.equal(n.text, '主管評語');
+    const his = JSON.stringify(exportUserData(db, boss)); assert.ok(his.includes('主管評語') && !his.includes('目標乙') && !his.includes(amy.name));
+    purgeUser(db, boss); const s = JSON.stringify(db.data.developmentPlans); assert.ok(s.includes('主管評語') && !s.includes(boss.id) && !s.includes(boss.name));
+  });
+});

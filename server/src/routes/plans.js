@@ -45,6 +45,18 @@ export function createPlansRouter({ db, requireAuth }) {
   const own = [on, requireAuth, limiter, gate];
   const needPlan = (ok, message) => (req, res, next) => (req.plan && ok.includes(req.plan.status) ? next() : conflict(res, 'PLAN_STATE', message));
   const done = (req, res) => { db.persist(); res.json(mineView(req)); };
+  /** 寫追蹤紀錄，或帶 itemId 寫給單一目標。目標只認送出的版本；草稿裡的、已移除的都不收。 */
+  const writeNote = (req, res, by) => {
+    const { itemId, text, rev } = req.body ?? {};
+    const p = req.plan;
+    if (itemId != null && typeof itemId !== 'string') { bad(res, '找不到這個目標'); return null; }
+    const item = itemId ? p.content?.items.find((i) => i.id === itemId) : null;
+    // 主管看的若是舊版，評語會掛到改過的目標上：要先看過新內容。
+    if (itemId && (!item || (by === 'manager' && rev !== p.rev))) { conflict(res, 'PLAN_CHANGED', by === 'manager' ? '成員剛更新了計畫，請看過新的內容再送出。' : '這個目標已經改過了，請重新整理後再寫。'); return null; }
+    if (!addNote(p, req.user, by, text, item)) { bad(res, '請填寫內容（一份計畫最多 200 則）'); return null; }
+    log(req, 'idp_note', p, { by, ...(item && { itemId }) });
+    return item ? 'goal' : 'general';
+  };
   const log = (req, action, p, extra = {}) => auditLog(req, action, { planId: p.id, groupId: p.groupId, learnerId: p.learnerId, ...extra });
 
   router.put('/team/my-plans/:groupId/draft', own, (req, res) => {
@@ -80,9 +92,10 @@ export function createPlansRouter({ db, requireAuth }) {
     done(req, res);
   });
   router.post('/team/my-plans/:groupId/notes', own, needPlan(['submitted', 'returned', 'confirmed'], '送出計畫之後才能寫追蹤紀錄'), (req, res) => {
-    if (!addNote(req.plan, req.user, 'learner', req.body?.text)) return bad(res, '請填寫內容（一份計畫最多 200 則）');
-    log(req, 'idp_note', req.plan, { by: 'learner' });
+    const wrote = writeNote(req, res, 'learner');
+    if (!wrote) return;
     done(req, res);
+    if (wrote === 'goal') tell(req.plan, 'reply');
   });
 
   // ── 主管端：每次重新查關係；只看得到送出過的內容 ──
@@ -116,10 +129,11 @@ export function createPlansRouter({ db, requireAuth }) {
   });
   router.post('/team/:learnerId/plan/notes', on, requireAuth, limiter, manage, (req, res) => {
     if (!req.plan || req.plan.status === 'done') return conflict(res, 'PLAN_STATE', '目前沒有進行中的計畫');
-    if (!addNote(req.plan, req.user, 'manager', req.body?.text)) return bad(res, '請填寫內容（一份計畫最多 200 則）');
+    const wrote = writeNote(req, res, 'manager');
+    if (!wrote) return;
     db.persist();
-    log(req, 'idp_note', req.plan, { by: 'manager' });
     res.json(view(req));
+    if (wrote === 'goal') tell(req.plan, 'comment');
   });
   return router;
 }

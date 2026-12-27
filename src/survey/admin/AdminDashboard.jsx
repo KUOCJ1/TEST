@@ -10,6 +10,7 @@ import QuickAnalysisTab from '../analysis/QuickAnalysisTab';
 import LoadingState from '../components/LoadingState';
 import SystemStatusTab from './SystemStatusTab';
 import ContentEditorTab from './ContentEditorTab';
+import WpvLeaderSettings from './WpvLeaderSettings';
 import AuditLogTab from './AuditLogTab';
 import AiOperatorTab from './AiOperatorTab';
 import RaterRevealTab from './RaterRevealTab';
@@ -204,7 +205,7 @@ export default function AdminDashboard() {
       {tab === 'leads' && <FunnelTab showTest={showTest} />}
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}
-      {tab === 'content' && <ContentEditorTab retiredIds={retiredIds} />}
+      {tab === 'content' && <div className="space-y-4"><ContentEditorTab retiredIds={retiredIds} /><WpvLeaderSettings /></div>}
       {tab === 'reveal' && <RaterRevealTab />}
       {tab === 'audit' && <AuditLogTab />}
       {tab === 'operator' && <AiOperatorTab />}

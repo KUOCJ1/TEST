@@ -1,3 +1,4 @@
+import { kindOf } from '../engagement/surveyKinds';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useToast } from '../components/useToast';
@@ -8,7 +9,7 @@ const SURVEY_STATUS = { draft: '準備中', pending: '等待核准', scheduled: 
 const input = 'min-h-[44px] w-full rounded-lg border border-slate-200 px-3 text-sm sm:min-h-[40px]';
 const btn = 'min-h-[44px] rounded-full border border-slate-300 px-4 text-sm font-semibold text-ink-700 hover:bg-slate-50 sm:min-h-[36px]';
 
-// 專案：把同一個客戶的班級與敬業度調查放在一起看進度。只是歸類，不會多看到別人的班。
+// 專案：把同一個客戶的班級與匿名調查放在一起看進度。只是歸類，不會多看到別人的班。
 export default function ProjectsPage({ onOpenGroup }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -47,7 +48,7 @@ export default function ProjectsPage({ onOpenGroup }) {
         </div>
       </form>
 
-      {!projects.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">還沒有專案。建立後，就能把班級和敬業度調查放進去一起看進度。</p>}
+      {!projects.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">還沒有專案。建立後，就能把班級和匿名調查放進去一起看進度。</p>}
 
       {projects.map((p) => (
         <section key={p.id} aria-label={p.name} className="rounded-xl border border-slate-200 bg-white p-4">
@@ -85,7 +86,7 @@ export default function ProjectsPage({ onOpenGroup }) {
               </Row>
             ))}
             {p.surveys.map((s) => (
-              <Row key={s.id} title={`${s.orgName} · ${s.title}`} meta={`敬業度調查 · ${SURVEY_STATUS[s.status] ?? s.status}`}>
+              <Row key={s.id} title={`${s.orgName} · ${s.title}`} meta={`${kindOf(s.surveyType).label} · ${SURVEY_STATUS[s.status] ?? s.status}`}>
                 <button type="button" className={btn} aria-label={`將 ${s.title} 移出專案`} onClick={() => run(() => api.unassignFromProject(p.id, 'surveys', s.id), '已移出專案')}>移出</button>
               </Row>
             ))}

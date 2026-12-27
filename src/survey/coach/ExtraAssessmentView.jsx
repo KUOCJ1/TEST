@@ -1,3 +1,4 @@
+import { previousOf } from '../utils/focusReport.js';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { getAssessment } from '../data/assessments/index.js';
@@ -66,7 +67,7 @@ export default function ExtraAssessmentView({ group, assessmentId }) {
       </ul>
 
       {open && openUser && (
-        <PrintableReport result={open.result} user={{ name: openUser.name, email: openUser.email }} submittedAt={open.createdAt} comments={open.comments} groupName={group.name} onClose={() => setOpenId(null)} />
+        <PrintableReport result={open.result} submissionId={open.id} previous={previousOf(data.submissions, open)} user={{ name: openUser.name, email: openUser.email }} submittedAt={open.createdAt} comments={open.comments} groupName={group.name} onClose={() => setOpenId(null)} />
       )}
     </section>
   );

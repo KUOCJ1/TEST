@@ -10,8 +10,10 @@ import { ToastProvider } from '../survey/components/Toast';
 import ManagerPlanSection from '../survey/team/ManagerPlanSection';
 import PlanNotes from '../survey/team/PlanNotes';
 import PlanPrintable from '../survey/team/PlanPrintable';
+import PlanView from '../survey/team/PlanView';
+import TeamMemberPage from '../survey/team/TeamMemberPage';
 
-const api = vi.hoisted(() => ({ features: vi.fn(), myPlans: vi.fn(), myGoals: vi.fn(), savePlanDraft: vi.fn() }));
+const api = vi.hoisted(() => ({ features: vi.fn(), myPlans: vi.fn(), myGoals: vi.fn(), savePlanDraft: vi.fn(), addPlanNote: vi.fn(), teamMember: vi.fn(), teamPlan: vi.fn(), addTeamPlanNote: vi.fn() }));
 vi.mock('../survey/api/client', () => ({ api }));
 vi.mock('../survey/auth/useAuth', () => ({ useAuth: () => ({ user: { name: '林學員' } }) }));
 
@@ -65,5 +67,43 @@ describe('追蹤紀錄', () => {
   it('能寫的地方先說明換主管後新主管看得到（D-13）；只能查看時不顯示', () => {
     const { rerender } = render(<PlanNotes notes={[]} hint="" onAdd={vi.fn()} />); expect(screen.getByText('換主管後，新主管看得到這些紀錄。')).toBeInTheDocument();
     rerender(<PlanNotes notes={[]} hint="" />); expect(screen.queryByText(/換主管後/)).toBeNull();
+  });
+});
+
+describe('單一目標的評語', () => {
+  const c = (o = {}) => ({ id: 'c1', by: 'manager', authorName: '王主管', text: '再具體一點', at: '2026-12-25T01:00:00Z', itemId: 'i', goal: '目標一', ...o });
+  const content = plan().content;
+  it('學員：主管寫了才出現「回覆」；送出帶目標 id', async () => {
+    const onComment = vi.fn().mockResolvedValue();
+    const { rerender } = render(<PlanView content={content} notes={[]} onComment={onComment} />); expect(screen.queryByRole('button', { name: /回覆/ })).toBeNull();
+    rerender(<PlanView content={content} notes={[c()]} onComment={onComment} />); expect(screen.getByText('再具體一點')).toBeInTheDocument(); expect(screen.queryByText(/寫這則時的目標/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '第 1 項回覆' })); expect(screen.getByText(/換主管後，新主管看得到/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: '送出' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('回覆主管'), { target: { value: ' 好的 ' } }); fireEvent.click(screen.getByRole('button', { name: '送出' }));
+    await waitFor(() => expect(onComment).toHaveBeenCalledWith('i', '好的')); await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  });
+  it('目標改過：標出當時的目標；目標移除：收在下方，仍看得到；唯讀時不能寫', () => {
+    render(<PlanView content={content} notes={[c({ goal: '舊目標' }), c({ id: 'c2', itemId: 'gone', goal: '移除的目標', text: '舊評語' })]} />);
+    expect(screen.getByText('寫這則時的目標：舊目標')).toBeInTheDocument(); expect(screen.getByText('已移除目標的評語（1）')).toBeInTheDocument(); expect(screen.getByText('寫這則時的目標：移除的目標')).toBeInTheDocument(); expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('主管：完成的計畫不能寫；沒有傳 notes（教練唯讀版）就完全不出現', () => {
+    const { rerender } = render(<ManagerPlanSection plan={plan()} member={member} onDecide={vi.fn()} onComment={vi.fn()} />); expect(screen.getByRole('button', { name: '第 1 項寫評語' })).toBeInTheDocument();
+    rerender(<ManagerPlanSection plan={plan({ status: 'done' })} member={member} onDecide={vi.fn()} onComment={vi.fn()} />); expect(screen.queryByRole('button', { name: /寫評語/ })).toBeNull();
+    rerender(<PlanView content={content} />); expect(screen.queryByText(/評語/)).toBeNull();
+  });
+  it('主管送出時計畫剛被改過：換成新內容、留住已經打的字；評語不混進追蹤紀錄分頁', async () => {
+    const m = { ...member, email: 'a@b.co', group: { id: 'g1', name: '一班' }, assessment: { name: 'AI', completed: true } };
+    api.teamMember.mockResolvedValue({ member: m, summaries: [], notShared: [], remindAgainAt: null });
+    api.teamPlan.mockResolvedValueOnce(plan({ status: 'confirmed', notes: [c(), { id: 'n', by: 'learner', authorName: '林學員', text: '一般紀錄', at: '2026-12-25T01:00:00Z' }] })).mockResolvedValue(plan({ rev: 4, status: 'confirmed', notes: [], content: { ...content, items: [{ ...item, goal: '新目標' }] } }));
+    api.addTeamPlanNote.mockRejectedValue(Object.assign(new Error('成員剛更新了計畫，請看過新的內容再送出。'), { code: 'PLAN_CHANGED' }));
+    render(<ToastProvider><MemoryRouter initialEntries={["/team/x?groupId=g1"]}><Routes><Route path="/team/:learnerId" element={<TeamMemberPage />} /></Routes></MemoryRouter></ToastProvider>);
+    fireEvent.click(await screen.findByRole('tab', { name: '追蹤紀錄' })); expect(screen.getByText('一般紀錄')).toBeInTheDocument(); expect(screen.queryByText('再具體一點')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: '發展計畫' })); fireEvent.click(screen.getByRole('button', { name: '第 1 項寫評語' })); fireEvent.change(screen.getByLabelText('給這個目標的評語'), { target: { value: '打到一半' } }); fireEvent.click(screen.getByRole('button', { name: '送出' }));
+    expect(await screen.findByText(/新目標/)).toBeInTheDocument(); expect(api.addTeamPlanNote).toHaveBeenCalledWith('x', 'g1', '打到一半', { itemId: 'i', rev: 3 });
+    expect(await screen.findByRole('alert')).toHaveTextContent('成員剛更新了計畫'); expect(screen.getByLabelText('給這個目標的評語')).toHaveValue('打到一半');
+  });
+  it('列印版：預設附上目標評語、可以取消；一般追蹤紀錄不印', () => {
+    render(<PlanPrintable plan={plan({ notes: [c(), c({ id: 'c2', itemId: 'gone', goal: '移除的目標' }), { id: 'n', text: '追蹤內容' }] })} name="林學員" groupName="一班" managerName="" onClose={() => {}} />);
+    const el = document.getElementById('report-portal'); expect(el.textContent).toContain('再具體一點'); expect(el.textContent).toContain('移除的目標（已移除）'); expect(el.textContent).not.toContain('追蹤內容');
+    fireEvent.click(screen.getByLabelText('附上目標評語')); expect(el.textContent).not.toContain('再具體一點');
   });
 });

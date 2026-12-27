@@ -8,11 +8,12 @@ import { useReportFilename } from '../hooks/useReportFilename';
 import { cleanPart } from '../utils/reportFilename';
 import { contactsToRows } from './companyMaturityRows';
 import MeetingRecords, { NextFocusBanner } from './MeetingRecords';
+import CompanyComparison from './CompanyComparison';
 import { useToast } from '../components/useToast';
 
 // 管理後台「企業成熟度」：作答名單、面談預備單與面談紀錄、設定、管理者版說明。只有管理員看得到。顧問聯繫名單已併入「名單」分頁（D3）（伺服器也擋）。
 const LIGHT = { red: ['紅燈', 'bg-red-100 text-red-800'], yellow: ['黃燈', 'bg-amber-100 text-amber-800'], green: ['綠燈', 'bg-emerald-100 text-emerald-800'] };
-const VIEWS = [['responses', '全部作答'], ['settings', '設定'], ['guide', '管理者版說明']];
+const VIEWS = [['responses', '全部作答'], ['compare', '公司與員工對照'], ['settings', '設定'], ['guide', '管理者版說明']];
 
 function Light({ tol }) {
   const [label, cls] = LIGHT[tol.light] ?? ['—', 'bg-slate-100 text-slate-600'];
@@ -118,6 +119,19 @@ function PrepSheet({ id, onBack }) {
 function ResponseList({ onOpen, showTest = false }) {
   const confirm = useConfirm();
   const [rows, setRows] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const showToast = useToast();
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve().then(() => api.projects()).then((d) => alive && setProjects(d?.projects ?? [])).catch(() => {}); // 沒有專案也能看名單
+    return () => { alive = false; };
+  }, []);
+  const assign = async (r, projectId) => {
+    try {
+      await api.adminAssignCompanyProject(r.id, projectId || null);
+      setRows((xs) => xs.map((x) => (x.id === r.id ? { ...x, projectId: projectId || null } : x)));
+    } catch (e) { showToast(e.message || '指派失敗'); }
+  };
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
@@ -145,6 +159,14 @@ function ResponseList({ onOpen, showTest = false }) {
                 <p className="font-semibold text-slate-900">{r.company || '（未填公司）'}・{r.name}<span className="ml-2 font-normal text-slate-500">{r.title}</span>{r.isTest && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">測試資料</span>}</p>
                 <p className="text-slate-600">{formatDate(r.submittedAt)}・{r.version === 'starter' ? '起步版' : '完整版'}・{r.total}/{r.max}・{r.stage.label}{r.stage.sub ? `（${r.stage.sub}）` : ''}・{r.headcount}・{r.industry}</p>
                 <p className="text-xs text-slate-500">{r.consentContact ? '同意預約' : '先看報告'}{r.flagCount ? `・一致性旗標 ${r.flagCount}` : ''}</p>
+                {projects.length > 0 && (
+                  <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">客戶專案
+                    <select className="input !w-auto" value={r.projectId ?? ''} onChange={(e) => assign(r, e.target.value)}>
+                      <option value="">未指派</option>
+                      {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
               <div className="flex shrink-0 gap-2">
                 <button type="button" onClick={() => onOpen(r.id)} className="btn-secondary min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold">預備單</button>
@@ -219,6 +241,7 @@ export default function CompanyMaturityTab({ showTest = false }) {
         ))}
       </div>
       {view === 'responses' && <ResponseList key={`all-${showTest}`} showTest={showTest} onOpen={setSheetId} />}
+      {view === 'compare' && <CompanyComparison showTest={showTest} />}
       {view === 'settings' && <SettingsEditor />}
       {view === 'guide' && <AdminGuide />}
     </section>

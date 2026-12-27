@@ -23,10 +23,11 @@ import CoachPage from './printable-report/CoachPage.jsx';
 import DevPlanPage from './printable-report/DevPlanPage.jsx';
 import CompassReportPages from './compass/CompassReportPages.jsx';
 import SuccessionReportPages from './succession/SuccessionReportPages.jsx';
+import FocusReportPages from './focus/FocusReportPages.jsx';
 import { benchmarkFor } from '../utils/comparable.js';
 
 // ─── Report body (reusable — single member or part of a batch run) ──────
-export function ReportPages({ result, benchmark: rawBenchmark, user, submittedAt, comments = [] }) {
+export function ReportPages({ result, benchmark: rawBenchmark, user, submittedAt, comments = [], previous = null, submissionId = null }) {
   const benchmark = benchmarkFor(result, rawBenchmark); // 常模和這份結果不同版題庫時不比較
   const config = getAssessment(result.assessmentId);
   // 領導力羅盤有專屬列印版面（不做總分、達成率與百分位）。
@@ -35,6 +36,9 @@ export function ReportPages({ result, benchmark: rawBenchmark, user, submittedAt
   }
   if (config?.REPORT === 'succession') {
     return <SuccessionReportPages result={result} user={user} submittedAt={submittedAt} />;
+  }
+  if (config?.REPORT === 'focus') {
+    return <FocusReportPages result={result} user={user} submittedAt={submittedAt} comments={comments} previous={previous} submissionId={submissionId} benchmarkDims={benchmark?.dimensionAverages ?? null} />;
   }
   const percentile = benchmark?.totals?.length >= 2
     ? computePercentile(result.total, benchmark.totals)
@@ -65,13 +69,13 @@ export function ReportPages({ result, benchmark: rawBenchmark, user, submittedAt
 }
 
 // ─── Main export ───────────────────────────────────────────────
-export default function PrintableReport({ result, benchmark: rawBenchmark, user, submittedAt, onClose, comments = [], groupName }) {
+export default function PrintableReport({ result, benchmark: rawBenchmark, user, submittedAt, onClose, comments = [], groupName, previous = null, submissionId = null }) {
   const benchmark = benchmarkFor(result, rawBenchmark);
   const filename = reportFilename({ kind: REPORT_KIND.personal, assessmentId: result.assessmentId, groupName, subject: user?.name ?? '受測者' });
   const print = useReportFilename(filename);
   const mobile = useIsMobile();
   const [showA4, setShowA4] = useState(false); // 手機：預設閱讀版，可切到 A4 原版（縮放預覽）
-  const isCompass = ['compass', 'succession'].includes(getAssessment(result.assessmentId)?.REPORT);
+  const isCompass = ['compass', 'succession', 'focus'].includes(getAssessment(result.assessmentId)?.REPORT);
   const percentile = !isCompass && benchmark?.totals?.length >= 2
     ? computePercentile(result.total, benchmark.totals)
     : null;
@@ -126,14 +130,14 @@ export default function PrintableReport({ result, benchmark: rawBenchmark, user,
         <>
           {/* 手機：閱讀版（螢幕）＋A4 原版（可切換；列印一律印 A4 原版，見 index.css）。 */}
           <div className={`report-read ${showA4 ? 'report-read-hidden' : ''}`}>
-            <PersonalReadView result={result} benchmark={benchmark} percentile={percentile} user={user} submittedAt={submittedAt} comments={comments} />
+            <PersonalReadView result={result} benchmark={benchmark} percentile={percentile} user={user} submittedAt={submittedAt} comments={comments} previous={previous} submissionId={submissionId} />
           </div>
           <div className={`report-a4 ${showA4 ? '' : 'report-a4-hidden'}`}>
-            <ReportPages result={result} benchmark={benchmark} user={user} submittedAt={submittedAt} comments={comments} />
+            <ReportPages result={result} benchmark={benchmark} user={user} submittedAt={submittedAt} comments={comments} previous={previous} submissionId={submissionId} />
           </div>
         </>
       ) : (
-        <ReportPages result={result} benchmark={benchmark} user={user} submittedAt={submittedAt} comments={comments} />
+        <ReportPages result={result} benchmark={benchmark} user={user} submittedAt={submittedAt} comments={comments} previous={previous} submissionId={submissionId} />
       )}
     </>,
     portal,

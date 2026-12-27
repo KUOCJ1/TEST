@@ -25,6 +25,8 @@ export const REPORT_KIND = {
   groupDiagnosis: '班級組織診斷',
   plan: '發展計畫',
   engagementAction: '單位行動報告',
+  wpvClient: '職場健檢報告_客戶版',
+  psysafeClient: '團隊心理安全感盤點_客戶版',
 };
 
 const MAX_PART = 40;

@@ -7,8 +7,8 @@ import { register } from '../e2e/helpers.js';
 import { openAdminTab } from '../e2e/helpers.js';
 
 // 手機介面走查（docs/MOBILE_APP_PLAN.md）：用手機尺寸（390×844）走過訪客、學員、教練、管理者的主要畫面，
-// 每個畫面截兩張圖（整頁、第一屏），並量測：整頁水平溢出、需要左右滑的區塊、過小的觸控目標（短邊 < 40px）、
-// 過小的文字（< 12px）。結果寫到 mobile-audit-out/findings.json（不進版控）。
+// 每個畫面截兩張圖（整頁、第一屏），並量測：整頁水平溢出、需要左右滑的區塊、過小的觸控目標（短邊 < 44px）、
+// 過小的文字（< 12px）、欄位字級（< 16px）。結果寫到 mobile-audit-out/findings.json（不進版控）。
 // 執行：`npm run audit:mobile`（先關掉本機 dev server）。這不是會擋部署的測試，是改版前後比較用的量測工具；
 // 會擋部署的手機檢查在 e2e/mobile-layout.spec.js（計畫 Sprint M1 建立）。
 // 種子資料全是虛構的示範姓名與 example.com 信箱。
@@ -40,15 +40,21 @@ async function audit(page, name, role) {
     const scrollers = all.filter((el) => { const s = getComputedStyle(el); return ['auto', 'scroll'].includes(s.overflowX) && el.scrollWidth > el.clientWidth + 4; })
       .map((el) => ({ what: el.tagName.toLowerCase() + (el.querySelector('table') ? '（表格）' : ''), text: desc(el), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
     const interactive = [...document.querySelectorAll('button, a[href], select, input:not([type=hidden]), textarea, [role=button], [role=tab], summary')].filter((el) => vis(el) && !el.closest('.sr-only'));
-    const small = interactive.filter((el) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height) < 40 && r.top < document.documentElement.scrollHeight; })
-      .map((el) => { const r = el.getBoundingClientRect(); return { text: desc(el), w: Math.round(r.width), h: Math.round(r.height) }; });
+    // 勾選與單選以外層 label 為可點範圍；段落裡的行內連結不算（WCAG 2.5.8 的例外，撐高會破壞行距）。
+    const target = (el) => (el.matches('input[type=checkbox], input[type=radio]') ? el.closest('label') ?? el : el);
+    const inline = (el) => el.tagName === 'A' && getComputedStyle(el).display === 'inline' && [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+    const small = interactive.filter((el) => { const r = target(el).getBoundingClientRect(); return Math.min(r.width, r.height) < 43.5 && !inline(el); })
+      .map((el) => { const r = target(el).getBoundingClientRect(); return { text: desc(el), tag: el.tagName.toLowerCase(), cls: String(el.className?.baseVal ?? el.className).slice(0, 90), w: Math.round(r.width), h: Math.round(r.height) }; });
+    // 手機上欄位字級小於 16px，iOS 會在聚焦時自動放大整頁。
+    const smallFields = interactive.filter((el) => el.matches('select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])') && parseFloat(getComputedStyle(el).fontSize) < 16)
+      .map((el) => ({ text: desc(el), tag: el.tagName.toLowerCase(), px: Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10 }));
     const tiny = all.filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1) && parseFloat(getComputedStyle(el).fontSize) < 12 && !inPortal(el))
       .map((el) => ({ text: desc(el), px: parseFloat(getComputedStyle(el).fontSize) }));
     const fixedBottom = all.filter((el) => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().bottom >= window.innerHeight - 2 && el.getBoundingClientRect().height < 200).length;
     return {
       vw, docWidth: document.documentElement.scrollWidth, pageOverflowPx: Math.max(0, document.documentElement.scrollWidth - vw),
       pageHeight: document.documentElement.scrollHeight,
-      scrollers, interactiveCount: interactive.length, smallTargets: small.length, smallSamples: small.slice(0, 40),
+      scrollers, interactiveCount: interactive.length, smallTargets: small.length, smallSamples: small.slice(0, 40), smallFields: smallFields.length, smallFieldSamples: smallFields.slice(0, 20),
       tinyText: tiny.length, tinySamples: tiny.slice(0, 6), hasBottomNav: fixedBottom > 0,
     };
   });
@@ -191,8 +197,8 @@ test('手機介面走查', async ({ browser }) => {
   await step('coach-overview', async () => { await cp.goto('/coach'); await expect(cp.getByText('作答進度')).toBeVisible({ timeout: 25000 }); await audit(cp, '30-coach-overview', '教練'); });
   await step('coach-members', async () => { await cp.getByRole('heading', { name: '成員比較' }).scrollIntoViewIfNeeded(); await audit(cp, '31-coach-members-table', '教練'); });
   await step('coach-member-drawer', async () => { await cp.getByRole('button', { name: /查看/ }).first().click({ timeout: 8000 }); await cp.waitForTimeout(800); await audit(cp, '32-coach-member-detail', '教練'); await cp.keyboard.press('Escape'); });
-  await step('coach-settings', async () => { await cp.goto('/coach'); await cp.getByRole('button', { name: '成員與設定' }).click({ timeout: 20000 }); await cp.getByRole('heading', { name: '報到 QR Code' }).waitFor({ timeout: 15000 }); await audit(cp, '33-coach-settings-qr', '教練'); });
-  await step('coach-multirater', async () => { await cp.goto('/coach'); await cp.getByRole('button', { name: '360° 進度' }).click({ timeout: 20000 }); await cp.waitForTimeout(1200); await audit(cp, '34-coach-360-progress', '教練'); });
+  await step('coach-settings', async () => { await cp.goto('/coach/members'); await cp.getByRole('heading', { name: '報到 QR Code' }).waitFor({ timeout: 15000 }); await audit(cp, '33-coach-settings-qr', '教練'); });
+  await step('coach-multirater', async () => { await cp.goto('/coach/360'); await cp.waitForTimeout(1500); await audit(cp, '34-coach-360-progress', '教練'); });
   await step('coach-group-report', async () => { await cp.goto('/coach'); await cp.getByRole('button', { name: /班級專業分析報告/ }).click({ timeout: 20000 }); await cp.locator('#report-portal .report-toolbar').waitFor({ timeout: 10000 }); await audit(cp, '35-coach-group-report-overlay', '教練'); });
   await step('coach-classroom', async () => { await cp.goto('/coach'); await cp.getByRole('button', { name: '課堂模式' }).click({ timeout: 20000 }); await cp.getByRole('dialog', { name: '課堂模式' }).waitFor(); await cp.waitForTimeout(600); await audit(cp, '36-coach-classroom', '教練'); });
   await cc.close();
