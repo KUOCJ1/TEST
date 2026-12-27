@@ -210,7 +210,7 @@ export function exportUserData(db, user) {
     // 主管關係：誰是我的主管、分享了哪些評測摘要；本人是主管時只列筆數與時間，不含部屬姓名。
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
     leaderScenarioAnswers: exportScenarioAnswers(db, all('wpvScenarioAnswers').filter((r) => r.userId === id)),
-    developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at }) => ({ by, authorName, text, at })) })),
+    developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, commentNotified, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at, goal }) => ({ by, authorName, text, at, ...(goal && { goal }) })) })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),
     psysafeLeadership: all('psysafeLeaders').filter(isLeaderOf(user)).map((l) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === l.surveyId)?.orgName ?? null, team: l.team, email: l.email, answers: l.answers ?? null, submittedAt: l.submittedAt ?? null })),

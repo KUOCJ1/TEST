@@ -1,7 +1,8 @@
 import { formatDay } from '../utils/format';
+import GoalComments, { RemovedGoalComments } from './GoalComments';
 
-/** 計畫內容（學員與主管共用）。onToggle 有值時行動可以勾選；baseline 只有主管端、且學員有分享時才會有。 */
-export default function PlanView({ content, onToggle = null, busy = false }) {
+/** 計畫內容（學員與主管共用）。onToggle 有值時行動可以勾選；baseline 只有主管端、且學員有分享時才會有。notes 有值時，評語顯示在各目標下面。 */
+export default function PlanView({ content, onToggle = null, busy = false, notes = null, manager = false, onComment = null }) {
   return (
     <div>
       <p className="text-sm text-slate-500">期間：{formatDay(content.startDate)}－{formatDay(content.endDate)}</p>
@@ -24,9 +25,11 @@ export default function PlanView({ content, onToggle = null, busy = false }) {
               ))}
             </ul>
             {onToggle && <button type="button" className="btn-secondary btn-sm mt-2" disabled={busy} onClick={() => onToggle({ itemId: it.id, done: !it.doneAt })} aria-label={`第 ${i + 1} 項${it.doneAt ? '改回進行中' : '標記完成'}`}>{it.doneAt ? '改回進行中' : '這一項完成了'}</button>}
+            {notes && <GoalComments item={it} index={i} notes={notes} manager={manager} onAdd={onComment} />}
           </li>
         ))}
       </ol>
+      {notes && <RemovedGoalComments content={content} notes={notes} />}
     </div>
   );
 }

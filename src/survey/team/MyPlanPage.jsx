@@ -10,7 +10,7 @@ import PlanEditor from './PlanEditor';
 import PlanNotes from './PlanNotes';
 import PlanPrintable from './PlanPrintable';
 import PlanView, { PlanVersions } from './PlanView';
-import { blankItem, MAX_PLAN_ITEMS, PLAN_STATUS } from './planText';
+import { blankItem, generalNotes, MAX_PLAN_ITEMS, PLAN_STATUS } from './planText';
 
 /** 學員的個人發展計畫。有主管才能擬；主管解除或班級封存後，已有的計畫仍可唯讀查看。 */
 export default function MyPlanPage() {
@@ -76,21 +76,21 @@ export default function MyPlanPage() {
                 <span className="flex flex-wrap gap-2"><button type="button" className="btn-secondary btn-sm" onClick={() => setPrinting(plan)}>列印</button>{!openEditor && <button type="button" className="btn-secondary btn-sm" onClick={() => setEditing(true)}>{plan.draft ? '繼續改草稿' : '修改計畫'}</button>}</span>
               </div>
               {plan.returnNote && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">主管的意見：{plan.returnNote}</p>}
-              <div className="mt-3"><PlanView content={plan.content} busy={busy} onToggle={plan.confirmedAt ? (p) => act(() => api.setPlanProgress(id, p)) : null} /></div>
+              <div className="mt-3"><PlanView content={plan.content} notes={plan.notes} onComment={async (itemId, t) => setData(await api.addPlanNote(id, t, itemId))} busy={busy} onToggle={plan.confirmedAt ? (p) => act(() => api.setPlanProgress(id, p)) : null} /></div>
               {plan.status === 'confirmed' && allDone && <button type="button" className="btn-primary mt-4" disabled={busy} onClick={() => act(() => api.completePlan(id), '計畫完成了')}>整份計畫完成</button>}
               <PlanVersions versions={plan.versions} />
             </section>
           )}
           {openEditor && <PlanEditor key={`${id}-${plan?.rev ?? 0}`} initial={start} extra={extra} assessmentId={eligible.assessmentId} confirmed={Boolean(plan?.confirmedAt)} onDirty={onDirty} onDiscard={discard}
             onSave={async (form) => { setEditing(true); setData(await api.savePlanDraft(id, form)); clearAdd(); }} onSubmit={async () => { const d = await api.submitPlan(id); setData(d); setEditing(false); showToast?.(d.plans.find((p) => p.groupId === id && p.status !== 'done')?.status === 'confirmed' ? '已更新，不需要重新確認' : '已送出，等主管確認'); }} />}
-          {plan?.content && <PlanNotes notes={plan.notes} hint="你和主管都看得到、都能寫。" onAdd={async (t) => setData(await api.addPlanNote(id, t))} />}
+          {plan?.content && <PlanNotes notes={generalNotes(plan.notes)} hint="你和主管都看得到、都能寫。" onAdd={async (t) => setData(await api.addPlanNote(id, t))} />}
         </div>
       )}
       {others.length > 0 && (
         <section className="mt-6" aria-label="過去的計畫"><h3 className="mb-2 text-base font-bold text-slate-700">過去的計畫</h3>
           {others.map((p) => (
             <details key={p.id} className="card mb-3"><summary className="cursor-pointer text-sm font-semibold text-slate-700">{p.groupName ?? '已結束的班級'}（{PLAN_STATUS[p.status]}）</summary>
-              <div className="mt-3"><PlanView content={p.content} /><button type="button" className="btn-secondary btn-sm my-3" onClick={() => setPrinting(p)}>列印</button><PlanNotes notes={p.notes} hint="只能查看。" /></div></details>
+              <div className="mt-3"><PlanView content={p.content} notes={p.notes} /><button type="button" className="btn-secondary btn-sm my-3" onClick={() => setPrinting(p)}>列印</button><PlanNotes notes={generalNotes(p.notes)} hint="只能查看。" /></div></details>
           ))}</section>
       )}
       {printing && <PlanPrintable plan={printing} name={user.name} groupName={printing.groupName ?? ''} managerName={eligible?.groupId === printing.groupId ? eligible.managerName : ''} onClose={() => setPrinting(null)} />}

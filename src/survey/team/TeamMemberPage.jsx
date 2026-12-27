@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
 import ManagerPlanSection from './ManagerPlanSection';
 import PlanNotes from './PlanNotes';
+import { generalNotes } from './planText';
 import RemindPanel from './RemindPanel';
 import { formatDay } from '../utils/format';
 
@@ -78,6 +79,13 @@ export default function TeamMemberPage() {
   if (error) return <main className="mx-auto max-w-3xl px-4 py-8">{back}<p role="alert" className="mt-3 text-sm text-slate-600">{error}</p></main>;
   if (!data) return <LoadingState />;
   const { member, summaries, notShared } = data;
+  // 成員剛改過計畫：先換成新內容再讓主管決定要不要送，已經打的字會留著。
+  const comment = async (itemId, text) => {
+    try { setPlan(await api.addTeamPlanNote(learnerId, member.group.id, text, { itemId, rev: plan.rev })); } catch (e) {
+      if (e.code === 'PLAN_CHANGED') await api.teamPlan(learnerId, member.group.id).then(setPlan).catch(() => {});
+      throw e;
+    }
+  };
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
       {back}
@@ -92,8 +100,8 @@ export default function TeamMemberPage() {
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-[44px] flex-1 rounded-md px-2 text-sm font-semibold ${tab === id ? 'bg-white text-ink-700 shadow-sm' : 'text-slate-600'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'plan' && <ManagerPlanSection plan={plan} member={member} onDecide={async (b) => setPlan(await api.decidePlan(learnerId, member.group.id, b))} />}
-      {tab === 'notes' && (plan ? <PlanNotes notes={plan.notes} hint={`您和 ${member.name} 都看得到、都能寫。這裡沒有私人筆記。`} onAdd={plan.status === 'done' ? null : async (t) => setPlan(await api.addTeamPlanNote(learnerId, member.group.id, t))} />
+      {tab === 'plan' && <ManagerPlanSection plan={plan} member={member} onComment={comment} onDecide={async (b) => setPlan(await api.decidePlan(learnerId, member.group.id, b))} />}
+      {tab === 'notes' && (plan ? <PlanNotes notes={generalNotes(plan.notes)} hint={`您和 ${member.name} 都看得到、都能寫。這裡沒有私人筆記。`} onAdd={plan.status === 'done' ? null : async (t) => setPlan(await api.addTeamPlanNote(learnerId, member.group.id, t))} />
         : <p className="card text-sm text-slate-600">成員送出發展計畫之後，就可以在這裡一起記錄進展。</p>)}
       {tab === 'summary' && <section aria-label="評測摘要" className="space-y-4">
         {summaries.map((s) => <SummaryCard key={s.assessmentId} s={s} />)}

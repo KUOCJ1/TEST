@@ -84,6 +84,14 @@ describe('S5 提醒', () => {
     assert.deepEqual(outbox.map((m) => m.to), ['boss@b.co', 'amy@b.co', 'amy@b.co']); assert.ok(!JSON.stringify(outbox).includes('SECRET'));
   });
 
+  test('目標評語的通知：主管寫通知學員、學員回覆通知主管；同一份計畫 24 小時內各一次；不含內容；關閉通知就不寄', async () => {
+    const { db, amy, outbox, send, plan } = await setup(); const p = plan(); const opts = { send, mailConfigured: true, lineConfigured: false };
+    await notifyPlan(db, p, 'comment', opts); await notifyPlan(db, p, 'comment', opts); await notifyPlan(db, p, 'reply', opts); await notifyPlan(db, p, 'reply', opts);
+    assert.deepEqual(outbox.map((m) => m.to), ['amy@b.co', 'boss@b.co']); assert.ok(!JSON.stringify(outbox).includes('SECRET')); assert.match(outbox[0].text, /你好/); assert.match(outbox[1].text, /您好/);
+    p.commentNotified.learner = new Date(Date.now() - DAY - 1000).toISOString(); await notifyPlan(db, p, 'comment', opts); assert.equal(outbox.length, 3);
+    p.commentNotified = {}; amy.preferences = { remindPlan: false }; await notifyPlan(db, p, 'comment', opts); assert.equal(outbox.length, 3); assert.deepEqual(p.commentNotified, {});
+  });
+
   test('有綁 LINE 走 LINE', async () => {
     const { db, amy } = await setup(); amy.line = { userId: 'U1' }; const pushed = [];
     const r = await createReminderSender(db, { kind: 'x', capped: false, lineConfigured: true, mailConfigured: true, pushImpl: async (id, t) => { pushed.push([id, t]); return { ok: true }; }, send: async () => assert.fail() })({ to: amy.email, subject: 's', text: 't' });
