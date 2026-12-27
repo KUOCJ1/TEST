@@ -9,3 +9,7 @@ export const itemFromGoal = (goal) => ({
 });
 export const MAX_PLAN_ITEMS = 3;
 export const blankItem = () => ({ dimensionId: '', dimensionName: '', goal: '', metric: '', support: '', dueDate: '', actions: [{ text: '' }] });
+
+/** 評語和追蹤紀錄存在同一份 notes：有 itemId 的是寫給單一目標的評語。 */
+export const generalNotes = (notes) => (notes ?? []).filter((n) => !n.itemId);
+export const removedGoalNotes = (content, notes) => { const ids = new Set((content?.items ?? []).map((i) => i.id)); return (notes ?? []).filter((n) => n.itemId && !ids.has(n.itemId)); };

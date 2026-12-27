@@ -34,6 +34,7 @@
 | WO-06 | 團隊心理安全感盤點（成員匿名版、主管記名版） | 新評量 | P2 | 程式完成，在 `claude/wo-06-psysafe`（接在 WO-05 之後），未合併、未部署。待：律師看政策草稿 | 工單 | `work-orders/WO-05-07.md`、`PSYSAFE_SURVEY.md` |
 | WO-07 | 個人 AI 應用力自評＋公司與員工對照報告 | 新評量 | P1 | 程式完成，在 `claude/wo-07-ai-literacy`，未合併、未部署。待：律師看政策草稿 | 工單 | `work-orders/WO-05-07.md`、`AI_INDIVIDUAL.md` |
 | WO-07b | 個人 AI 應用力自評的等級切點校準 | 題庫校準 | P2 | 待做（要先有真實資料） | WO-07 | `AI_INDIVIDUAL.md` |
+| WO-08 | 發展計畫：主管對單一目標寫評語、學員回覆 | 功能 | P2 | 程式完成，在 `claude/plan-goal-comments`（接在整合分支之後），未合併、未部署。待：CJ哥 確認 D-29 | CJ哥 2026-12-27 | `MANAGER_ROLE.md` 第 7 節 |
 | R11 | 班級評量不支援 360° 時，首頁與導覽列仍提醒「還有 N 位同事等你評分」 | 體驗 | P2 | 已完成（待部署）。羅盤改看還沒填的邀請 | 做 WO-07 時發現 | `src/survey/utils/pendingRatings.js` |
 
 ## 已完成
