@@ -15,6 +15,7 @@
 | M01 | AI 成熟度收成一條路：`/ai-check` 唯一公開入口 → 預約前做 `/company-check`；官網 25 題下架改導 | 產品決策 | P1 | 執行中。平台內已串好（待部署，文案已核准）；官網另外處理 | 盤點，決策 2026-12-25 | `CAMPAIGN_AI_MATURITY.md` |
 | W08 | 正式站部署改用 `deploy-vps.yml`（GitHub 核准），不再手動 SSH | 維運 | P1 | 待 CJ哥（流程檔已寫好，尚未設定金鑰與核准人） | 盤點 | `AUTO_DEPLOY.md` |
 | W09 | 建 staging 環境做 UAT（需 CJ哥 在主機設定） | 維運 | P1 | 待 CJ哥 | 盤點 | |
+| 舊#61 | 客戶專案經理（窗口看進度、催辦）：M0 設計說明已寫好，等 CJ哥 確認才做 M1；M2、M3 看完一個梯次再決定 | 新功能 | P2 | 待 CJ哥 確認 | 需求單 v2 2026-12-30 | `CLIENT_PM_ROLE.md` |
 | 舊#8 | repo 整理：正式程式在功能分支、預設分支是旅遊 App、repo 名叫 TEST | 維運 | P2 | 待做 | 舊專案 | |
 | 舊#9 | CLAUDE.md 瘦身，目標 10KB（目前約 13KB） | 文件 | P2 | 待做 | 舊專案 | |
 | 舊#37 | 觸控目標小於 44px、select 字級小於 16px | 體驗 | P2 | 已完成（待部署）。2026-12-25 在 390px 重新量過 43 個畫面：按鈕、勾選列至少 44px，欄位字級至少 16px | 舊專案 | `src/index.css`、`e2e/touch-targets.spec.js`、`npm run audit:mobile` |
