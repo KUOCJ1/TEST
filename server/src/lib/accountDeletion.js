@@ -7,6 +7,7 @@
 // 例外：本人「幫別人做的 360° 他評」屬於對方的報告，搬走會讓對方的報告少一位評分者（甚至因此低於
 // 匿名門檻而整份他評消失）。所以它留在原處，到期時「去識別化」——拿掉與帳號的連結、姓名與逐題作答，
 // 只留評分者類別與結果分數（產品負責人 2026-11-17 決定）。
+import { endPm, viewersForLearner } from './clientPms.js';
 import { isInviteeOf } from './engagement.js';
 import { isLeaderOf } from './psysafeLeaders.js';
 import { exportScenarioAnswers } from './wpvLeader.js';
@@ -161,6 +162,10 @@ export function purgeUser(db, user) {
   db.data.wpvScenarioAnswers = (db.data.wpvScenarioAnswers ?? []).filter((r) => r.userId !== id);
   for (const p of db.data.developmentPlans) for (const n of p.notes ?? []) if (n.authorId === id) { n.authorId = null; n.authorName = '（已刪除的帳號）'; }
   db.data.managerInvites = (db.data.managerInvites ?? []).filter((v) => v.joinedUserId !== id && v.email !== user.email);
+  // 客戶窗口：本人是窗口的關係結束並去識別化；本人是學員的手動催信與告知失敗紀錄刪除。
+  for (const p of db.data.clientPms ?? []) if (p.userId === id || p.email === user.email) { endPm(db, p, 'account_deleted'); Object.assign(p, { userId: null, email: '', name: '（已刪除的帳號）' }); }
+  db.data.completionReminders = (db.data.completionReminders ?? []).filter((r) => r.userId !== id);
+  for (const r of db.data.clientPmGroups ?? []) r.noticeFailed = (r.noticeFailed ?? []).filter((k) => k.userId !== id);
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
   for (const e of db.data.auditLog ?? []) {
     if (e.actor === id && e.actorEmail) e.actorEmail = null;
@@ -211,6 +216,10 @@ export function exportUserData(db, user) {
     managers: all('managerAssignments').filter((a) => a.learnerId === id).map((a) => ({ managerName: a.managerName, group: groupName(a.groupId), status: a.status, shared: Object.keys(a.shares ?? {}), createdAt: a.createdAt, endedAt: a.endedAt ?? null })),
     leaderScenarioAnswers: exportScenarioAnswers(db, all('wpvScenarioAnswers').filter((r) => r.userId === id)),
     developmentPlans: all('developmentPlans').filter((p) => p.learnerId === id).map(({ learnerId, groupId, notes, decideReminded, commentNotified, ...p }) => ({ ...p, group: groupName(groupId), notes: (notes ?? []).map(({ by, authorName, text, at, goal }) => ({ by, authorName, text, at, ...(goal && { goal }) })) })),
+    // 客戶窗口：哪些窗口看得到我是否完成、我被手動提醒的紀錄；本人是窗口時列出自己的關係，不含學員資料。
+    clientContacts: viewersForLearner(db, id).map((v) => ({ name: v.name, group: v.groupName })),
+    completionReminders: (db.data.completionReminders ?? []).filter((r) => r.userId === id).map((r) => ({ group: groupName(r.groupId), at: r.at, by: r.by })),
+    clientContactRole: (db.data.clientPms ?? []).filter((p) => p.userId === id || p.email === user.email).map((p) => ({ project: (db.data.projects ?? []).find((x) => x.id === p.projectId)?.name ?? null, name: p.name, email: p.email, status: p.status, pledge: p.pledge, weeklyDigest: !p.digestOff, createdAt: p.createdAt, activatedAt: p.activatedAt, endedAt: p.endedAt })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),
     psysafeLeadership: all('psysafeLeaders').filter(isLeaderOf(user)).map((l) => ({ organization: (db.data.engagementSurveys ?? []).find((s) => s.id === l.surveyId)?.orgName ?? null, team: l.team, email: l.email, answers: l.answers ?? null, submittedAt: l.submittedAt ?? null })),

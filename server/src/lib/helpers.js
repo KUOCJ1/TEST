@@ -52,8 +52,7 @@ const BARE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const groupStart = (v) => new Date(BARE_DATE.test(v) ? `${v}T00:00:00+08:00` : v);
 export const groupEnd = (v) => new Date(BARE_DATE.test(v) ? `${v}T23:59:59.999+08:00` : v);
 
-export function getGroupPhase(group) {
-  const now = new Date();
+export function getGroupPhase(group, now = new Date()) {
   // 有階段（Sprint T1）：由階段推算；沒有 stages 的舊班走下面原本的邏輯，結果完全不變。
   if (hasCustomStages(group)) return phaseFromStages(group, now);
   if (!group.startDate || now < groupStart(group.startDate)) return 'not_started';

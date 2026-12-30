@@ -23,6 +23,7 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { ADMIN_TABS as TABS, adminGroupOf } from './adminTabs';
 
 const ManagerRelations = lazy(() => import('./ManagerRelations'));
+const ClientPmUsage = lazy(() => import('../clientPm/ClientPmUsage'));
 // 內含 xlsx（體積較大），只有點開「批次上傳」分頁才需要，獨立拆成自己的 chunk。
 const BatchUploadSection = lazy(() => import('./BatchUploadSection'));
 
@@ -201,7 +202,7 @@ export default function AdminDashboard() {
       {tab === 'groups' && (
         <GroupsTab groups={adminGroups} users={allUsers} onGroupUpdated={handleGroupUpdated} />
       )}
-      {tab === 'groups' && <Suspense fallback={null}><ManagerRelations /></Suspense>}
+      {tab === 'groups' && <Suspense fallback={null}><ManagerRelations /><ClientPmUsage /></Suspense>}
       {tab === 'leads' && <FunnelTab showTest={showTest} />}
       {tab === 'companyMaturity' && <CompanyMaturityTab showTest={showTest} />}
       {tab === 'templates' && <ProjectTemplatesTab />}

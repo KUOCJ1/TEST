@@ -50,6 +50,8 @@ import CompanyMaturityCard from './companyMaturity/CompanyMaturityCard';
 import EntryShell from './companyMaturity/EntryShell';
 import { useNavBadges } from './hooks/useNavBadges';
 import { useMyTeam } from './team/useMyTeam';
+import { useClientPm } from './clientPm/useClientPm';
+import { ClientViewersNotice } from './clientPm/ClientViewers';
 import { useFeatures } from './hooks/useFeatures';
 import LeaderSafetyCard from './psysafe/LeaderSafetyCard';
 import { enabledKinds } from './engagement/surveyKinds';
@@ -60,10 +62,11 @@ const CoachDashboard = lazy(() => import('./coach/CoachDashboard'));
 const PAGE_TITLES = [
   ['/home', '我的評量'], ['/analysis', '我的分析'], ['/360', '360° 評測'], ['/rater-setup', '360° 評測'],
   ['/learning', '我的學習'], ['/coach', '教練後台'], ['/admin', '管理後台'], ['/profile', '個人設定'],
-  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/engagement', '匿名調查'], ['/team-safety', '團隊心理安全感盤點'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
+  ['/company-maturity', '企業 AI 成熟度評測'], ['/team', '我的團隊'], ['/client-progress', '專案進度'], ['/engagement', '匿名調查'], ['/team-safety', '團隊心理安全感盤點'], ['/my-plan', '個人發展計畫'], ['/survey', '作答中'],
 ];
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const TeamPage = lazy(() => import('./team/TeamPage'));
+const ClientProgressPage = lazy(() => import('./clientPm/ClientProgressPage'));
 const MyPlanPage = lazy(() => import('./team/MyPlanPage'));
 const TeamMemberPage = lazy(() => import('./team/TeamMemberPage'));
 const LeaderSafetyPage = lazy(() => import('./psysafe/LeaderSafetyPage'));
@@ -174,6 +177,7 @@ function AssessmentHome({ onStartSurvey, onViewAnalysis, onGoTo360, refreshKey }
       {/* 學員首頁不再放三步驟新手引導：新學員的「下一步」大卡（開始你的第一次評測）已經在講同一件事，
           兩張疊在一起把開始按鈕擠到第一屏外（走查）。教練後台仍保留引導。 */}
       <InstallPrompt />
+      <ClientViewersNotice />
       <VerifyEmailBanner />
       <FollowUpBanner />
       <GroupInvites invites={groupInvites} onChanged={() => { setLoading(true); setReloadTick((t) => t + 1); }} />
@@ -363,11 +367,12 @@ function AppShellInner() {
   // shortLabel 供手機底部導覽使用（寬度有限，取最短可辨識的字樣）。
   const features = useFeatures(); const surveyKinds = isCoach ? enabledKinds(features) : [];
   const hasTeam = useMyTeam(location.pathname.split('/')[1] ?? '');
+  const hasClientPm = useClientPm(location.pathname.split('/')[1] ?? '');
   const exclusiveGroups = navGroups.filter((g) => g.exclusive);
   const hide360 = !isCoach && exclusiveGroups.length > 0
     && !exclusiveGroups.some((g) => getAssessment(g.assessmentId)?.SUPPORTS_360);
   // 導覽架構見 navModel.js：選單只列目前工作區的功能。個人設定這類共用頁沿用剛才的工作區。
-  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, surveyKinds });
+  const workspaces = buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, hasClientPm, surveyKinds });
   const [lastWorkspace, setLastWorkspace] = useState('learn');
   const pathWorkspace = workspaceIdOf(location.pathname);
   if (pathWorkspace && pathWorkspace !== lastWorkspace) setLastWorkspace(pathWorkspace);
@@ -590,6 +595,7 @@ function AppShellInner() {
         <Route path="/team-safety" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyList /></Suspense>} />
         <Route path="/team-safety/:id" element={<Suspense fallback={<DashboardFallback />}><LeaderSafetyPage /></Suspense>} />
         <Route path="/team" element={<Suspense fallback={<DashboardFallback />}><TeamPage /></Suspense>} />
+        <Route path="/client-progress" element={<Suspense fallback={<DashboardFallback />}><ClientProgressPage /></Suspense>} />
         <Route path="/team/:learnerId" element={<Suspense fallback={<DashboardFallback />}><TeamMemberPage /></Suspense>} />
 
         <Route path="/my-plan" element={<Suspense fallback={<DashboardFallback />}><MyPlanPage /></Suspense>} />

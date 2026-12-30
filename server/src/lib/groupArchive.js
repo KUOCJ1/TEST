@@ -130,7 +130,7 @@ export function purgeGroup(db, groupId, { deleteSubmissions = false } = {}) {
   const rBefore = (db.data.sessionReflections ?? []).length;
   db.data.sessionReflections = (db.data.sessionReflections ?? []).filter((r) => !sessionIds.has(r.sessionId));
   counts.reflections = rBefore - db.data.sessionReflections.length;
-  for (const [key, field] of [['groupInvites', 'groupId'], ['memberInvites', 'groupId'], ['raterInvites', 'groupId'], ['managerAssignments', 'groupId'], ['managerInvites', 'groupId']]) {
+  for (const [key, field] of [['groupInvites', 'groupId'], ['memberInvites', 'groupId'], ['raterInvites', 'groupId'], ['managerAssignments', 'groupId'], ['managerInvites', 'groupId'], ['clientPmGroups', 'groupId'], ['completionReminders', 'groupId']]) {
     const b = (db.data[key] ?? []).length;
     db.data[key] = (db.data[key] ?? []).filter((i) => i[field] !== groupId);
     counts[key] = b - db.data[key].length;

@@ -5,6 +5,7 @@ import GoogleSignInButton from './GoogleSignInButton';
 import PasswordField from './PasswordField';
 import { COMPANY_SIZE_OPTIONS } from './profileFields';
 import JoinClassBanner from '../components/JoinClassBanner';
+import ClientInviteBanner from '../clientPm/ClientInviteBanner';
 import ManagerInviteBanner from '../team/ManagerInviteBanner';
 import InviteBanner from '../components/InviteBanner';
 import { ToastContext } from '../components/useToast';
@@ -25,7 +26,7 @@ function readUrlParams() {
  * `onNavigate` 由 App 傳入（用瀏覽器歷史紀錄切換，返回鍵正確）；沒有傳時（單元測試單獨渲染）改用元件內的狀態。
  * 有邀請碼／報到碼時網址不再變動（代碼要留在網址上），分頁切換用元件內的狀態。
  */
-export default function LoginPage({ route = null, onNavigate = null, onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null, managerCode = null, managerInfo = null }) {
+export default function LoginPage({ route = null, onNavigate = null, onBack, joinCode, joinInfo, inviteCode, inviteInfo, onInviteResult, trialStart = false, compareInfo = null, managerCode = null, managerInfo = null, clientInvite = false }) {
   const { login, register, loginWithGoogle } = useAuth();
   const showToast = useContext(ToastContext);
   const [{ fromAI, name: prefillName, email: prefillEmail }] = useState(readUrlParams);
@@ -103,7 +104,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
     setBusy(true);
     try {
       const result = await loginWithGoogle({
-        credential, ...extra, ...(managerOk ? { managerInvite: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
+        credential, ...extra, ...(managerOk ? { [clientInvite ? 'clientInvite' : 'managerInvite']: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}),
       });
       if (result?.signupRequired) { setGoogleSignup({ credential, email: result.email, name: result.name }); return; }
       if (result?.linkedExisting) showToast?.('已把 Google 連結到你原本的帳號，之後可以直接用 Google 登入。', 'success');
@@ -140,7 +141,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
     try {
       const base = { name: nameValue, email: emailValue, password: form.password };
       let result;
-      if (mode === 'register') result = await register({ ...base, acceptPolicy: true, ...(managerOk ? { managerInvite: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
+      if (mode === 'register') result = await register({ ...base, acceptPolicy: true, ...(managerOk ? { [clientInvite ? 'clientInvite' : 'managerInvite']: managerCode } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
       else result = await login({ email: base.email, password: base.password, ...(needTotp && totp.trim() ? { totpCode: totp.trim() } : {}), ...(joinCode ? { joinCode } : {}), ...(inviteOk ? { inviteCode } : {}) });
       // 把邀請的結果交給 App 導頁（或顯示邀請有問題的原因）；登入／註冊成功後這個畫面會被換掉。
       if (inviteOk) onInviteResult?.({ joinedGroup: result?.joinedGroup ?? null, inviteError: result?.inviteError ?? null });
@@ -197,7 +198,7 @@ export default function LoginPage({ route = null, onNavigate = null, onBack, joi
         </header>
 
         {managerCode ? (
-          <ManagerInviteBanner info={managerInfo} />
+          clientInvite ? <ClientInviteBanner info={managerInfo} /> : <ManagerInviteBanner info={managerInfo} />
         ) : inviteCode ? (
           <InviteBanner info={inviteInfo} />
         ) : joinCode ? (

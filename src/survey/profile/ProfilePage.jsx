@@ -2,6 +2,7 @@ import AssessmentOptions from '../components/AssessmentOptions';
 import { useEffect, useState } from 'react';
 import MemberProfileCard from './MemberProfileCard';
 import LinkGoogleCard from './LinkGoogleCard';
+import { ClientViewersCard } from '../clientPm/ClientViewers';
 import MyManagersCard from '../team/MyManagersCard';
 import { api } from '../api/client';
 import { useFeatures } from '../hooks/useFeatures';
@@ -227,7 +228,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-2xl space-y-5 [overflow-wrap:anywhere] px-4 py-8 sm:px-6">
       <header className="mb-1">
         <h2 className="text-2xl font-bold text-slate-900">個人設定</h2>
         <p className="mt-1 text-sm text-slate-500">管理你的個人資料、密碼與偏好。</p>
@@ -250,6 +251,8 @@ export default function ProfilePage() {
       <MemberProfileCard />
 
       <MyManagersCard />
+
+      <ClientViewersCard />
 
       <LinkGoogleCard />
 

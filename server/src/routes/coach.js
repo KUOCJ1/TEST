@@ -27,13 +27,16 @@ import { publicTemplate } from '../lib/projectTemplates.js';
 import { learnerIdsOf, staffIdsOf } from '../lib/learners.js';
 import { stageProgressForGroup } from '../lib/stageStatus.js';
 import { stageMatrixForGroup, overdueStagesOf } from '../lib/stageMatrix.js';
-import { generateStages, hasCustomStages, sanitizeStages, stagesOf, stageState, syncDatesFromStages, toYmd } from '../lib/stages.js';
+import { generateStages, hasCustomStages, sanitizeStages, syncDatesFromStages, toYmd } from '../lib/stages.js';
 import { followUpProgress } from '../lib/courseFollowUp.js';
 import { buildWorkbench, buildTimeline, closableGroups } from '../lib/coachWorkbench.js';
 import { groupReminderSummary, stageReminderCounts } from '../lib/reminders.js';
 import { learningOptionsOf, sanitizeLearningOptions, sanitizeMaterials } from '../lib/learningOptions.js';
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
+import { completionState } from '../lib/completion.js';
+import { isOpenToClient, recordReminder, remindedRecently, viewersOf } from '../lib/clientPms.js';
+import { withClientNotice } from '../lib/clientPmMail.js';
 import { isArchived, archivedConflict, archiveGroup, closeSummary, ARCHIVE_REASON_CLOSED } from '../lib/groupArchive.js';
 
 // 同一班寄一次催交信後的冷卻時間：避免誤觸連按、把學員信箱洗版。
@@ -60,6 +63,8 @@ function buildReminderMail({ group, name, phaseLabel, link: personalLink }) {
 
 /** @param {{db, requireAuth, requireCoach}} deps */
 export function createCoachRouter({ db, requireAuth, requireCoach }) {
+  // 班級已開放給客戶窗口時，邀請信最後要告知（還沒加入的人看不到站內告知）。
+  const inviteMailOf = (group, invite) => withClientNotice(buildInviteMail({ group, invite }), isOpenToClient(db, group) ? viewersOf(db, group) : []);
   const router = Router();
   router.use(requireAuth, requireCoach);
 
@@ -160,7 +165,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     return (db.data.memberInvites ?? [])
       .filter((i) => i.groupId === groupId && i.status !== 'revoked')
       .map((i) => {
-        const mail = group ? buildInviteMail({ group, invite: i }) : { subject: '', text: '' };
+        const mail = group ? inviteMailOf(group, i) : { subject: '', text: '' };
         return { ...inviteForCoach(i, appBaseUrl()), mailSubject: mail.subject, mailText: mail.text };
       })
       .sort((a, b) => a.email.localeCompare(b.email));
@@ -603,13 +608,9 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (!isMailConfigured()) {
       return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請聯絡管理員設定 SMTP。' });
     }
-    // 不在施測期間內寄催交信沒有意義：學員點進去也會被擋在「尚未開放／已截止」。
-    // Sprint T5：班級截止後，只要還有「作答型階段」（課前／課後，含選填）開放中，仍可對那個階段的未完成者寄。
-    const inProgress = getGroupPhase(group) === 'in_progress';
-    const openTypes = new Set(hasCustomStages(group)
-      ? stagesOf(group).filter((s) => (s.type === 'pre' || s.type === 'post') && stageState(s, new Date()) === 'current').map((s) => s.type)
-      : []);
-    if (!inProgress && openTypes.size === 0) {
+    // 不在施測期間內寄催交信沒有意義：學員點進去也會被擋在「尚未開放／已截止」。判斷在 lib/completion.js（客戶窗口共用）。
+    const state = completionState(db, group);
+    if (!state.open) {
       return res.status(409).json({ code: 'NOT_IN_PROGRESS', error: '目前不在施測期間，無法寄送提醒信。' });
     }
     const last = group.lastReminderSentAt ? new Date(group.lastReminderSentAt).getTime() : 0;
@@ -622,46 +623,31 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       });
     }
 
-    const selfSubs = db.data.submissions
-      .map(normalizeSubmission)
-      .filter((n) => n.raterType === 'self' && n.assessmentId !== COURSE_SURVEY_ID && (n.groupId
-        ? n.groupId === group.id
-        : !n.surveyGroupId && group.memberIds.includes(n.userId) && n.assessmentId === group.assessmentId));
-    const preDone = new Set(selfSubs.filter((n) => (n.phase ?? 'pre') === 'pre').map((n) => n.userId));
-    const postDone = new Set(selfSubs.filter((n) => n.phase === 'post').map((n) => n.userId));
-    const members = learnerIdsOf(db, group).map((id) => db.data.users.find((u) => u.id === id)); // X2
-
-    const notStartedPre = members.filter((m) => !preDone.has(m.id));
+    const phase = state.chasePre ? 'pre' : 'post';
     // 邀請制：還沒加入的人（邀請仍有效）也要催，信裡附他專屬的邀請連結。
-    const pending = (db.data.memberInvites ?? [])
-      .filter((i) => i.groupId === group.id && inviteState(i) === 'invited')
-      .map((i) => ({ name: i.name, email: i.email, link: inviteLink(i.code, appBaseUrl()) }));
-    let phase;
-    let recipients;
-    const allowPre = inProgress || openTypes.has('pre');
-    const allowPost = inProgress || openTypes.has('post');
-    if (allowPre && (notStartedPre.length > 0 || pending.length > 0)) {
-      phase = 'pre';
-      recipients = [...notStartedPre.map((m) => ({ name: m.name, email: m.email })), ...pending];
-    } else {
-      phase = 'post';
-      recipients = allowPost
-        ? members.filter((m) => preDone.has(m.id) && !postDone.has(m.id)).map((m) => ({ name: m.name, email: m.email }))
-        : [];
-    }
+    let recipients = [
+      ...state.left.map((m) => ({ who: { userId: m.id }, name: m.name, email: m.email })),
+      ...(state.chasePre ? state.invites.map((i) => ({ who: { inviteId: i.id }, name: i.name, email: i.email, link: inviteLink(i.code, appBaseUrl()) })) : []),
+    ];
+    // 已開放給客戶窗口的班：同一人 7 天最多 1 次，和窗口的催辦合併計算。
+    const shared = isOpenToClient(db, group);
+    const total = recipients.length;
+    if (shared) recipients = recipients.filter((r) => !remindedRecently(db, group.id, r.who));
+    const skippedRecent = total - recipients.length;
 
     if (recipients.length === 0) {
-      return res.json({ phase, sent: 0, failed: [], group: { ...group, phase: getGroupPhase(group) } });
+      return res.json({ phase, sent: 0, failed: [], skippedRecent, group: { ...group, phase: getGroupPhase(group) } });
     }
 
     const phaseLabel = phase === 'pre' ? '課前' : '課後';
     const failed = [];
     let sent = 0;
     // 一人一封（個人化稱呼，也不會把全班信箱互相曝光在收件人欄位）。
-    for (const r of recipients) {
+    const undo = shared ? recipients.map((r) => recordReminder(db, group.id, r.who, 'coach')) : [];
+    for (const [i, r] of recipients.entries()) {
       const result = await sendMail({ to: r.email, ...buildReminderMail({ group, name: r.name, phaseLabel, link: r.link }) });
       if (result.ok) sent += 1;
-      else failed.push(r.email);
+      else { failed.push(r.email); undo[i]?.(); }
     }
 
     // 全部失敗（通常是 SMTP 設定錯）時不進冷卻，讓教練修好設定後可以馬上重試。
@@ -671,7 +657,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       db.persist();
     }
     auditLog(req, 'send_reminders', { groupId: group.id, phase, sent, failed: failed.length });
-    res.json({ phase, sent, failed, group: { ...group, phase: getGroupPhase(group) } });
+    res.json({ phase, sent, failed, skippedRecent, group: { ...group, phase: getGroupPhase(group) } });
   }));
 
   // Sprint T3：「學員 × 階段」狀態矩陣。目標、追蹤、羅盤他評只給人數（個人格 'class-only'），在這裡就不回個人狀態。
@@ -691,7 +677,14 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (!isMailConfigured()) return res.status(503).json({ code: 'CONFIG_ERROR', error: '尚未設定寄信服務，請聯絡管理員設定 SMTP。' });
     const userId = req.params.userId;
     if (!learnerIdsOf(db, group).includes(userId)) return res.status(404).json({ error: '這位不是這個班的受測者' });
-    const stages = overdueStagesOf(db, group, userId);
+    let stages = overdueStagesOf(db, group, userId);
+    // 開放給客戶窗口的班：課前／課後的手動提醒和窗口合併，7 天最多 1 次；其他逾期項目照舊。
+    const isMain = (s) => s.type === 'pre' || s.type === 'post';
+    const shared = isOpenToClient(db, group);
+    if (shared && stages.some(isMain) && remindedRecently(db, group.id, { userId })) {
+      stages = stages.filter((s) => !isMain(s));
+      if (!stages.length) return res.status(429).json({ code: 'REMINDED_RECENTLY', error: '這位學員 7 天內已經被提醒過（含客戶窗口的提醒），請過幾天再寄。' });
+    }
     if (!stages.length) return res.status(409).json({ code: 'NOTHING_OVERDUE', error: '這位學員目前沒有逾期的項目，不需要提醒。' });
     const key = `${group.id}|${userId}`;
     const waitMs = (personReminderAt.get(key) ?? 0) + REMINDER_COOLDOWN_MS - Date.now();
@@ -702,6 +695,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     if (!user?.email || user.preferences?.notifyAssessment === false) {
       return res.json({ sent: 0, note: '沒有寄出（對方沒有可用的信箱，或已關閉通知）。' });
     }
+    const undo = shared && stages.some(isMain) ? recordReminder(db, group.id, { userId }, 'coach') : null;
     const md = (ymd) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
     const r = await sendMail({
       to: user.email,
@@ -719,6 +713,8 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
       ].join('\n'),
     });
     if (r.ok) personReminderAt.set(key, Date.now());
+    else undo?.();
+    if (undo) db.persist();
     auditLog(req, 'send_member_reminder', { groupId: group.id, stages: stages.length, sent: r.ok ? 1 : 0 }); // 不記是哪位學員
     res.json({ sent: r.ok ? 1 : 0, stages: stages.map((s) => s.name) });
   }));
@@ -955,7 +951,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     let sent = 0;
     const failed = [];
     for (const inv of targets) {
-      const result = await sendMail({ to: inv.email, ...buildInviteMail({ group, invite: inv }) });
+      const result = await sendMail({ to: inv.email, ...inviteMailOf(group, inv) });
       if (result.ok) {
         sent += 1;
         inv.lastSentAt = new Date().toISOString();

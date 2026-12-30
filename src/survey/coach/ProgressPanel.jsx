@@ -59,8 +59,9 @@ function SendReminderButton({ group, targetCount, phaseLabel, onGroupUpdated, sh
       const res = await api.sendGroupReminders(group.id);
       setNow(Date.now());
       onGroupUpdated(res.group);
-      if (res.sent === 0 && res.failed.length === 0) showToast('目前沒有需要提醒的成員');
-      else if (res.failed.length === 0) showToast(`已寄出 ${res.sent} 封提醒信`);
+      const skipped = res.skippedRecent ? `，略過 ${res.skippedRecent} 位 7 天內提醒過的人` : '';
+      if (res.sent === 0 && res.failed.length === 0) showToast(res.skippedRecent ? `沒有寄出：${res.skippedRecent} 位 7 天內都提醒過了（含客戶窗口的提醒）` : '目前沒有需要提醒的成員');
+      else if (res.failed.length === 0) showToast(`已寄出 ${res.sent} 封提醒信${skipped}`);
       else setError(`已寄出 ${res.sent} 封；${res.failed.length} 封寄送失敗：${res.failed.join('、')}`);
     } catch (e) {
       setError(e.message || '寄送失敗');

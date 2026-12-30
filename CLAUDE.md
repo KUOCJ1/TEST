@@ -72,6 +72,8 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 - **新增資料庫集合** 要加進 `server/src/db.js` 的 `COLLECTIONS`，否則重啟就消失（`collections-persist.test.js` 會檢查）
 - **學習發展方式**：結果頁的延伸閱讀、微練習、目標、教材一律讀 `useLearning()`（`src/survey/learning/learningContext.js`），不要自己判斷班級
 - **主管角色**（`/api/team/*`，`docs/MANAGER_ROLE.md`）：主管不是 `users.role`；看不看得到學員一律用 `lib/managers.js` 的 `activeRelation`，不成立回 404；回應用白名單欄位。主管視同客戶（少於 3 人不顯示、看不到評分者）；評測摘要要學員逐份同意；發展計畫草稿只有本人看得到，提醒與通知不放計畫內容（`lib/plans.js`、`lib/planReminders.js`）；羅盤他評平均只從 `lib/othersSnapshot.js` 讀（同意當下固定、不可相減反推），不要即時計算
+- **客戶窗口**（`/api/client-pm/*`，`docs/CLIENT_PM_ROLE.md`）：不是 `users.role`；看不看得到班級一律用 `lib/clientPms.js` 的 `visibleGroup`（不成立回 404），回應只能是 `publicPerson` 的欄位，不回帳號 id、完成時間、分數；開放前要先寄告知信並滿 3 天；開放給窗口的班，催主要評量的手動信要過 `remindedRecently`（7 天，窗口與教練合併）；「誰還沒完成」只用 `lib/completion.js`
+- **全站常模**一律用 `lib/benchmark.js` 的 `publishedLatest`（每 5 位新作答者才更新），不要即時反映單一作答
 - **敬業度調查**（`/api/engagement/*`，`docs/ENGAGEMENT_SURVEY.md`）：匿名，門檻 5 人（`MIN_ENGAGEMENT`）；名單、連結、答案之間不得出現共同欄位或時間；一場只分單位或只分層級（`groupBy`），兩種並存會被相減反推；教練的名單要管理員核准；結果只從 `buildReport` 出去；開放題原文只給管理員與負責的教練（主管不行）、不送 AI；改題目升 `BANK_VERSION`
 - **匿名組織調查有多種**（`surveyType`，`docs/ORG_SURVEY.md`）：沿用 `/api/engagement/*`，種類只在 `lib/surveyTypes.js`；沒有 `surveyType` 就是敬業度。**職場健檢 `wpv`**（`docs/WPV_SURVEY.md`）：經歷題（X1–X7）只存全公司累計、回覆 10 人以上才顯示、只給 5% 一級的區間；求助資訊固定顯示，不看作答內容觸發
 - **團隊心理安全感盤點 `psysafe`**（`docs/PSYSAFE_SURVEY.md`）：固定分團隊，不足 5 人的團隊不併隊、只計入全公司；團隊負責人的身分與可見範圍只在 `lib/psysafeLeaders.js`（自己團隊、截止後、看得到時的構面平均；其他人一律 404，不回人數、逐題、文字題）；客戶版只用團隊代號、不放主管落差
@@ -102,6 +104,7 @@ bash deploy/verify.sh;  curl -s localhost:3101/api/health
 | 企業 AI 成熟度 | `docs/COMPANY_AI_MATURITY.md` |
 | 個人 AI 應用力自評、公司與員工對照 | `docs/AI_INDIVIDUAL.md` |
 | 主管角色、個人發展計畫 | `docs/MANAGER_ROLE.md` |
+| 客戶窗口（看完成進度、催辦） | `docs/CLIENT_PM_ROLE.md` |
 | 敬業度調查（匿名、門檻 5 人） | `docs/ENGAGEMENT_SURVEY.md` |
 | 匿名組織調查通用機制、職場不法侵害健檢 | `docs/ORG_SURVEY.md`、`docs/WPV_SURVEY.md` |
 | 團隊心理安全感盤點、團隊負責人權限 | `docs/PSYSAFE_SURVEY.md` |

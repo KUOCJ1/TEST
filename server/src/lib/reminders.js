@@ -73,7 +73,7 @@ export function createReminderSender(db, { kind, ref = null, capped = true, now 
 export const isReminderChannelConfigured = () => isMailConfigured() || isLineConfigured();
 
 /** 給各個提醒用的工廠：createSender('goal-nudge') → 有上限、會選通道的 send 函式。 */
-export const senderFactory = (db, opts = {}) => (kind) => createReminderSender(db, { ...opts, kind });
+export const senderFactory = (db, opts = {}) => (kind, extra = {}) => createReminderSender(db, { ...opts, ...extra, kind });
 
 /** 某個班級自動提醒的彙總（只有次數，沒有名單）給教練看。 */
 /** Sprint T5：每個階段已自動提醒幾次（只有次數；ref 是「班:stage:階段:節點」）。 */

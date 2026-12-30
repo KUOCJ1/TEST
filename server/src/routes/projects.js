@@ -7,6 +7,7 @@ import { isArchived } from '../lib/groupArchive.js';
 import { learnerIdsOf } from '../lib/learners.js';
 import { surveyOn, surveyTypeOf } from '../lib/surveyTypes.js';
 import { generalExtras, isExtraSubmission } from '../lib/extraAssessments.js';
+import { closeGroupToClients, endProjectPms } from '../lib/clientPms.js';
 import { statusOf } from '../lib/engagement.js';
 
 const MAX_NAME = 80;
@@ -103,6 +104,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
     const p = findProject(req);
     if (!p) return notFound(res);
     for (const item of [...(db.data.groups ?? []), ...(db.data.engagementSurveys ?? []), ...(db.data.companyMaturityResponses ?? [])]) if (item.projectId === p.id) delete item.projectId;
+    endProjectPms(db, p.id); // 客戶窗口立即看不到
     db.data.projects = projects().filter((x) => x.id !== p.id);
     db.persist();
     auditLog(req, 'delete_project', { projectId: p.id, projectName: p.name });
@@ -117,6 +119,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
       const item = p && find(req);
       if (!item) return res.status(404).json({ error: `找不到這個專案或${label}` });
       if (isArchived(item)) return res.status(409).json({ code: 'GROUP_ARCHIVED', error: '這個班級已封存，只能查看' });
+      if (kind === 'groups' && item.projectId !== p.id) closeGroupToClients(db, item.id); // 換專案：對客戶窗口的開放失效
       item.projectId = p.id;
       if (item.coachId && !p.coachIds.includes(item.coachId)) p.coachIds.push(item.coachId); // 管理員代為歸類時，讓負責教練看得到專案
       db.persist();
@@ -129,6 +132,7 @@ export function createProjectsRouter({ db, requireAuth, requireCoach }) {
       if (!item || item.projectId !== p.id) return res.status(404).json({ error: `找不到這個專案或${label}` });
       if (isArchived(item)) return res.status(409).json({ code: 'GROUP_ARCHIVED', error: '這個班級已封存，只能查看' });
       delete item.projectId;
+      if (kind === 'groups') closeGroupToClients(db, item.id);
       db.persist();
       auditLog(req, 'unassign_project', { projectId: p.id, kind, itemId: item.id });
       res.json({ project: view(req, p) });

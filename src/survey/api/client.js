@@ -98,6 +98,22 @@ export const api = {
   reassignManager: (groupId, id, body) => request(`/coach/groups/${groupId}/managers/${id}`, { method: 'PATCH', body }),
   removeManager: (groupId, id) => request(`/coach/groups/${groupId}/managers/${id}`, { method: 'DELETE' }),
   sendManagerInvites: (groupId, inviteId) => request(`/coach/groups/${groupId}/managers/send`, { method: 'POST', body: inviteId ? { inviteId } : {} }),
+  // 客戶窗口（docs/CLIENT_PM_ROLE.md）
+  clientPmStatus: () => request('/client-pm/status'),
+  clientPmViewers: () => request('/client-pm/mine').then((d) => d.viewers),
+  clientInviteInfo: (code) => request(`/client-pm/invite/${encodeURIComponent(code)}`),
+  acceptClientInvite: (code) => request(`/client-pm/invite/${encodeURIComponent(code)}/accept`, { method: 'POST', body: { acceptPledge: true } }),
+  clientPm: () => request('/client-pm'),
+  clientPmGroup: (id) => request(`/client-pm/groups/${encodeURIComponent(id)}`),
+  setClientDigest: (off) => request('/client-pm/digest', { method: 'PUT', body: { off } }),
+  previewClientRemind: (id, ref) => request(`/client-pm/groups/${encodeURIComponent(id)}/remind/preview`, { method: 'POST', body: { ref } }),
+  sendClientRemind: (id, ref) => request(`/client-pm/groups/${encodeURIComponent(id)}/remind`, { method: 'POST', body: { ref } }),
+  projectClientPms: (projectId) => request(`/coach/projects/${projectId}/client-pms`),
+  inviteClientPm: (projectId, body) => request(`/coach/projects/${projectId}/client-pms`, { method: 'POST', body }),
+  updateClientPm: (projectId, id, body) => request(`/coach/projects/${projectId}/client-pms/${id}`, { method: 'PATCH', body }),
+  sendClientPmInvite: (projectId, id) => request(`/coach/projects/${projectId}/client-pms/${id}/send`, { method: 'POST' }),
+  removeClientPm: (projectId, id) => request(`/coach/projects/${projectId}/client-pms/${id}`, { method: 'DELETE' }),
+  clientPmUsage: () => request('/admin/client-pm-usage').then((d) => d.usage),
   coachPrep: (groupId, payload) => request(`/coach/groups/${groupId}/prep`, { method: 'POST', body: payload }).then((d) => d.draft),
   // 這筆結果適用的學習發展方式（依所屬班級設定）與教練自備教材。
   learningOptions: ({ assessmentId, submissionId } = {}) => {

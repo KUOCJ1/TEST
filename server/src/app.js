@@ -25,6 +25,7 @@ import { createCoachingRouter } from './routes/coaching.js';
 import { createChatRouter } from './routes/chat.js';
 import { createCoachPrepRouter } from './routes/coachPrep.js';
 import { createPlansRouter } from './routes/plans.js';
+import { createClientPmRouter } from './routes/clientPm.js';
 import { createTeamRouter } from './routes/team.js';
 import { createAiQuota } from './lib/aiQuota.js';
 import { publicFeatures } from './lib/features.js';
@@ -157,6 +158,7 @@ export function createApp({ db, jwtSecret, secureCookies = false, trustProxy = 0
   app.use('/api/wpv-leader', createWpvLeaderRouter({ db, requireAuth }));
   app.use('/api', createTeamRouter({ db, requireAuth, requireCoach, requireAdmin }));
   app.get('/api/features', requireAuth, (_req, res) => res.json({ features: publicFeatures() }));
+  app.use('/api', createClientPmRouter({ db, requireAuth, requireCoach, requireAdmin })); // 客戶窗口（docs/CLIENT_PM_ROLE.md）
   app.use('/api', createLearningResourcesRouter({ db, requireAuth }));
   app.use('/api', createReadingListRouter({ db, requireAuth }));
   // admin/coach 各自的 router 用 router.use() 統一掛驗證中介層，故須掛在專屬前綴下，

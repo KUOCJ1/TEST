@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useToast } from '../components/useToast';
 import { useConfirm } from '../components/useConfirm';
+import ClientPmPanel from '../clientPm/ClientPmPanel';
 import LoadingState from '../components/LoadingState';
 
 const SURVEY_STATUS = { draft: '準備中', pending: '等待核准', scheduled: '尚未開始', open: '作答中', closed: '已結束' };
@@ -92,6 +93,8 @@ export default function ProjectsPage({ onOpenGroup }) {
             ))}
           </ul>
           {!p.groups.length && !p.surveys.length && <p className="mt-2 text-sm text-slate-500">這個專案裡還沒有你的班級或調查。</p>}
+
+          <ClientPmPanel projectId={p.id} showToast={showToast} key={p.groups.map((g) => g.id).join()} />
 
           <AddItem label={`加入 ${p.name}`} unassigned={unassigned} onAdd={(kind, id) => run(() => api.assignToProject(p.id, kind, id), '已加入專案')} />
         </section>

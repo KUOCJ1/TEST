@@ -1,3 +1,4 @@
+import { findClientInvite } from '../lib/clientPms.js';
 import { featureOn } from '../lib/features.js';
 import { findManagerInvite } from '../lib/managers.js';
 import { looksLikeTest, testKeyOk } from '../lib/testData.js';
@@ -119,7 +120,14 @@ export function createAuthRouter({ db, requireAuth, setAuthCookie, COOKIE_NAME, 
   });
 
   /** 註冊帶的主管邀請碼：沒帶（或功能沒開）回 null；無效時直接回應並回 false；有效回 { invite, group }。 */
+  // 客戶窗口邀請（lib/clientPms.js）同一套：Email 以邀請為準、不標試用，聲明登入後再同意。
   const managerInviteOf = (req, res) => {
+    if (req.body?.clientInvite && featureOn('clientPm')) {
+      const client = findClientInvite(db, req.body.clientInvite);
+      if (client) return client;
+      res.status(404).json({ code: 'INVITE_INVALID', error: '這個窗口邀請連結無效、已過期或已被收回，請向教練索取新的連結。' });
+      return false;
+    }
     if (!req.body?.managerInvite || !featureOn('manager')) return null;
     const found = findManagerInvite(db, req.body.managerInvite);
     if (found) return found;

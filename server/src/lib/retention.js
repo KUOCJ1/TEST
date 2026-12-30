@@ -12,6 +12,7 @@ import { requestDeletion } from './accountDeletion.js';
 import { purgeGroup, purgeAtOf } from './groupArchive.js';
 import { pruneFunnelStates } from './funnel.js';
 import { ASSIGNMENT_RETENTION_DAYS } from './managers.js';
+import { CLIENT_PM_RETENTION_DAYS, COMPLETION_REMINDER_RETENTION_DAYS } from './clientPms.js';
 import { MAIL_FAILURE_RETENTION_DAYS } from './mailLog.js';
 import { sweepEngagement } from './engagement.js';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +51,11 @@ export function sweepStaleRecords(db, { now = Date.now(), auditRetentionDays = D
   // 主管角色：結束滿 1 年的指派；已失效或已接受、且沒有指派在用的主管邀請過期滿 90 天。
   prune('managerAssignments', (a) => !(a.status === 'ended' && old(a.endedAt, ASSIGNMENT_RETENTION_DAYS)));
   prune('managerInvites', (v) => !(old(v.expiresAt, INVITE_RETENTION_DAYS) && !(db.data.managerAssignments ?? []).some((a) => a.status === 'active' && a.groupId === v.groupId && a.managerEmail === v.email)));
+  // 客戶窗口：結束滿 1 年的關係、過期滿 90 天沒接受的邀請；開放紀錄跟著關係走；手動催信紀錄 90 天。
+  prune('clientPms', (p) => !((p.status === 'ended' && old(p.endedAt, CLIENT_PM_RETENTION_DAYS)) || (p.status === 'pending' && old(p.expiresAt, INVITE_RETENTION_DAYS))));
+  const clientPmIds = new Set((db.data.clientPms ?? []).map((p) => p.id));
+  prune('clientPmGroups', (r) => clientPmIds.has(r.clientPmId));
+  prune('completionReminders', (r) => !old(r.at, COMPLETION_REMINDER_RETENTION_DAYS));
   const snapshots = sweepSnapshots(db); // 主管端的他評平均
   if (snapshots) removed.managerOthersSnapshots = snapshots;
   prune('learningResourceClicks', (c) => !old(c.createdAt ?? c.at, CLICK_RETENTION_DAYS));

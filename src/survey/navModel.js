@@ -1,6 +1,6 @@
 import {
   BookOpen, BriefcaseBusiness, CalendarClock, ChartColumn, ClipboardList, Contact, FolderKanban, Gauge, LayoutDashboard,
-  Library, MessagesSquare, QrCode, ShieldCheck, SlidersHorizontal, Users, UsersRound,
+  Library, ListChecks, MessagesSquare, QrCode, ShieldCheck, SlidersHorizontal, Users, UsersRound,
 } from 'lucide-react';
 import { COACH_PAGES } from './coach/coachPages';
 import { ADMIN_GROUPS, adminGroupOf } from './admin/adminTabs';
@@ -29,16 +29,17 @@ const ADMIN_META = {
 };
 export const adminPath = (tab) => (tab === 'home' ? '/admin' : `/admin?tab=${tab}`);
 
-export function buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, surveyKinds = [] }) {
+export function buildWorkspaces({ isCoach, isAdmin, hide360, hasTeam, hasClientPm, surveyKinds = [] }) {
   // 匿名調查只占一格：只開敬業度時維持原本的名稱；其他種類開放後改叫「匿名調查」，種類在頁面內分頁。
   const survey = surveyKinds.length === 1 && surveyKinds[0] === 'engagement' ? { label: '敬業度調查', shortLabel: '敬業度' } : { label: '匿名調查', shortLabel: '調查' };
   const learn = {
     id: 'learn', label: '學習', path: '/home', items: [
-      { id: 'home', label: '我的評量', shortLabel: '評量', path: '/home', Icon: ClipboardList, hint: '選擇評量並作答' },
-      { id: 'analysis', label: '我的分析', shortLabel: '分析', path: '/analysis', Icon: ChartColumn, hint: '查看結果與歷次趨勢' },
+      { id: 'home', label: '我的評量', shortLabel: '評量', path: '/home', Icon: ClipboardList, primary: true, hint: '選擇評量並作答' },
+      { id: 'analysis', label: '我的分析', shortLabel: '分析', path: '/analysis', Icon: ChartColumn, primary: true, hint: '查看結果與歷次趨勢' },
       ...(hide360 ? [] : [{ id: '360', label: '360° 評測', shortLabel: '360°', path: '/360', Icon: UsersRound, hint: '請同班的人評分，並看自評與他評的落差' }]),
       { id: 'learning', label: '我的學習', shortLabel: '學習', path: '/learning', Icon: BookOpen, hint: '延伸閱讀、發展目標與學習清單' },
-      ...(hasTeam ? [{ id: 'team', label: '我的團隊', shortLabel: '團隊', path: '/team', Icon: Users, hint: '您負責的成員與進度' }] : []),
+      ...(hasTeam ? [{ id: 'team', label: '我的團隊', shortLabel: '團隊', path: '/team', Icon: Users, primary: true, hint: '您負責的成員與進度' }] : []),
+      ...(hasClientPm ? [{ id: 'client-progress', label: '專案進度', shortLabel: '進度', path: '/client-progress', Icon: ListChecks, primary: true, hint: '各班完成進度與催辦' }] : []),
     ],
   };
   const coach = {
@@ -68,7 +69,7 @@ export function workspaceIdOf(pathname) {
 export function activeItemId({ pathname, search = '' }) {
   if (under(pathname, '/admin')) return `admin-${adminGroupOf(new URLSearchParams(search).get('tab') ?? 'home').id}`;
   if (under(pathname, '/coach')) return `coach-${pathname.split('/')[2] || 'overview'}`;
-  return ['home', 'analysis', '360', 'learning', 'team', 'engagement'].find((id) => under(pathname, `/${id}`)) ?? null;
+  return ['home', 'analysis', '360', 'learning', 'team', 'client-progress', 'engagement'].find((id) => under(pathname, `/${id}`)) ?? null;
 }
 
 /** 手機底部導覽最多 5 項：放得下就全放，放不下露出 primary，其餘收進「更多」。 */
