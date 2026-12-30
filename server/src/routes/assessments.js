@@ -1,4 +1,5 @@
 import { mainVersion } from '../lib/comparable.js';
+import { publishedLatest } from '../lib/benchmark.js';
 import { Router } from 'express';
 import { isStrictPrivacy } from '../lib/compassPrivacy.js';
 import { MIN_GROUP } from '../lib/privacyThreshold.js';
@@ -84,13 +85,8 @@ export function createAssessmentsRouter({ db, requireAuth }) {
       (s) => (s.assessmentId ?? 'ai-competency') === assessmentId
         && (!selfOnly || (s.raterType ?? 'self') === 'self'),
     );
-    const latestMap = new Map();
-    for (const s of all) {
-      const cur = latestMap.get(s.userId);
-      if (!cur || new Date(s.createdAt) >= new Date(cur.createdAt)) latestMap.set(s.userId, s);
-    }
     // 題庫改版後滿分不同，新舊版不能混在同一份常模裡（lib/comparable.js）。
-    const latest = mainVersion([...latestMap.values()]);
+    const latest = mainVersion(publishedLatest(all));
     const totals = latest.map((s) => s.result?.total ?? 0).sort((a, b) => a - b);
 
     const dimMap = new Map();

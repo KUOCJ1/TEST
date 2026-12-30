@@ -11,7 +11,7 @@ import { isStrictPrivacy, presentRateeSubmissions, REVEAL_REASON_MIN } from '../
 import { recordRaterComments, visibleRaterComments } from '../lib/raterComments.js';
 import { applyRateeThreshold } from '../lib/rateePrivacy.js';
 import { POLICY_VERSION, CONSENT_REQUIRED_ASSESSMENTS } from '../lib/policy.js';
-import { isActiveInvite } from '../lib/invites.js';
+import { isActiveInvite, shareActiveGroup } from '../lib/invites.js';
 import { COURSE_SURVEY_ID, sanitizeCourseAnswers, buildCourseResult } from '../lib/courseSurvey.js';
 import { followUpStatus, submitFollowUp } from '../lib/courseFollowUp.js';
 import { isTrialUser, trialLocked, trialAssessmentIds } from '../lib/trial.js';
@@ -104,6 +104,11 @@ export function createSubmissionsRouter({ db, requireAuth, requireCoach, jwtSecr
     // 高敏感評量：伺服器端確認已同意現行版政策。
     if (CONSENT_REQUIRED_ASSESSMENTS.has(effectiveAssessmentId) && req.user.consent?.version !== POLICY_VERSION) {
       return res.status(403).json({ code: 'CONSENT_REQUIRED', error: '請先同意最新的隱私權政策' });
+    }
+
+    // 一般 360°：只能評同班的人。不分「不同班」「不存在」「自己」，回應都一樣，不讓人探測帳號。
+    if (!isStrictPrivacy(effectiveAssessmentId) && effectiveRaterType !== 'self' && !shareActiveGroup(db, req.user.id, finalRateeId)) {
+      return res.status(403).json({ code: 'NOT_SAME_GROUP', error: '只能評同一個班級的成員' });
     }
 
     // 嚴格隱私題庫的他評必須持有邀請：邀請決定評分者類型與班級，每個邀請每個階段只能用一次。

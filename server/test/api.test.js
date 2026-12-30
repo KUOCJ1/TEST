@@ -37,8 +37,15 @@ async function setupWithDb({ withAdmin = false, trustProxy = 0, trial = false } 
 }
 
 async function setup(opts) {
-  return (await setupWithDb(opts)).app;
+  const { app, db } = await setupWithDb(opts);
+  app.testDb = db;
+  return app;
 }
+/** 一般 360° 只能評同班的人：把這幾個 Email 放進同一班。 */
+const sameClass = (app, ...emails) => app.testDb.data.groups.push({
+  id: `class-${emails.join('+')}`, name: '同班', assessmentId: 'disc', coachId: 'none',
+  memberIds: emails.map((e) => app.testDb.data.users.find((u) => u.email === e).id),
+});
 
 // 形狀需與前端 buildResult() 的輸出一致（含 dimension.score/max/rating），
 // 後端會驗證這些欄位——缺欄位的結果前端渲染時會 crash，因此寫入前就擋。
@@ -363,7 +370,7 @@ describe('母體基準 / 百分位', () => {
     assert.deepEqual(res.body.totals, [80, 124, 155]); // 已排序
   });
 
-  test('benchmark 有快取：重複查詢命中快取，新增作答後立即反映最新資料', async () => {
+  test('benchmark 有快取：重複查詢命中快取，滿 5 位新作答後反映最新資料', async () => {
     const app = await setup();
     for (const [email, total] of [['a@b.co', 80], ['a2@b.co', 100], ['a3@b.co', 120]]) {
       const x = request.agent(app);
@@ -380,14 +387,17 @@ describe('母體基準 / 百分位', () => {
     const second = await q.get('/api/assessments/ai-competency/benchmark');
     assert.deepEqual(second.body, first.body);
 
-    const b = request.agent(app);
-    await b.post('/api/auth/register').send({ acceptPolicy: true, name: 'b', email: 'b@b.co', password: 'abcdef12' });
-    await b.post('/api/submissions').send({ assessmentId: 'ai-competency', result: sampleResult(150) });
+    for (const [i, total] of [150, 151, 152, 153, 154].entries()) {
+      const b = request.agent(app);
+      await b.post('/api/auth/register').send({ acceptPolicy: true, name: 'b', email: `b${i}@b.co`, password: 'abcdef12' });
+      await b.post('/api/submissions').send({ assessmentId: 'ai-competency', result: sampleResult(total) });
+      if (i < 4) assert.deepEqual((await q.get('/api/assessments/ai-competency/benchmark')).body, first.body); // 分批更新（lib/benchmark.js）
+    }
 
     // 新增作答後，快取應失效並反映最新總數，而非沿用舊快取。
     const third = await q.get('/api/assessments/ai-competency/benchmark');
-    assert.equal(third.body.count, 4);
-    assert.deepEqual(third.body.totals, [80, 100, 120, 150]);
+    assert.equal(third.body.count, 8);
+    assert.deepEqual(third.body.totals, [80, 100, 120, 150, 151, 152, 153, 154]);
   });
 
   test('benchmark 樣本少於 3 人：不給總分分布與構面平均（DEF 隱私）', async () => {
@@ -754,6 +764,7 @@ describe('360° 多元評測', () => {
 
     const rater = request.agent(app);
     await rater.post('/api/auth/register').send({ acceptPolicy: true, name: '同儕', email: 'rater@b.co', password: 'abcdef12' });
+    sameClass(app, 'ratee@b.co', 'rater@b.co');
     const res = await rater.post('/api/submissions').send({
       answers: { q1: 4 }, result: sampleResult(124),
       assessmentId: 'leadership-9d', rateeId, raterType: 'peer',
@@ -804,6 +815,7 @@ describe('360° 多元評測', () => {
 
     const peer = request.agent(app);
     await peer.post('/api/auth/register').send({ acceptPolicy: true, name: '同儕', email: 'peer@b.co', password: 'abcdef12' });
+    sameClass(app, 'ratee@b.co', 'peer@b.co');
     await peer.post('/api/submissions').send({
       result: sampleResult(), assessmentId: 'leadership-9d', rateeId, raterType: 'peer',
     });
@@ -812,7 +824,7 @@ describe('360° 多元評測', () => {
       result: sampleResult(), assessmentId: 'leadership-9d', raterType: 'self',
     });
 
-    const res = await ratee.get(`/api/submissions/ratee/${rateeId}`);
+    const res = await ratee.get(`/api/submissions/ratee/${rateeId}?assessmentId=leadership-9d`);
     assert.equal(res.status, 200);
     const peerSub = res.body.submissions.find((s) => s.raterType === 'peer');
     const selfSub = res.body.submissions.find((s) => s.raterType === 'self');
@@ -836,6 +848,7 @@ describe('360° 多元評測', () => {
 
     const peer = request.agent(app);
     await peer.post('/api/auth/register').send({ acceptPolicy: true, name: '同儕', email: 'peer@b.co', password: 'abcdef12' });
+    sameClass(app, 'mem@b.co', 'peer@b.co');
     await peer.post('/api/submissions').send({
       result: sampleResult(), assessmentId: 'leadership-9d', rateeId: memId, raterType: 'peer',
     });

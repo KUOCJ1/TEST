@@ -22,6 +22,10 @@ export function findSharedGroup(db, { assessmentId, rateeId, raterUserId, groupI
     && !g.archivedAt); // 封存班不能再邀請他評
 }
 
+/** 兩個人是不是在同一個進行中的班級（不限哪一份評量，和 360° 頁面可以選的對象一致）。 */
+export const shareActiveGroup = (db, userId, otherId) => userId !== otherId && (db.data.groups ?? []).some((g) =>
+  !g.archivedAt && (g.memberIds ?? []).includes(userId) && (g.memberIds ?? []).includes(otherId));
+
 export function newRaterInvite({ assessmentId, groupId, rateeId, raterUserId, raterType, createdBy }) {
   return {
     id: randomUUID(),

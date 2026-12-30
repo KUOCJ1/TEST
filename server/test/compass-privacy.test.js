@@ -258,8 +258,8 @@ describe('比較基準（benchmark）只算自評', () => {
   });
 
   test('L9D 維持原本算法（決策待產品確認：他評提交仍會被算入）', async () => {
-    const { agents } = await setup({ peers: 3, assessmentId: 'leadership-9d' });
+    const { agents } = await setup({ peers: 2, assessmentId: 'leadership-9d' });
     const res = await agents.ratee.get('/api/assessments/leadership-9d/benchmark');
-    assert.equal(res.body.count, 4);
+    assert.equal(res.body.count, 3);
   });
 });
