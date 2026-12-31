@@ -103,6 +103,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const sec = (list, id) => textOf(list.find((x) => x.id === id));
     expect(sec(PRIVACY_SECTIONS, 'collect')).toContain('窗口的姓名、Email、接受邀請與同意保密聲明的時間、查看進度頁與催辦的次數');
     expect(sec(PRIVACY_SECTIONS, 'visibility')).toContain('貴公司指定的窗口看得到你的姓名、Email、是否加入班級、是否完成主要評量，以及上次由人工寄出提醒的時間；看不到分數、作答與完成時間');
+    expect(sec(PRIVACY_SECTIONS, 'visibility')).toContain('經教練授權時，窗口可以提供你的姓名與 Email 寄送邀請、把你移出或恢復到班級名單，以及指定你的直屬主管；移出不會刪除你的資料。課程結束後，教練可以把全班的彙總報告提供給窗口，內容只有 3 人以上的平均與人數，不含任何人的姓名與個人分數。');
     expect(sec(PRIVACY_SECTIONS, 'retention')).toContain('已結束的窗口關係（結束滿 1 年後）、過期的窗口邀請（過期後 90 天）、人工提醒的時間紀錄（90 天）');
     expect(sec(TERMS_SECTIONS, 'manager-duty')).toContain('以公司窗口身分使用本平台者，僅得將完成狀態用於課程推動');
   });

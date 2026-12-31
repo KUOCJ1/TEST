@@ -22,7 +22,7 @@
 | `WPV_ENABLED` 職場不法侵害風險健檢 | 關閉（程式預設；WO-05，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`WPV_SURVEY.md`） |
 | `PSYSAFE_ENABLED` 團隊心理安全感盤點 | 關閉（程式預設；WO-06，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`PSYSAFE_SURVEY.md`） |
 | `CLIENT_PM_ENABLED` 客戶窗口 | 關閉（程式預設；M1 程式已部署） | 政策文字已確認並併入 2026-12-31.1；先部署這一版，再確認寄信正常、和客戶書面約定用途（`CLIENT_PM_ROLE.md`） |
-| `CLIENT_PM_MANAGE_ENABLED` 窗口管理名單、指派主管、彙總報告 | 關閉（程式預設；M2、M3，待部署） | 需先開 `CLIENT_PM_ENABLED`；補充政策文字待律師確認（`POLICY_CHANGES_2026-12.md` 最後一節） |
+| `CLIENT_PM_MANAGE_ENABLED` 窗口管理名單、指派主管、彙總報告 | 關閉（程式預設；M2、M3，待部署） | 政策文字已確認並併入 2026-12-31.1；先部署、開 `CLIENT_PM_ENABLED` 並用測試班走過 UAT，再開這個 |
 
 2026-12-31 在主機查過 `.env`：只有 `ENGAGEMENT_ENABLED=true`，其他開關都沒有設定（關閉）。
 

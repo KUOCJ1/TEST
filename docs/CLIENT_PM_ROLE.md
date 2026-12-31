@@ -96,4 +96,4 @@
 - 防反推：和任何發布過的版本只差 1–2 人就不能重發（撤回後也算）；課前課後未配對的人是 1–2 位時不給該章；等級與進退步人數有任一格是 1–2 人、或全部同一格時不給人數。
 - 結案封存後窗口看不到，請先請窗口下載。
 - 實作：`lib/clientRoster.js`、`lib/clientReport.js`、`routes/clientPmManage.js`、`src/survey/clientPm/ClientReport.jsx`。測試：`client-pm-manage.test.js`、`client-report.test.jsx`、`e2e/client-pm-manage.spec.js`。
-- 啟用前：`POLICY_CHANGES_2026-12.md` 最後一節（M2、M3 補充文字）要先過律師。
+- 政策補充文字已併入 `2026-12-31.1`。啟用：先開 `CLIENT_PM_ENABLED` 並走過 UAT，再設 `CLIENT_PM_MANAGE_ENABLED=true`。
