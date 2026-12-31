@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-Dw2cE7zH.js";import{h as t}from"./vendor-CyvUn3kS.js";import{t as n}from"./authContextObject-D12sF2do.js";var r=e(t(),1);function i(){let e=(0,r.useContext)(n);if(!e)throw Error(`useAuth 必須在 <AuthProvider> 內使用`);return e}export{i as t};

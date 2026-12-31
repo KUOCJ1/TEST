@@ -1,0 +1,1 @@
+var e=`aiassess_pending_compare`;function t(){try{return window.localStorage.getItem(e)||null}catch{return null}}function n(t){try{window.localStorage.setItem(e,t)}catch{}}function r(){try{window.localStorage.removeItem(e)}catch{}}var i=e=>(e?.raterType??`self`)===`self`,a=e=>(e??[]).filter(i);export{n as a,t as i,a as n,r,i as t};

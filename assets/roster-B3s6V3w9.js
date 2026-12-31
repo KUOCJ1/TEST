@@ -1,0 +1,1 @@
+function e(e){return String(e??``).split(/\r?\n/).map(e=>e.trim()).filter(Boolean).map(e=>{let t=e.split(/[,\t]/).map(e=>e.trim());return t.length>=2?{name:t[0],email:t[1]}:{name:``,email:t[0]}}).filter(e=>e.email)}export{e as t};
