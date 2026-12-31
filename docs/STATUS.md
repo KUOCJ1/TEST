@@ -21,10 +21,10 @@
 | `ENGAGEMENT_ENABLED` 敬業度調查 | **開啟**（2026-12-31 主機確認） | Nginx 作答端點不留紀錄已套用；Traefik 啟動參數、環境變數與常見設定檔都沒有開連線紀錄 |
 | `WPV_ENABLED` 職場不法侵害風險健檢 | 關閉（程式預設；WO-05，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`WPV_SURVEY.md`） |
 | `PSYSAFE_ENABLED` 團隊心理安全感盤點 | 關閉（程式預設；WO-06，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`PSYSAFE_SURVEY.md`） |
-| `CLIENT_PM_ENABLED` 客戶窗口 | 關閉（程式預設；M1 程式已部署） | 政策文字已確認並併入 2026-12-31.1；開啟前和客戶書面約定用途；開啟後用測試班確認寄信正常（`CLIENT_PM_ROLE.md`） |
+| `CLIENT_PM_ENABLED` 客戶窗口 | **開啟**（CJ哥 2026-12-31 回報，測試班信件都有收到） | 滿 3 天後用測試班確認窗口看得到名單、催辦信寄得出去；正式班開放前和客戶書面約定用途 |
 | `CLIENT_PM_MANAGE_ENABLED` 窗口管理名單、指派主管、彙總報告 | 關閉（程式預設；M2、M3，程式已部署） | 政策文字已確認並併入 2026-12-31.1，律師 2026-12-31 確認；先開 `CLIENT_PM_ENABLED` 並用測試班走過 UAT，再開這個 |
 
-2026-12-31 在主機查過 `.env`：只有 `ENGAGEMENT_ENABLED=true`，其他開關都沒有設定（關閉）。
+2026-12-31 部署 `f5facbd` 前在主機查過 `.env`：當時只有 `ENGAGEMENT_ENABLED=true`；之後開啟了 `CLIENT_PM_ENABLED`。
 
 ## 待部署
 
