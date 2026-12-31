@@ -22,9 +22,9 @@
 | `WPV_ENABLED` 職場不法侵害風險健檢 | 關閉（程式預設；WO-05，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`WPV_SURVEY.md`） |
 | `PSYSAFE_ENABLED` 團隊心理安全感盤點 | 關閉（程式預設；WO-06，程式已部署） | 律師確認政策草稿並升版、套用 Nginx 不留紀錄設定、核可題庫（`PSYSAFE_SURVEY.md`） |
 | `CLIENT_PM_ENABLED` 客戶窗口 | **開啟**（CJ哥 2026-12-31 回報，測試班信件都有收到） | 滿 3 天後用測試班確認窗口看得到名單、催辦信寄得出去；正式班開放前和客戶書面約定用途 |
-| `CLIENT_PM_MANAGE_ENABLED` 窗口管理名單、指派主管、彙總報告 | 關閉（程式預設；M2、M3，程式已部署） | 政策文字已確認並併入 2026-12-31.1，律師 2026-12-31 確認；先開 `CLIENT_PM_ENABLED` 並用測試班走過 UAT，再開這個 |
+| `CLIENT_PM_MANAGE_ENABLED` 窗口管理名單、指派主管、彙總報告 | **開啟**（CJ哥 2026-12-31 回報） | 要教練逐班授權、逐班發布才生效；測試班驗收（UAT CPM-7～11）通過前不授權正式班。指派主管另需 `MANAGER_ROLE_ENABLED` |
 
-2026-12-31 部署 `f5facbd` 前在主機查過 `.env`：當時只有 `ENGAGEMENT_ENABLED=true`；之後開啟了 `CLIENT_PM_ENABLED`。
+2026-12-31 部署 `f5facbd` 前在主機查過 `.env`：當時只有 `ENGAGEMENT_ENABLED=true`；之後開啟了 `CLIENT_PM_ENABLED` 與 `CLIENT_PM_MANAGE_ENABLED`。
 
 ## 待部署
 
