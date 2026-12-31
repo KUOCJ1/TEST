@@ -148,7 +148,7 @@ export function GroupReadView({ group, stats, rows, results, config, date, summa
       {generic && prePostChapter && (
         <section className="mt-6" aria-label="課前課後比較">
           <h3 className="mb-1 font-bold text-slate-700">課前課後比較</h3>
-          <p className="mb-2 text-xs text-slate-500">只比較兩次都有作答的 {prePostChapter.n} 人（描述性比較）。平均 {prePostChapter.preTotal} → {prePostChapter.postTotal}（{prePostChapter.delta > 0 ? '+' : ''}{prePostChapter.delta} 分）；進步 {prePostChapter.improved}、持平 {prePostChapter.same}、退步 {prePostChapter.declined} 人。</p>
+          <p className="mb-2 text-xs text-slate-500">只比較兩次都有作答的 {prePostChapter.n} 人（描述性比較）。平均 {prePostChapter.preTotal} → {prePostChapter.postTotal}（{prePostChapter.delta > 0 ? '+' : ''}{prePostChapter.delta} 分）{prePostChapter.improved != null && `；進步 ${prePostChapter.improved}、持平 ${prePostChapter.same}、退步 ${prePostChapter.declined} 人`}。</p>
           <ul className="space-y-1.5 text-sm">
             {prePostChapter.dimensions.map((d) => (
               <li key={d.id} className="flex items-baseline justify-between gap-3">

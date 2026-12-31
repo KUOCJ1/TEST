@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { asyncHandler, auditLog } from '../lib/helpers.js';
-import { requireFeature } from '../lib/features.js';
 import { isArchived } from '../lib/groupArchive.js';
 import { isStaffAccount } from '../lib/learners.js';
 import { isMailConfigured, sendMail } from '../lib/mailer.js';
@@ -9,15 +8,31 @@ import { maskEmail, normalizeEmail } from '../lib/memberInvites.js';
 import { POLICY_VERSION } from '../lib/policy.js';
 import { completionState } from '../lib/completion.js';
 import {
-  acceptPm, CLIENT_PLEDGE_VERSION, createPm, displayName, endPm, findClientInvite, isVisible, livePms, NOTICE_DAYS, openRowsOf, pmState, progressOf, publicPerson,
-  recordReminder, relationsFor, renewInvite, SENSITIVE_ASSESSMENTS, viewersForLearner, visibleGroup,
+  acceptPm, canManage, CLIENT_PLEDGE_VERSION, createPm, displayName, endPm, findClientInvite, isVisible, livePms, NOTICE_DAYS, openRowsOf, pmState, progressOf, publicPerson,
+  recordReminder, refOf, relationsFor, renewInvite, SENSITIVE_ASSESSMENTS, viewersForLearner, visibleGroup,
 } from '../lib/clientPms.js';
+import { featureOn, requireFeature } from '../lib/features.js';
+import { openAssignments } from '../lib/managers.js';
+import { removedPeople } from '../lib/clientRoster.js';
+import { releasedReport } from '../lib/clientReport.js';
 import { buildClientInviteMail, buildClientRemindMail, buildNoticeMail, clientInviteLink, linkFor, PREVIEW_LINK } from '../lib/clientPmMail.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NOT_FOUND = { error: '找不到這個頁面' };
 const BAD_INVITE = { code: 'INVITE_INVALID', error: '這個窗口邀請連結無效、已過期或已被收回，請向教練索取新的連結。' };
 const bad = (error, code = 'VALIDATION_ERROR') => ({ status: 400, code, error });
+
+/** 一班的名單回應（白名單欄位）。manage 只給教練授權管理名單的窗口。 */
+export function groupView(db, { pm, group, row }) {
+  const p = progressOf(db, pm, group);
+  if (!canManage(row)) return { group: p.group, people: p.people.map(publicPerson) };
+  const managers = featureOn('manager') ? new Map(openAssignments(db).filter((a) => a.groupId === group.id).map((a) => [a.learnerId, { name: a.managerName, email: a.managerEmail, accepted: a.status === 'active' }])) : null;
+  return {
+    group: p.group,
+    people: p.people.map((x) => ({ ...publicPerson(x), ...(managers && x.who.userId && { manager: managers.get(x.who.userId) ?? null }) })),
+    manage: { managers: Boolean(managers), removed: removedPeople(db, group).map((u) => ({ ref: refOf(pm, `u:${u.id}`), name: u.name, email: u.email })) },
+  };
+}
 
 /** 客戶專案經理（窗口）：docs/CLIENT_PM_ROLE.md。窗口端回應一律用白名單欄位，看不到就是 404。 */
 export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdmin }) {
@@ -53,6 +68,7 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
   });
 
   // ── 窗口端 ──
+  const reportInfo = (g) => { const r = featureOn('clientPmManage') && releasedReport(db, g.id); return r ? { reportReleasedAt: r.releasedAt } : {}; };
   router.get('/client-pm', on, requireAuth, (req, res) => {
     const mine = relationsFor(db, req.user);
     if (!mine.length) return res.status(404).json(NOT_FOUND);
@@ -63,7 +79,7 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
         const open = openRowsOf(db, pm);
         return {
           name: db.data.projects.find((p) => p.id === pm.projectId).name,
-          groups: open.filter((x) => isVisible(x.row)).map((x) => progressOf(db, pm, x.group).group),
+          groups: open.filter((x) => isVisible(x.row)).map((x) => ({ ...progressOf(db, pm, x.group).group, ...reportInfo(x.group) })),
           waiting: open.filter((x) => !isVisible(x.row)).map((x) => ({ name: x.group.name, visibleFrom: x.row.visibleFrom })),
         };
       }),
@@ -82,10 +98,8 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
     return req.rel ? next() : res.status(404).json(NOT_FOUND);
   };
   router.get('/client-pm/groups/:id', on, requireAuth, seen, (req, res) => {
-    const { pm, group } = req.rel;
-    const p = progressOf(db, pm, group);
-    auditLog(req, 'client_pm_view_group', { groupId: group.id });
-    res.json({ group: p.group, people: p.people.map(publicPerson) });
+    auditLog(req, 'client_pm_view_group', { groupId: req.rel.group.id });
+    res.json(groupView(db, req.rel));
   });
 
   /** 這次要催誰：沒給 ref 就是整班未完成的人。預覽與送出共用，送出時重新判斷。 */
@@ -140,7 +154,7 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
       const open = openRowsOf(db, pm); const mine = open.filter((x) => owns(req, x.group)); const state = pmState(pm);
       return {
         id: pm.id, name: pm.name, email: pm.email, state, expiresAt: pm.status === 'pending' ? pm.expiresAt : null, link: state === 'pending' ? clientInviteLink(pm.code) : null, canEnd: canEnd(req, pm),
-        groups: mine.map((x) => ({ id: x.group.id, name: x.group.name, visibleFrom: x.row.visibleFrom, noticeFailed: x.row.noticeFailed.map((k) => nameOf(k)).filter(Boolean) })), otherGroups: open.length - mine.length,
+        groups: mine.map((x) => ({ id: x.group.id, name: x.group.name, canManage: x.row.canManage === true, visibleFrom: x.row.visibleFrom, noticeFailed: x.row.noticeFailed.map((k) => nameOf(k)).filter(Boolean) })), otherGroups: open.length - mine.length,
       };
     }),
   });
@@ -179,6 +193,17 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
       auditLog(req, 'client_pm_open_groups', { clientPmId: pm.id, projectId: pm.projectId, groupId: o.groupId, noticeSent: sent, noticeFailed: o.noticeFailed.length });
     }
   };
+  /** 逐班授權窗口管理名單；只動自己的班。沒帶 manageIds 就不變。 */
+  const grant = (req, pm) => {
+    const ids = idsOf(req.body?.manageIds);
+    if (!ids || !featureOn('clientPmManage')) return;
+    for (const { row, group } of openRowsOf(db, pm)) {
+      const want = ids.includes(group.id);
+      if (!owns(req, group) || want === (row.canManage === true)) continue;
+      row.canManage = want;
+      auditLog(req, 'client_pm_manage_grant', { clientPmId: pm.id, groupId: group.id, on: want });
+    }
+  };
   const idsOf = (v) => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? [...new Set(v)] : null);
   const NOTICE_FAILED = { status: 502, code: 'NOTICE_FAILED', error: '告知信寄不出去，所以沒有開放。請確認寄信服務後再試。' };
   const busy = new Set(); // 寄告知信期間，同一專案同一 Email 不能重複送出
@@ -206,7 +231,7 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
       if (!opened.length) return refuse(res, NOTICE_FAILED);
       const pm = createPm(db, { projectId: req.project.id, email, name, createdBy: req.user.id });
       auditLog(req, 'client_pm_invite', { clientPmId: pm.id, projectId: pm.projectId });
-      save(req, pm, opened);
+      save(req, pm, opened); grant(req, pm);
       const inviteSent = await sendInvite(req, pm);
       db.persist();
       res.status(201).json({ inviteSent, notOpened: groups.length - opened.length, ...listing(req) });
@@ -237,7 +262,7 @@ export function createClientPmRouter({ db, requireAuth, requireCoach, requireAdm
       }
       const opened = (await openGroups(req, req.pm, groups)).filter(() => req.pm.status !== 'ended');
       if (groups.length && !opened.length) return refuse(res, NOTICE_FAILED);
-      save(req, req.pm, opened);
+      save(req, req.pm, opened); grant(req, req.pm);
       db.persist();
       res.json({ notOpened: groups.length - opened.length, ...listing(req) });
     } finally { busy.delete(req.pm.id); }

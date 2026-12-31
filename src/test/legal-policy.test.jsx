@@ -56,7 +56,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     const terms = textOf(TERMS_SECTIONS);
     expect(terms).toContain('領導力羅盤');
     expect(terms).toContain('接班準備度評測');
-    expect(POLICY_VERSION).toBe('2026-12-29.1');
+    expect(POLICY_VERSION).toBe('2026-12-31.1');
   });
 
   it('LINE 提醒（2026-12-05 改版）：揭露蒐集的識別碼、第三方、傳送內容、保存與解除', () => {
@@ -97,6 +97,14 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
   it('AI 成熟度活動（2026-12-17.1）：揭露報名欄位、用途、Google、保存 2 年與行銷同意', () => {
     const t = textOf(PRIVACY_SECTIONS);
     for (const k of ['活動報名資料（AI 成熟度評估）', '電話或 LINE ID', '只作答、沒有留資料時', '另外勾選同意', 'Google 日曆的預約頁', '保存 2 年']) expect(t).toContain(k);
+  });
+
+  it('你公司的窗口（2026-12-31.1）：定稿文字在正確章節', () => {
+    const sec = (list, id) => textOf(list.find((x) => x.id === id));
+    expect(sec(PRIVACY_SECTIONS, 'collect')).toContain('窗口的姓名、Email、接受邀請與同意保密聲明的時間、查看進度頁與催辦的次數');
+    expect(sec(PRIVACY_SECTIONS, 'visibility')).toContain('貴公司指定的窗口看得到你的姓名、Email、是否加入班級、是否完成主要評量，以及上次由人工寄出提醒的時間；看不到分數、作答與完成時間');
+    expect(sec(PRIVACY_SECTIONS, 'retention')).toContain('已結束的窗口關係（結束滿 1 年後）、過期的窗口邀請（過期後 90 天）、人工提醒的時間紀錄（90 天）');
+    expect(sec(TERMS_SECTIONS, 'manager-duty')).toContain('以公司窗口身分使用本平台者，僅得將完成狀態用於課程推動');
   });
 
   // 律師 2026-12-25 看過（CJ哥 轉達）：依目前漏斗補上實際的資料流向，條款不再點名已下架題庫的品牌。
@@ -147,7 +155,7 @@ describe('政策內容與實際行為一致（關鍵揭露都在）', () => {
     for (const [id, texts] of Object.entries(expected)) for (const t of texts) expect(sec(PRIVACY_SECTIONS, id)).toContain(t);
     expect(sec(TERMS_SECTIONS, 'ai')).toContain('教練備課助手產生的內容是草稿，由教練自行判斷與修改後使用。');
     const duty = TERMS_SECTIONS.find((x) => x.id === 'manager-duty');
-    expect(duty.title).toBe('八、主管的保密義務');
+    expect(duty.title).toBe('八、主管與公司窗口的保密義務');
     expect(textOf(duty)).toContain('以主管身分使用本平台者，僅得將成員資料用於員工發展，不得作為考核、調薪、升遷或解僱之依據，亦不得揭露予第三人或要求成員分享');
     const no = '一二三四五六七八九十'.split('').concat('十一', '十二');
     for (const list of [PRIVACY_SECTIONS, TERMS_SECTIONS]) list.forEach((x, i) => expect(x.title.startsWith(`${no[i]}、`)).toBe(true));

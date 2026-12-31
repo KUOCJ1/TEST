@@ -59,6 +59,7 @@ export default defineConfig({
         WPV_ENABLED: 'true',
         PSYSAFE_ENABLED: 'true',
         CLIENT_PM_ENABLED: 'true',
+        CLIENT_PM_MANAGE_ENABLED: 'true',
         PORT: '3001',
         NODE_ENV: 'production',
       },

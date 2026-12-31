@@ -68,7 +68,12 @@ function PageMeta({ groupName, section, date }) {
 // 教練版（含個別成員成績）每一頁頁尾與封面都標明「教練內部版，請勿轉交客戶」；客戶版不變。
 const InternalContext = createContext(false);
 
-function PageFooter({ label = '本報告屬機密文件，僅限授權教練及管理者閱覽' }) {
+// 給客戶窗口的版本（clientPm/ClientReport.jsx）頁尾用另一句。
+const FooterContext = createContext('本報告屬機密文件，僅限授權教練及管理者閱覽');
+export const ReportFooter = ({ label, children }) => <FooterContext.Provider value={label}>{children}</FooterContext.Provider>;
+
+function PageFooter() {
+  const label = useContext(FooterContext);
   const internal = useContext(InternalContext);
   return (
     <div style={{
@@ -91,7 +96,7 @@ function SectionTitle({ children, sub }) {
 }
 
 // ─── Page 1: Cover ─────────────────────────────────────────────
-function CoverPage({ group, stats, config, memberCount, belowMin = false, minRequired = MIN_GROUP, hideTotals = false }) {
+export function CoverPage({ group, stats, config, memberCount, belowMin = false, minRequired = MIN_GROUP, hideTotals = false }) {
   const internal = useContext(InternalContext);
   const period = group.startDate || group.endDate
     ? `${group.startDate ? formatDate(group.startDate) : '未設定'} ～ ${group.endDate ? formatDate(group.endDate) : '未設定'}`
@@ -180,7 +185,7 @@ function CoverPage({ group, stats, config, memberCount, belowMin = false, minReq
 }
 
 // ─── Page 2: Group overview (radar + level distribution) ────────
-function OverviewPage({ group, stats, date }) {
+export function OverviewPage({ group, stats, date }) {
   return (
     <div style={{ pageBreakBefore: 'always', padding: '32px 52px' }}>
       <PageMeta groupName={group.name} section="班級總覽" date={date} />
@@ -219,7 +224,7 @@ function OverviewPage({ group, stats, date }) {
         </div>
       </div>
 
-      <div>
+      {stats.levelDistribution.length > 0 && <div>
         <div style={{ fontSize: 9, fontWeight: 700, color: '#56635e', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>落點等級人數分佈</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.levelDistribution.length}, 1fr)`, gap: 8 }}>
           {stats.levelDistribution.map((l) => (
@@ -229,7 +234,7 @@ function OverviewPage({ group, stats, date }) {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       <PageFooter />
     </div>
@@ -404,7 +409,7 @@ function MemberSummaryPage({ group, row, stats, config, date, rank, total }) {
 }
 
 // ─── 給管理者的一頁摘要（Sprint 24）─────────────────────────────
-function ExecutiveSummaryPage({ group, summary, date, stats }) {
+export function ExecutiveSummaryPage({ group, summary, date, stats }) {
   const s = summary;
   const box = { border: '1px solid #d3dad4', borderRadius: 10, padding: '12px 16px' };
   const list = (items, tone) => items.map((d) => (
@@ -420,15 +425,15 @@ function ExecutiveSummaryPage({ group, summary, date, stats }) {
         <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>參與率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.participation}%</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.respondents} / {s.memberCount} 人完成{stats?.excludedOldVersion > 0 ? `（平均不含改版前作答 ${stats.excludedOldVersion} 人）` : ''}</div></div>
         <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>平均達成率</div><div style={{ fontSize: 20, fontWeight: 800 }}>{s.avgPercent}%</div><div style={{ fontSize: 10, color: '#56635e' }}>最新一次作答</div></div>
         <div style={box}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>課前課後變化</div>
-          {s.change ? (<><div style={{ fontSize: 20, fontWeight: 800, color: s.change.meanDelta >= 0 ? '#276b42' : '#b91c1c' }}>{s.change.meanDelta > 0 ? '+' : ''}{s.change.meanDelta} 分</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.change.n} 人配對，{s.change.improved} 人進步</div></>) : <div style={{ fontSize: 11, color: '#5f6d67', marginTop: 6 }}>尚無足夠的前後測配對資料</div>}
+          {s.change ? (<><div style={{ fontSize: 20, fontWeight: 800, color: s.change.meanDelta >= 0 ? '#276b42' : '#b91c1c' }}>{s.change.meanDelta > 0 ? '+' : ''}{s.change.meanDelta} 分</div><div style={{ fontSize: 10, color: '#56635e' }}>{s.change.n} 人配對{s.change.improved != null && `，${s.change.improved} 人進步`}</div></>) : <div style={{ fontSize: 11, color: '#5f6d67', marginTop: 6 }}>尚無足夠的前後測配對資料</div>}
         </div>
       </div>
-      <div style={{ ...box, marginBottom: 14 }}>
+      {s.levelDistribution.length > 0 && <div style={{ ...box, marginBottom: 14 }}>
         <div style={{ fontSize: 10, fontWeight: 800, marginBottom: 8 }}>整體落點分布</div>
         {s.levelDistribution.map((l) => (
           <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 3 }}><span>{l.badge}</span><strong>{l.count} 人</strong></div>
         ))}
-      </div>
+      </div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
         <div style={{ ...box, background: '#f0fdf4', borderColor: '#bbf7d0' }}><div style={{ fontSize: 10, fontWeight: 800, color: '#065f46', marginBottom: 8 }}>三個優勢構面</div>{list(s.strengths, '#14532d')}</div>
         <div style={{ ...box, background: '#fffbeb', borderColor: '#fde68a' }}><div style={{ fontSize: 10, fontWeight: 800, color: '#92400e', marginBottom: 8 }}>三個優先發展構面</div>{list(s.priorities, '#78350f')}</div>
@@ -455,7 +460,7 @@ function ExecutiveSummaryPage({ group, summary, date, stats }) {
 }
 
 // ─── 課前課後比較（Sprint 24）：只比兩次都有作答的人，描述性比較 ─────
-function PrePostPage({ group, chapter, date }) {
+export function PrePostPage({ group, chapter, date }) {
   const c = chapter;
   const sg = (n) => (n > 0 ? `+${n}` : String(n));
   return (
@@ -463,7 +468,7 @@ function PrePostPage({ group, chapter, date }) {
       <PageMeta groupName={group.name} section="課前課後比較" date={date} />
       <SectionTitle sub={`只比較課前、課後都有作答的 ${c.n} 位成員（描述性比較，不做統計檢定）`}>課前課後比較</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
-        {[['課前平均總分', c.preTotal], ['課後平均總分', c.postTotal], ['平均變化', `${sg(c.delta)} 分`], ['進步／持平／退步', `${c.improved}／${c.same}／${c.declined}`]].map(([l, v]) => (
+        {[['課前平均總分', c.preTotal], ['課後平均總分', c.postTotal], ['平均變化', `${sg(c.delta)} 分`], ['進步／持平／退步', c.improved != null ? `${c.improved}／${c.same}／${c.declined}` : '人數較少，不顯示']].map(([l, v]) => (
           <div key={l} style={{ border: '1px solid #d3dad4', borderRadius: 10, padding: '10px 14px' }}><div style={{ fontSize: 9, color: '#56635e', fontWeight: 700 }}>{l}</div><div style={{ fontSize: 17, fontWeight: 800 }}>{v}</div></div>
         ))}
       </div>
@@ -476,13 +481,13 @@ function PrePostPage({ group, chapter, date }) {
               <td style={{ padding: '5px 6px', fontWeight: 700 }}>{dimLabel(d)}</td>
               <td style={{ padding: '5px 6px' }}>{d.pre.toFixed(1)}</td><td style={{ padding: '5px 6px' }}>{d.post.toFixed(1)}</td>
               <td style={{ padding: '5px 6px', fontWeight: 800, color: d.delta > 0 ? '#276b42' : d.delta < 0 ? '#b91c1c' : '#56635e' }}>{sg(d.delta)}</td>
-              <td style={{ padding: '5px 6px', color: '#414e48' }}>{d.improved}／{d.same}／{d.declined}</td>
+              <td style={{ padding: '5px 6px', color: '#414e48' }}>{d.improved != null ? `${d.improved}／${d.same}／${d.declined}` : '不顯示'}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div style={{ fontSize: 10, color: '#414e48', lineHeight: 1.8 }}>
-        落點等級上升 {c.levelUp} 人、下降 {c.levelDown} 人。
+        {c.levelUp != null && `落點等級上升 ${c.levelUp} 人、下降 ${c.levelDown} 人。`}
         {(c.unpaired?.preOnly > 0 || c.unpaired?.postOnly > 0) && `另有 ${c.unpaired.preOnly} 人只有課前、${c.unpaired.postOnly} 人只有課後作答，未納入比較。`}
         自評分數可能因為課程後對標準的理解改變而下降，退步不一定代表能力變差，建議搭配教練的觀察一起解讀。
       </div>

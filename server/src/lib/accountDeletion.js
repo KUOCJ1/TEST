@@ -165,6 +165,9 @@ export function purgeUser(db, user) {
   // 客戶窗口：本人是窗口的關係結束並去識別化；本人是學員的手動催信與告知失敗紀錄刪除。
   for (const p of db.data.clientPms ?? []) if (p.userId === id || p.email === user.email) { endPm(db, p, 'account_deleted'); Object.assign(p, { userId: null, email: '', name: '（已刪除的帳號）' }); }
   db.data.completionReminders = (db.data.completionReminders ?? []).filter((r) => r.userId !== id);
+  db.data.clientRosterRemovals = (db.data.clientRosterRemovals ?? []).filter((r) => r.userId !== id);
+  // 彙總報告沒有個人資料；比對用的內部編號換成亂數（仍算「有變動的一人」，擋得住兩版相減）。
+  for (const r of db.data.clientReports ?? []) r.basis = r.basis.map((b) => (b.userId === id ? { ...b, userId: randomUUID(), submissionId: null } : b));
   for (const r of db.data.clientPmGroups ?? []) r.noticeFailed = (r.noticeFailed ?? []).filter((k) => k.userId !== id);
   // 稽核紀錄保留「做了什麼、什麼時候」，不再保留 Email
   for (const e of db.data.auditLog ?? []) {
@@ -219,6 +222,7 @@ export function exportUserData(db, user) {
     // 客戶窗口：哪些窗口看得到我是否完成、我被手動提醒的紀錄；本人是窗口時列出自己的關係，不含學員資料。
     clientContacts: viewersForLearner(db, id).map((v) => ({ name: v.name, group: v.groupName })),
     completionReminders: (db.data.completionReminders ?? []).filter((r) => r.userId === id).map((r) => ({ group: groupName(r.groupId), at: r.at, by: r.by })),
+    clientRosterRemovals: (db.data.clientRosterRemovals ?? []).filter((r) => r.userId === id).map((r) => ({ group: groupName(r.groupId), at: r.at })),
     clientContactRole: (db.data.clientPms ?? []).filter((p) => p.userId === id || p.email === user.email).map((p) => ({ project: (db.data.projects ?? []).find((x) => x.id === p.projectId)?.name ?? null, name: p.name, email: p.email, status: p.status, pledge: p.pledge, weeklyDigest: !p.digestOff, createdAt: p.createdAt, activatedAt: p.activatedAt, endedAt: p.endedAt })),
     // 敬業度調查的邀請名單；作答是匿名的，系統查不到你填了什麼。
     projects: (db.data.projects ?? []).filter((p) => p.coachIds.includes(user.id)).map((p) => p.name),

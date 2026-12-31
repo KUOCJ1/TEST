@@ -30,6 +30,7 @@ export function buildNoticeMail({ group, pmName, name }) {
       `從 ${formatTaipeiDate(Date.now() + NOTICE_DAYS * 86400000)} 起，${noticeLine([pmName])}`, '',
       '窗口看得到：你的姓名、Email、是否加入、是否完成這個班的主要評量、最後一次提醒的日期。',
       '窗口看不到：你的分數、作答內容、完成的日期時間、360° 評分、問卷、發展目標與發展計畫、教練會談、和 AI 小幫手的對話。',
+      ...(featureOn('clientPmManage') ? ['課程結束後，教練可以把全班的彙總報告給窗口（3 人以上的平均，沒有任何人的姓名與個人分數）。'] : []),
       '窗口已同意：完成狀態只用於課程推動，不作考績或人事決定。', '',
       `有疑問請聯絡${group.coachName ? `教練 ${group.coachName}` : '你的教練'}。`,
       `登入後可以在「我的評量」和「個人設定」查看目前有哪些窗口：${appBaseUrl()}/`,

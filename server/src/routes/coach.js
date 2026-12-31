@@ -35,6 +35,7 @@ import { learningOptionsOf, sanitizeLearningOptions, sanitizeMaterials } from '.
 import { goalSummaryForGroup, membersWithoutGoal, MIN_N as GOAL_MIN_N } from '../lib/goalActivity.js';
 import { coachingSummaryForGroup } from '../lib/coaching.js';
 import { completionState } from '../lib/completion.js';
+import { forgetRemovals } from '../lib/clientRoster.js';
 import { isOpenToClient, recordReminder, remindedRecently, viewersOf } from '../lib/clientPms.js';
 import { withClientNotice } from '../lib/clientPmMail.js';
 import { isArchived, archivedConflict, archiveGroup, closeSummary, ARCHIVE_REASON_CLOSED } from '../lib/groupArchive.js';
@@ -383,6 +384,7 @@ export function createCoachRouter({ db, requireAuth, requireCoach }) {
     const set = new Set(group.excludedUserIds ?? []);
     for (const id of ids) { if (excluded) set.add(id); else set.delete(id); }
     group.excludedUserIds = [...set];
+    forgetRemovals(db, group.id, ids); // 教練的決定優先，窗口不能再恢復
     group.updatedAt = new Date().toISOString();
     db.persist();
     for (const user of users) auditLog(req, excluded ? 'exclude_member' : 'restore_member', { groupId: group.id, groupName: group.name, userId: user.id, email: user.email });

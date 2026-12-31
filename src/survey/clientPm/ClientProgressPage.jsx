@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import LoadingState from '../components/LoadingState';
 import { useToast } from '../components/useToast';
 import { formatDay } from '../utils/format';
+import { AddPeople, PersonTools, RemovedPeople } from './ClientRosterTools';
+
+const ClientReport = lazy(() => import('./ClientReport'));
 
 const PHASE = { pre: '課前', post: '課後' };
 const FILTERS = [['all', '全部'], ['open', '未完成'], ['out', '未加入']];
 const match = { all: () => true, open: (p) => !p.completed, out: (p) => !p.joined };
 
-/** 客戶窗口的「專案進度」：各班完成率與名單。只有完成狀態，沒有分數、作答與完成時間，也不能匯出。 */
+/** 客戶窗口的「專案進度」：各班完成率與名單。只有完成狀態，沒有分數、作答與完成時間，也不能匯出名單。教練授權時可以管理名單（M2），教練發布後可以看彙總報告（M3）。 */
 export default function ClientProgressPage() {
   const showToast = useToast();
   const [data, setData] = useState(null);
@@ -27,7 +30,7 @@ export default function ClientProgressPage() {
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <header className="mb-5">
         <h2 className="text-2xl font-bold text-slate-900">專案進度</h2>
-        <p className="mt-1 text-sm leading-relaxed text-slate-500">您看得到誰還沒完成，看不到分數與作答。完成狀態僅用於課程推動，不作考績或人事決定。</p>
+        <p className="mt-1 text-sm leading-relaxed text-slate-500">您看得到誰還沒完成，看不到個人的分數與作答。完成狀態僅用於課程推動，不作考績或人事決定。</p>
       </header>
       {data.projects.map((p, i) => (
         <section key={i} aria-label={p.name} className="mb-6">
@@ -52,6 +55,10 @@ export default function ClientProgressPage() {
 }
 
 function GroupHeader({ g, open, onToggle }) {
+  const showToast = useToast();
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const openReport = async () => { setLoading(true); try { setReport(await api.clientPmReport(g.id)); } catch (e) { showToast?.(e.status === 404 ? '這份報告已經撤回，請聯絡教練。' : e.message || '讀取失敗', 'error'); } finally { setLoading(false); } };
   const pct = g.total ? Math.round((g.completed / g.total) * 100) : 0;
   return (
     <div>
@@ -60,10 +67,14 @@ function GroupHeader({ g, open, onToggle }) {
           <h4 className="break-words font-semibold text-slate-800">{g.name}</h4>
           <p className="text-sm text-slate-500">{g.assessmentName}（{PHASE[g.phase]}）．{g.endDate ? `期限 ${formatDay(g.endDate)}` : '沒有設定期限'}{g.open ? '' : '．目前不在施測期間'}</p>
         </div>
+        <span className="flex flex-wrap gap-2">
+        {g.reportReleasedAt && <button type="button" className="btn-primary btn-sm" disabled={loading} aria-label={`查看 ${g.name} 的彙總報告`} onClick={openReport}>彙總報告</button>}
         <button type="button" className="btn-secondary btn-sm" aria-expanded={open} aria-label={`${open ? '收起' : '查看'} ${g.name} 的名單`} onClick={onToggle}>{open ? '收起名單' : '查看名單'}</button>
+        </span>
       </div>
       <p className="mt-3 text-sm text-slate-700">完成 <strong className="text-lg text-slate-900">{g.completed}</strong>／{g.total} 人（{pct}%）{g.notJoined > 0 && `．${g.notJoined} 人還沒加入`}</p>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="h-full rounded-full bg-ink-700" style={{ width: `${pct}%` }} /></div>
+      {report && <Suspense fallback={null}><ClientReport data={report.report} releasedAt={report.releasedAt} onClose={() => setReport(null)} /></Suspense>}
     </div>
   );
 }
@@ -86,6 +97,7 @@ function GroupPeople({ groupId, onSent }) {
     showToast?.(`已寄出 ${r.sent} 封提醒${r.failed ? `，${r.failed} 封寄送失敗` : ''}`, r.failed ? 'error' : undefined);
     await Promise.all([load(), onSent()]);
   });
+  const changed = (d) => { setData(d); setPreview(null); onSent(); };
   const shown = data.people.filter(match[filter]);
   const ready = data.people.filter((p) => p.canRemind).length;
   return (
@@ -96,6 +108,7 @@ function GroupPeople({ groupId, onSent }) {
         </div>
         <button type="button" className="btn-primary btn-sm" disabled={busy || !ready} onClick={() => openPreview()}>提醒未完成的人（{ready}）</button>
       </div>
+      {data.manage && <div className="mt-3"><AddPeople groupId={groupId} onChange={changed} showToast={showToast} /></div>}
       {preview && (
         <section aria-label="提醒信預覽" className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">
           <h5 className="font-bold text-slate-800">寄出前請確認</h5>
@@ -119,12 +132,15 @@ function GroupPeople({ groupId, onSent }) {
               <span className="block font-semibold text-slate-800">{p.name}</span>
               <span className="block break-all text-slate-500">{p.email}</span>
               <span className="block text-slate-700">{p.completed ? '已完成' : p.joined ? '未完成' : '還沒加入'}{p.lastRemindedOn && `．最後提醒 ${formatDay(p.lastRemindedOn)}`}</span>
+              {p.manager && <span className="block break-words text-slate-500">直屬主管：{p.manager.name}{!p.manager.accepted && '（等主管接受邀請）'}</span>}
               {p.remindNote && <span className="block text-slate-500">{p.remindNote}</span>}
             </span>
             {p.canRemind && <button type="button" className="btn-secondary btn-sm" disabled={busy} aria-label={`提醒 ${p.name}`} onClick={() => openPreview(p.ref)}>提醒</button>}
+            {data.manage && <PersonTools groupId={groupId} person={p} managers={data.manage.managers} onChange={changed} showToast={showToast} />}
           </li>
         ))}
       </ul>
+      {data.manage && <RemovedPeople groupId={groupId} removed={data.manage.removed} onChange={changed} showToast={showToast} />}
     </div>
   );
 }

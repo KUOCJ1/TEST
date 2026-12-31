@@ -51,7 +51,8 @@ export const viewersOf = (db, group) => livePms(db).filter((pm) => openRowsOf(db
 export const isOpenToClient = (db, group) => featureOn('clientPm') && viewersOf(db, group).length > 0;
 /** 學員端：哪些窗口看得到我是否完成。 */
 export const viewersForLearner = (db, userId) => (db.data.groups ?? []).filter((g) => learnerIdsOf(db, g).includes(userId))
-  .flatMap((g) => viewersOf(db, g).map((name) => ({ name, groupName: g.name })));
+  .flatMap((g) => livePms(db).flatMap((pm) => openRowsOf(db, pm).filter((x) => x.group.id === g.id)
+    .map((x) => ({ name: displayName(db, pm), groupName: g.name, ...(canManage(x.row) && { manages: true }) }))));
 
 // ── 邀請 ──
 function newCode(db) {
@@ -91,7 +92,9 @@ export function closeGroupToClients(db, groupId) { db.data.clientPmGroups = rows
 export function endProjectPms(db, projectId) { for (const p of livePms(db)) if (p.projectId === projectId) endPm(db, p, 'project_deleted'); }
 
 // ── 進度 ──
-const ref = (pm, key) => createHmac('sha256', pm.refKey).update(key).digest('hex').slice(0, 20); // 只在這個關係內有意義的代號，不回傳帳號 id
+/** 教練有沒有讓這位窗口管理這一班的名單（逐班授權，預設沒有）。 */
+export const canManage = (row) => featureOn('clientPmManage') && row.canManage === true;
+export const refOf = (pm, key) => createHmac('sha256', pm.refKey).update(key).digest('hex').slice(0, 20); // 只在這個關係內有意義的代號，不回傳帳號 id
 const ymd = (t) => new Date(new Date(t).getTime() + 8 * 3600000).toISOString().slice(0, 10); // 台灣日期
 const md = (t) => { const d = ymd(t); return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`; };
 
@@ -123,7 +126,7 @@ export function progressOf(db, pm, group, now = Date.now()) {
     const last = lastReminded(db, group.id, who);
     const recent = last && now - last < REMIND_DAYS * DAY;
     const note = base.completed ? '' : !c.open ? '目前不在施測期間' : blocked || (recent ? `7 天內已提醒過，${md(last + REMIND_DAYS * DAY)} 之後可以再提醒` : '');
-    return { who, ref: ref(pm, who.userId ? `u:${who.userId}` : `i:${who.inviteId}`), ...base, lastRemindedOn: last ? ymd(last) : null, canRemind: !base.completed && !note, remindNote: note };
+    return { who, ref: refOf(pm, who.userId ? `u:${who.userId}` : `i:${who.inviteId}`), ...base, lastRemindedOn: last ? ymd(last) : null, canRemind: !base.completed && !note, remindNote: note };
   };
   const people = [
     ...c.members.map((m) => person({ userId: m.id }, { name: m.name, email: m.email, joined: true, completed: doneSet.has(m.id) },
